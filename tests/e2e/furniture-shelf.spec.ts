@@ -1,0 +1,15 @@
+import {test,expect} from '@playwright/test'
+test('图卡直接拖放家具，R旋转及撤销保存',async({page})=>{
+ await page.setViewportSize({width:1440,height:900});await page.goto('/#/projects')
+ await page.getByLabel('方案名称',{exact:true}).fill('图卡拖放');await page.getByRole('button',{name:'创建方案',exact:true}).click()
+ await page.getByRole('button',{name:'家具与套装',exact:true}).click()
+ const tile=page.getByTestId('shelf-sofa-linen'),canvas=page.getByTestId('plan-canvas')
+ await expect(tile).toBeVisible();await canvas.scrollIntoViewIfNeeded()
+ const c=await canvas.boundingBox();if(!c)throw Error('画布不存在')
+ await tile.dragTo(canvas,{targetPosition:{x:Math.round(c.width*.35),y:Math.round(c.height*.35)}})
+ const item=page.getByTestId('furniture-placement');await expect(item).toHaveCount(1)
+ await page.keyboard.press('r');await expect(item).toHaveAttribute('transform',/rotate\(90\)/)
+ await page.getByRole('button',{name:'撤销',exact:true}).click();await expect(item).toHaveAttribute('transform',/rotate\(0\)/)
+ await page.getByRole('button',{name:'重做',exact:true}).click();await expect(item).toHaveAttribute('transform',/rotate\(90\)/)
+ await page.reload();await expect(item).toHaveCount(1);await expect(item).toHaveAttribute('transform',/rotate\(90\)/)
+})

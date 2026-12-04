@@ -16,6 +16,6 @@ test('套装整体撤销和自定义资源持久化',async({page})=>{
  await page.getByRole('button',{name:'自定义家具',exact:true}).click()
  await page.getByLabel('名称',{exact:true}).fill('自定义边柜');await page.getByRole('button',{name:'创建并放置'}).click()
  await page.reload()
- await expect(page.getByLabel('家具资源').locator('option').filter({hasText:'自定义边柜'})).toHaveCount(1)
+ await page.getByRole('button',{name:'家具与套装',exact:true}).click();await page.getByRole('button',{name:'自定义',exact:true}).click();await expect(page.getByRole('button',{name:'自定义边柜',exact:true})).toBeVisible()
  await page.goto('/#/library');await expect(page.getByText('自定义边柜',{exact:true})).toBeVisible()
 })

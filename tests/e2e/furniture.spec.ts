@@ -8,7 +8,7 @@ test('放置、拖动、旋转、尺寸和持久化',async({page},testInfo)=>{
  await page.setViewportSize({width:1440,height:900});await page.goto('/#/projects')
  await page.getByLabel('方案名称',{exact:true}).fill('家具验证');await page.getByRole('button',{name:'创建方案'}).click()
  await page.getByRole('button',{name:'家具与套装',exact:true}).click()
- await page.getByLabel('家具资源').selectOption('sofa-linen')
+ await page.getByTestId('shelf-sofa-linen').click()
  const canvas=page.getByTestId('plan-canvas')
  async function coord(x:number,y:number){return canvas.evaluate((el,xy)=>{const p=new DOMPoint(xy[0],xy[1]).matrixTransform((el as unknown as SVGSVGElement).getScreenCTM()!);return{x:p.x,y:p.y}},[x,y])}
  const a=await coord(200,150);await page.mouse.click(a.x,a.y)

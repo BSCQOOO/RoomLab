@@ -3,9 +3,9 @@ test('工具分组与移动端基础编辑',async({page})=>{
  await page.setViewportSize({width:390,height:844});await page.goto('/#/projects')
  await page.getByLabel('方案名称',{exact:true}).fill('移动工作台');await page.getByRole('button',{name:'创建方案',exact:true}).click()
  const canvas=page.getByTestId('plan-canvas');await expect(canvas).toBeVisible()
- await expect(page.getByLabel('家具资源')).toBeHidden()
- await page.getByRole('button',{name:'家具与套装',exact:true}).click();await expect(page.getByLabel('家具资源')).toBeVisible()
- await page.getByRole('button',{name:'收起工具'}).click();await expect(page.getByLabel('家具资源')).toBeHidden()
+ await expect(page.getByTestId('furniture-shelf')).toBeHidden()
+ await page.getByRole('button',{name:'家具与套装',exact:true}).click();await expect(page.getByTestId('furniture-shelf')).toBeVisible()
+ await page.getByRole('button',{name:'收起工具'}).click();await expect(page.getByTestId('furniture-shelf')).toBeHidden()
  await page.getByRole('button',{name:'绘制墙体',exact:true}).click()
  await canvas.scrollIntoViewIfNeeded()
  for(const [x,y] of [[0,0],[400,0],[400,300],[0,300],[0,0]]){
