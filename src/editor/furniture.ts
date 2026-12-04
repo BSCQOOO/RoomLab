@@ -13,3 +13,6 @@ export function containsFurniture(f:FurniturePlacement,p:Point,tolerance=0){
 export function furnitureTransform(f:FurniturePlacement){
  return 'translate('+f.position.x+' '+f.position.y+') rotate('+f.rotation+') translate('+(-f.width/2)+' '+(-f.depth/2)+') scale('+f.width/100+' '+f.depth/100+')'
 }
+
+// Soft floor coverings always render behind solid furniture, preserving order within each layer.
+export function orderFurniture<T extends Pick<FurniturePlacement,'resource'>>(items:readonly T[]):T[]{return [...items.filter(f=>f.resource?.shape==='rug'),...items.filter(f=>f.resource?.shape!=='rug')]}

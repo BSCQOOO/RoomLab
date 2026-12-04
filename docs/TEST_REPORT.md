@@ -91,3 +91,7 @@
 ## 工作台验证与触屏测试
 - [运行 47326142870](https://github.com/BSCQOOO/RoomLab/actions/runs/47326142870)：工作台分组双平台构建、浏览器测试通过。
 - 新增 Chromium 触摸模拟双指缩放、无误绘和单指绘制测试，待 CI；真实 iOS/Android 设备仍需人工测试。
+
+## 房间命名 CI 与资源联动
+- [运行 47326413350](https://github.com/BSCQOOO/RoomLab/actions/runs/47326413350)：房间命名与窗户开合双平台构建及浏览器测试通过。
+- 新增家具详情直接放置测试，待 CI。

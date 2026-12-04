@@ -11,10 +11,10 @@ import {loadFurnitureSets,instantiateSet,type FurnitureSet} from '../editor/furn
 import {presets,suggestLayout,type Suggestion} from '../editor/layoutSuggestions'
 import {corners,findCollisions} from '../editor/spatialAnalysis'
 import {loadFurniture} from '../services/resources'
-import {containsFurniture,furnitureTransform,newPlacement,validFurniture,shapes} from '../editor/furniture'
+import {containsFurniture,furnitureTransform,newPlacement,validFurniture,shapes,orderFurniture} from '../editor/furniture'
 import FurnitureSymbol from './FurnitureSymbol.vue'
 import OpeningSymbol from './OpeningSymbol.vue'
-const props=defineProps<{walls:readonly Wall[];initialOpenings:readonly Opening[];initialRoomNames?:RoomNames;initialFurniture:readonly FurniturePlacement[];save:(state:PlanState)=>void;background?:CanvasBackground;saveBackground:(background:CanvasBackground)=>void}>()
+const props=defineProps<{walls:readonly Wall[];initialOpenings:readonly Opening[];initialRoomNames?:RoomNames;requestedFurniture?:string;initialFurniture:readonly FurniturePlacement[];save:(state:PlanState)=>void;background?:CanvasBackground;saveBackground:(background:CanvasBackground)=>void}>()
 const emit=defineEmits<{error:[message:string]}>()
 const history=usePlanHistory({walls:[...props.walls],openings:[...props.initialOpenings],furniture:[...props.initialFurniture],roomNames:props.initialRoomNames},props.save)
 const walls=history.current,rooms=computed(()=>detectRooms(walls.value))
@@ -61,10 +61,12 @@ const chosenFurniture=computed(()=>furniture.value.find(f=>f.id===selectedFurnit
 const moving=ref<FurniturePlacement>()
 const showCollisions=ref(true),collisions=computed(()=>showCollisions.value?findCollisions(walls.value,openings.value,furniture.value):[]),conflicted=computed(()=>new Set(collisions.value.flatMap(c=>c.otherId?[c.id,c.otherId]:[c.id])))
 let furnitureDrag:{id:number;start:Point;item:FurniturePlacement}|undefined
-const renderedFurniture=computed(()=>furniture.value.map(f=>moving.value?.id===f.id?moving.value:f))
+const renderedFurniture=computed(()=>orderFurniture(furniture.value.map(f=>moving.value?.id===f.id?moving.value:f)))
 const furniturePreview=computed(()=>activeResource.value&&furnitureCursor.value?{id:'preview',resourceId:activeResource.value.id,resource:activeResource.value,position:furnitureCursor.value,width:activeResource.value.width,depth:activeResource.value.depth,rotation:0}:undefined)
 async function fetchFurniture(){furnitureController?.abort();const ctrl=new AbortController();furnitureController=ctrl;furnitureLoading.value=true;furnitureError.value='';try{resources.value=await loadFurniture(ctrl.signal)}catch(e){if(!ctrl.signal.aborted)furnitureError.value=e instanceof Error?e.message:'家具加载失败'}finally{if(furnitureController===ctrl)furnitureLoading.value=false}}
 function chooseFurniture(){setTool(furnitureId.value?'furniture':'select')}
+function selectRequestedFurniture(){const id=props.requestedFurniture;if(!id||furnitureLoading.value)return;const item=resources.value.find(r=>r.id===id);if(item){furnitureId.value=id;changeGroup('furnish');setTool('furniture')}else if(!furnitureError.value)emit('error','所选家具资源已不存在')}
+watch(()=>[props.requestedFurniture,furnitureLoading.value,resources.value],selectRequestedFurniture,{immediate:true})
 function addCustom(){safe(()=>{const r:Furniture={id:crypto.randomUUID(),name:customName.value.trim(),category:'自定义',width:Number(customWidth.value),depth:Number(customDepth.value),color:customColor.value,shape:customShape.value};validFurniture(newPlacement(r,{x:0,y:0}));saveCustomFurniture(r);resources.value=[...resources.value,r];furnitureId.value=r.id;setTool('furniture');custom.value=false})}
 function editFurniture(patch:Partial<FurniturePlacement>){const item=chosenFurniture.value;if(!item)return;safe(()=>{const next={...item,...patch};validFurniture(next);history.applyFurniture(furniture.value.map(f=>f.id===item.id?next:f))})}
 function furnitureNumber(field:'width'|'depth'|'rotation',e:Event){editFurniture({[field]:Number((e.target as HTMLInputElement).value)})}
@@ -107,7 +109,7 @@ function handleDown(e:PointerEvent){
  if(tool.value==='opening'){safe(()=>{const candidate=candidateOpening(p);if(!candidate)throw new Error('请点击已有墙体');history.applyOpenings([...openings.value,candidate.item]);setTool('select');selectedOpening.value=candidate.item.id});return}
  if(tool.value==='template'){if(activeTemplate.value){const points=placePreview(activeTemplate.value,p,templateAngle.value,walls.value,10/screenScale(),snapEnabled.value);safe(()=>history.apply(mergeTemplate(walls.value,points,thickness.value)));templateCursor.value=undefined}return}
  if(tool.value==='select'){
-  const item=[...furniture.value].reverse().find(f=>containsFurniture(f,p))
+  const item=orderFurniture(furniture.value).reverse().find(f=>containsFurniture(f,p))
   selectedFurniture.value=item?.id
   if(item){selected.value=undefined;selectedOpening.value=undefined;furnitureDrag={id:e.pointerId,start:p,item};svg.value?.setPointerCapture(e.pointerId);return}
   selectedOpening.value=pickOpening(p)?.id;if(selectedOpening.value){selected.value=undefined;return}selected.value=nearestWall(p,walls.value,Math.max(10/screenScale(),thickness.value/2))?.id;return}
