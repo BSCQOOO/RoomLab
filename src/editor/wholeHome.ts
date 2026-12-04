@@ -10,10 +10,21 @@ function room(name:string,use:string,coords:number[][],inside:Point):RoomSpec{re
 function rect(name:string,use:string,x:number,y:number,w:number,h:number){return room(name,use,[[x,y],[x+w,y],[x+w,y+h],[x,y+h]],{x:x+w/2,y:y+h/2})}
 const door=(x:number,y:number,width=90):OpeningSpec=>({x,y,width,kind:'swing'})
 const win=(x:number,y:number,width=120):OpeningSpec=>({x,y,width,kind:'window'})
+// Original editable layouts inspired by real apartment plans with entry/hall circulation,
+// differentiated living/sleeping zones and exterior windows. Not traced construction drawings.
 export const homeTemplates:HomeTemplate[]=[
- {id:'one-l',name:'一居 · L 形公寓',rooms:[rect('卧室','bedroom',0,0,400,300),rect('卫浴','bathroom',400,0,200,300),rect('厨房','kitchen',600,0,300,300),room('客餐厅','living',[[0,300],[900,300],[900,550],[650,550],[650,700],[0,700]],{x:350,y:500})],openings:[door(200,300),door(500,300,80),door(750,300),door(0,500),win(200,0),win(750,0),win(350,700,160),win(900,425)]},
- {id:'two-angle',name:'两居 · 斜角户型',rooms:[rect('主卧','bedroom',0,0,400,350),rect('次卧','bedroom',400,0,400,350),rect('卫浴','bathroom',800,100,250,250),rect('厨房','kitchen',0,350,280,350),room('客餐厅','living',[[280,350],[1050,350],[1050,540],[900,700],[280,700]],{x:650,y:530})],openings:[door(340,350,80),door(600,350),door(925,350,80),door(280,520),door(750,700),win(200,0,150),win(600,0,150),win(0,530),win(975,620,100)]},
- {id:'three-notch',name:'三居 · 凹凸户型',rooms:[rect('主卧','bedroom',0,0,350,350),rect('次卧','bedroom',350,0,350,350),rect('第三卧室','bedroom',700,0,350,350),rect('卫浴','bathroom',-250,350,250,250),rect('厨房','kitchen',1050,350,300,400),room('客餐厅','living',[[0,350],[1050,350],[1050,750],[200,750],[200,600],[0,600]],{x:600,y:550})],openings:[door(175,350),door(525,350),door(875,350),door(0,475,80),door(1050,550),door(800,750),win(175,0),win(525,0),win(875,0),win(1200,750),win(450,750,160)]}
+ {id:'one-l',name:'一居 · L 形公寓',rooms:[
+ rect('卧室','bedroom',0,0,360,350),rect('卫浴','bathroom',360,0,210,230),rect('玄关','circulation',360,230,210,120),rect('厨房','kitchen',570,0,280,350),
+ room('客餐厅','living',[[0,350],[850,350],[850,650],[560,650],[560,730],[0,730]],{x:420,y:510}),rect('阳台','circulation',0,730,360,120)
+ ],openings:[door(360,290,80),door(465,230,80),door(570,290,80),door(465,350,90),door(0,510,90),win(180,0,150),win(710,0),win(850,500,150),{x:180,y:730,kind:'sliding',width:180},win(180,850,180)]},
+ {id:'two-angle',name:'两居 · 斜角户型',rooms:[
+ rect('主卧','bedroom',0,0,400,350),rect('次卧','bedroom',400,0,400,350),rect('卫浴','bathroom',800,100,250,250),rect('玄关走廊','circulation',0,350,1050,120),rect('厨房','kitchen',0,470,280,330),
+ room('客餐厅','living',[[280,470],[1050,470],[1050,640],[900,800],[280,800]],{x:650,y:620})
+ ],openings:[door(200,350),door(600,350),door(925,350,80),door(0,410,90),door(140,470,80),{x:650,y:470,kind:'opening',width:180},win(200,0,150),win(600,0,150),win(0,650),win(975,720,100),win(600,800,180)]},
+ {id:'three-notch',name:'三居 · 凹凸户型',rooms:[
+ rect('主卧','bedroom',0,0,350,350),rect('次卧','bedroom',350,0,350,350),rect('第三卧室','bedroom',700,0,350,350),rect('走廊','circulation',0,350,1050,120),rect('卫浴','bathroom',-250,350,250,250),rect('厨房','kitchen',1050,350,300,500),
+ room('客餐厅','living',[[0,470],[1050,470],[1050,850],[200,850],[200,600],[0,600]],{x:600,y:650}),rect('阳台','circulation',350,850,500,130)
+ ],openings:[door(175,350),door(525,350),door(875,350),door(0,410,80),door(1050,410,80),{x:600,y:470,kind:'opening',width:180},door(200,690,90),win(175,0,150),win(525,0,150),win(875,0,80),win(1200,850),{x:600,y:850,kind:'sliding',width:200},win(600,980,220),win(1350,660,120)]}
 ]
 export function homeArea(template:HomeTemplate){return template.rooms.reduce((sum,r)=>sum+Math.abs(signedArea(r.polygon))/10000,0)}
 export function generateWholeHome(id:string,targetArea:number,resources:readonly Furniture[],furnished=true){
@@ -28,6 +39,6 @@ export function generateWholeHome(id:string,targetArea:number,resources:readonly
  const openings:Opening[]=[]
  for(const spec of template.openings){const p=scale(spec),w=walls.find(w=>distance(p,projectPoint(p,w.start,w.end).point)<.02&&distance(w.start,w.end)>=spec.width+2);if(!w)throw new Error('门窗定位失败');const o=openingAt(p,w,spec.kind,spec.width);validOpening(o,walls,openings);openings.push(o)}
  const furniture:FurniturePlacement[]=[],skipped:string[]=[]
- if(furnished)for(const {room,spec} of named){const s=suggestLayout(room,walls,openings,furniture,resources,spec.use);furniture.push(...s.items);skipped.push(...s.skipped.map(n=>spec.name+'：'+n))}
+ if(furnished)for(const {room,spec} of named){if(spec.use==='circulation')continue;const s=suggestLayout(room,walls,openings,furniture,resources,spec.use);furniture.push(...s.items);skipped.push(...s.skipped.map(n=>spec.name+'：'+n))}
  return {walls,openings,furniture,roomNames,skipped}
 }

@@ -62,8 +62,13 @@ export function analyzeSpace(walls:readonly Wall[],openings:readonly Opening[],f
    const p={x,y};if(!pointInRoom(p,r))continue;inside++;if(candidates.some(f=>containsPrepared(f,p)))occupied++
   }
   const ratio=inside?occupied/inside:0
-  return {...r,index:i+1,occupied:r.area*ratio,free:r.area*(1-ratio),ratio,step}
+  const perimeter=[r.points,...r.holes].reduce((s,ring)=>s+ring.reduce((n,p,i)=>n+distance(p,ring[(i+1)%ring.length]),0),0)/100
+  const furnitureCount=furniture.filter(f=>pointInRoom(f.position,r)).length
+  return {...r,index:i+1,perimeter,furnitureCount,occupied:r.area*ratio,free:r.area*(1-ratio),ratio,step}
  })
  const area=entries.reduce((s,r)=>s+r.area,0),occupied=entries.reduce((s,r)=>s+r.occupied,0)
- return {rooms:entries,area,occupied,free:area-occupied,ratio:area?occupied/area:0,wallLength:walls.reduce((s,w)=>s+distance(w.start,w.end),0)/100,collisions,outside:solid.filter(f=>!rooms.some(r=>pointInRoom(f.position,r))).length}
+ const doors=openings.filter(o=>['swing','double','sliding','opening'].includes(o.kind)),windows=openings.filter(o=>!doors.includes(o)),categories=Object.entries(furniture.reduce<Record<string,number>>((a,f)=>{const k=f.resource?.category||'其他';a[k]=(a[k]||0)+1;return a},{})).sort((a,b)=>b[1]-a[1]).map(([name,count])=>({name,count}))
+ const storageFootprint=furniture.filter(f=>f.resource&&['cabinet','bookshelf','tv'].includes(f.resource.shape)).reduce((s,f)=>s+f.width*f.depth/10000,0)
+ const doorWidth=doors.reduce((s,o)=>s+o.width,0)/100,windowWidth=windows.reduce((s,o)=>s+o.width,0)/100
+ return {doors:doors.length,windows:windows.length,doorWidth,windowWidth,categories,storageFootprint,wallCount:walls.length,rooms:entries,area,occupied,free:area-occupied,ratio:area?occupied/area:0,wallLength:walls.reduce((s,w)=>s+distance(w.start,w.end),0)/100,collisions,outside:solid.filter(f=>!rooms.some(r=>pointInRoom(f.position,r))).length}
 }
