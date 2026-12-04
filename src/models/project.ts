@@ -4,7 +4,7 @@ export interface Furniture { id: string; name: string; category: string; width: 
 export interface FurniturePlacement { id: string; resourceId: string; resource?: Furniture; position: Point; rotation: number; width: number; depth: number }
 export type OpeningKind = 'swing'|'double'|'sliding'|'opening'|'window'|'floorWindow'|'bay'
 export interface Opening {id:string;wallId:string;kind:OpeningKind;offset:number;width:number;open:number;side:1|-1}
-export interface ProjectSnapshot {id:string;name:string;createdAt:string;walls:Wall[];openings:Opening[];furniture:FurniturePlacement[]}
+export interface ProjectSnapshot {id:string;name:string;createdAt:string;walls:Wall[];openings:Opening[];furniture:FurniturePlacement[];roomNames?:Record<string,string>}
 export interface CanvasBackground {color:string;pattern:'grid'|'dots'|'plain'}
-export interface Project { id: string; name: string; updatedAt: string; walls: Wall[]; openings: Opening[]; furniture: FurniturePlacement[]; snapshots:ProjectSnapshot[]; background?:CanvasBackground }
+export interface Project { id: string; name: string; updatedAt: string; walls: Wall[]; openings: Opening[]; furniture: FurniturePlacement[]; snapshots:ProjectSnapshot[]; background?:CanvasBackground;roomNames?:Record<string,string> }
 export interface ProjectDocument { schemaVersion: 1; projects: Project[] }

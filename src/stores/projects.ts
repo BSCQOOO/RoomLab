@@ -30,12 +30,12 @@ function rename(id:string,name:string) {
   commit(projects.value.map(p=>p.id===id?{...p,name:clean,updatedAt:new Date().toISOString()}:p))
 }
 function updatePlan(id:string,state:PlanState){
- const {walls,openings,furniture}=state
+ const {walls,openings,furniture,roomNames}=validatePlan(state)
  if(!projects.value.some(p=>p.id===id))throw new Error('方案不存在')
  if(walls.some(w=>!Number.isFinite(w.thickness)||w.thickness<=0||![w.start.x,w.start.y,w.end.x,w.end.y].every(Number.isFinite)))throw new Error('墙体数据无效')
  for(const o of openings)validOpening(o,walls,openings)
  for(const item of furniture)validFurniture(item)
- commit(projects.value.map(p=>p.id===id?{...p,walls,openings,furniture,updatedAt:new Date().toISOString()}:p))
+ commit(projects.value.map(p=>p.id===id?{...p,walls,openings,furniture,roomNames,updatedAt:new Date().toISOString()}:p))
 }
 function find(id:string){const p=projects.value.find(p=>p.id===id);if(!p)throw new Error('方案不存在');return p}
 function duplicate(id:string){
@@ -50,7 +50,7 @@ function createSnapshot(id:string,label:string){
  const p=find(id),name=label.trim()
  if(!name||name.length>60)throw new Error('快照名称须为 1–60 个字符')
  if(p.snapshots.length>=20)throw new Error('每个方案最多 20 个快照，请先删除旧快照')
- const s={id:crypto.randomUUID(),name,createdAt:new Date().toISOString(),...copyData({walls:p.walls,openings:p.openings,furniture:p.furniture})}
+ const s={id:crypto.randomUUID(),name,createdAt:new Date().toISOString(),...copyData({walls:p.walls,openings:p.openings,furniture:p.furniture,roomNames:p.roomNames})}
  commit(projects.value.map(x=>x.id===id?{...x,snapshots:[s,...x.snapshots]}:x))
 }
 function deleteSnapshot(id:string,sid:string){const p=find(id);commit(projects.value.map(x=>x.id===id?{...x,snapshots:p.snapshots.filter(s=>s.id!==sid)}:x))}

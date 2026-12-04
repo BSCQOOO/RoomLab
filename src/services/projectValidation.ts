@@ -1,4 +1,5 @@
 import type {Project,ProjectSnapshot,Wall,Opening,FurniturePlacement,CanvasBackground} from '../models/project'
+import {detectRooms} from '../editor/geometry'
 import {validOpening} from '../editor/openings'
 import {validFurniture} from '../editor/furniture'
 export const copyData=<T>(value:T):T=>JSON.parse(JSON.stringify(value)) as T
@@ -18,7 +19,9 @@ export function validatePlan(raw:unknown){
  const furniture:FurniturePlacement[]=array(v.furniture,3000).map(raw=>{const f=record(raw),r=record(f.resource);const item={id:id(f.id),resourceId:id(f.resourceId),resource:{id:id(r.id),name:name(r.name),category:name(r.category),shape:r.shape,color:r.color,width:r.width,depth:r.depth},position:point(f.position),rotation:f.rotation,width:f.width,depth:f.depth} as FurniturePlacement
  if(item.resource!.id!==item.resourceId||![item.resource!.width,item.resource!.depth].every(n=>Number.isFinite(n)&&n>=5&&n<=2000))throw new Error('家具资源尺寸或编号无效')
  validFurniture(item);return item})
- unique(furniture);return {walls,openings,furniture}
+ unique(furniture);let roomNames:Record<string,string>|undefined
+ if(v.roomNames!==undefined){const raw=record(v.roomNames),ids=new Set(detectRooms(walls).map(r=>r.id));roomNames={};for(const [k,val] of Object.entries(raw)){if(!ids.has(k))throw new Error('房间名称关联无效');roomNames[k]=name(val)}}
+ return {walls,openings,furniture,...(roomNames===undefined?{}:{roomNames})}
 }
 export function validateBackground(raw:unknown):CanvasBackground{
  const b=record(raw)

@@ -38,3 +38,5 @@
 - layoutSuggestions.ts 以矩形占用和有限网格候选搜索生成可放置家具；保留墙边及家具间余量，门洞使用近似保护区。快速设计生成新方案，建议通过单次历史事务应用。
 
 - CanvasBackground 为可选方案属性，经过校验并独立持久化。背景不改变几何数据，快照仅记录布局。
+
+- roomNames.ts 处理房间名称与几何身份关联；roomNames 可选字段兼容旧方案，纳入 PlanState、快照与校验。窗户渲染复用 Opening.open 字段。

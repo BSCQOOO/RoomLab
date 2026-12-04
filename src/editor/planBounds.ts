@@ -1,6 +1,6 @@
 import type {Wall,FurniturePlacement,Opening,Point} from '../models/project'
 import {corners} from './spatialAnalysis'
-export interface PreviewPlan{walls:readonly Wall[];furniture:readonly FurniturePlacement[];openings:readonly Opening[]}
+export interface PreviewPlan{walls:readonly Wall[];furniture:readonly FurniturePlacement[];openings:readonly Opening[];roomNames?:Readonly<Record<string,string>>}
 export function planBounds(plans:readonly PreviewPlan[]){
  const points:Point[]=plans.flatMap(p=>[...p.walls.flatMap(w=>[w.start,w.end]),...p.furniture.flatMap(corners)])
  if(!points.length)return '-100 -100 1000 700'
