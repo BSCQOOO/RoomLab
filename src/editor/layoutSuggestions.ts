@@ -3,7 +3,7 @@ import type {Furniture,FurniturePlacement,Wall,Opening,Point} from '../models/pr
 import {detectRooms,pointInRoom,projectPoint,distance,type Room} from './geometry'
 import {corners,overlaps} from './spatialAnalysis'
 import {newPlacement} from './furniture'
-export const presets=[{id:'living',name:'客厅',items:['sofa-linen','chair-green','table-small','cabinet-oak']},{id:'bedroom',name:'卧室',items:['bed-oak','cabinet-tall','table-small']},{id:'study',name:'书房',items:['desk-work','chair-oak','cabinet-oak']},{id:'bathroom',name:'卫浴',items:['bath-white','toilet-white','sink-oak']}]
+export const presets=[{id:'living',name:'客厅',items:['sofa-linen','chair-green','table-small','cabinet-oak']},{id:'bedroom',name:'卧室',items:['bed-oak','cabinet-tall','table-small']},{id:'study',name:'书房',items:['desk-work','chair-oak','cabinet-oak']},{id:'bathroom',name:'卫浴',items:['bath-white','toilet-white','sink-oak']},{id:'kitchen',name:'厨房',items:['counter-sink','fridge-steel','stove-gas']}]
 export interface Suggestion{items:FurniturePlacement[];skipped:string[]}
 function clearOfWalls(f:FurniturePlacement,walls:readonly Wall[]){
  return walls.every(w=>{const l=distance(w.start,w.end);return l<=0||!overlaps(f,{position:{x:(w.start.x+w.end.x)/2,y:(w.start.y+w.end.y)/2},width:l+20,depth:w.thickness+20,rotation:Math.atan2(w.end.y-w.start.y,w.end.x-w.start.x)*180/Math.PI})})

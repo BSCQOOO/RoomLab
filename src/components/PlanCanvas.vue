@@ -17,7 +17,7 @@ import FurnitureSymbol from './FurnitureSymbol.vue'
 import UiIcon from './UiIcon.vue'
 import FurnitureShelf from './FurnitureShelf.vue'
 import OpeningSymbol from './OpeningSymbol.vue'
-const props=defineProps<{walls:readonly Wall[];initialOpenings:readonly Opening[];initialRoomNames?:RoomNames;requestedFurniture?:string;initialFurniture:readonly FurniturePlacement[];save:(state:PlanState)=>void;background?:CanvasBackground;saveBackground:(background:CanvasBackground)=>void}>()
+const props=defineProps<{walls:readonly Wall[];initialOpenings:readonly Opening[];initialRoomNames?:RoomNames;requestedFurniture?:string;autoFit?:boolean;initialFurniture:readonly FurniturePlacement[];save:(state:PlanState)=>void;background?:CanvasBackground;saveBackground:(background:CanvasBackground)=>void}>()
 const emit=defineEmits<{error:[message:string]}>()
 const history=usePlanHistory({walls:[...props.walls],openings:[...props.initialOpenings],furniture:[...props.initialFurniture],roomNames:props.initialRoomNames},props.save)
 const walls=history.current,rooms=computed(()=>detectRooms(walls.value))
@@ -202,7 +202,7 @@ function onKey(e:KeyboardEvent){
  else if(e.key.toLowerCase()==='r'&&!e.ctrlKey&&!e.metaKey&&(tool.value==='furniture'||chosenFurniture.value)){e.preventDefault();rotatePlacement()}
  else if(e.key==='Delete'&&(selected.value||selectedOpening.value||selectedFurniture.value)){e.preventDefault();selectedFurniture.value?deleteFurniture():selectedOpening.value?deleteOpening():remove()}
 }
-onMounted(()=>{window.addEventListener('keydown',onKey);void fetchTemplates();void fetchFurniture();void fetchSets()});onUnmounted(()=>{shelfDragging.value=false;touches.clear();window.removeEventListener('keydown',onKey);templateController?.abort();furnitureController?.abort();setController?.abort()})
+onMounted(()=>{window.addEventListener('keydown',onKey);void fetchTemplates();void fetchFurniture();void fetchSets();if(props.autoFit)fit()});onUnmounted(()=>{shelfDragging.value=false;touches.clear();window.removeEventListener('keydown',onKey);templateController?.abort();furnitureController?.abort();setController?.abort()})
 const polygon=(p:Point[])=>p.map(q=>q.x+','+q.y).join(' ')
 const midpoint=(w:Wall)=>({x:(w.start.x+w.end.x)/2,y:(w.start.y+w.end.y)/2})
 </script>
