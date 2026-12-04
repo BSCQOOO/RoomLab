@@ -1,0 +1,110 @@
+[
+  {
+    "id": "living",
+    "name": "客厅会客组合",
+    "items": [
+      {
+        "resourceId": "sofa-linen",
+        "x": 0,
+        "y": 0,
+        "rotation": 0
+      },
+      {
+        "resourceId": "table-small",
+        "x": 0,
+        "y": 100,
+        "rotation": 0
+      },
+      {
+        "resourceId": "chair-green",
+        "x": 160,
+        "y": 75,
+        "rotation": 270
+      },
+      {
+        "resourceId": "rug-woven",
+        "x": 0,
+        "y": 80,
+        "rotation": 90
+      }
+    ]
+  },
+  {
+    "id": "bedroom",
+    "name": "卧室休憩组合",
+    "items": [
+      {
+        "resourceId": "bed-oak",
+        "x": 0,
+        "y": 0,
+        "rotation": 0
+      },
+      {
+        "resourceId": "cabinet-tall",
+        "x": 220,
+        "y": -65,
+        "rotation": 0
+      },
+      {
+        "resourceId": "table-small",
+        "x": -125,
+        "y": -75,
+        "rotation": 0
+      }
+    ]
+  },
+  {
+    "id": "study",
+    "name": "书房工作组合",
+    "items": [
+      {
+        "resourceId": "desk-work",
+        "x": 0,
+        "y": 0,
+        "rotation": 0
+      },
+      {
+        "resourceId": "chair-oak",
+        "x": 0,
+        "y": 70,
+        "rotation": 180
+      },
+      {
+        "resourceId": "cabinet-oak",
+        "x": 150,
+        "y": 0,
+        "rotation": 90
+      },
+      {
+        "resourceId": "plant-olive",
+        "x": -90,
+        "y": 0,
+        "rotation": 0
+      }
+    ]
+  },
+  {
+    "id": "bathroom",
+    "name": "卫浴基础组合",
+    "items": [
+      {
+        "resourceId": "bath-white",
+        "x": 0,
+        "y": 0,
+        "rotation": 0
+      },
+      {
+        "resourceId": "toilet-white",
+        "x": 95,
+        "y": -35,
+        "rotation": 0
+      },
+      {
+        "resourceId": "sink-oak",
+        "x": 175,
+        "y": -50,
+        "rotation": 0
+      }
+    ]
+  }
+]

@@ -26,3 +26,5 @@
 - openings.ts 管理墙局部坐标、合法性与墙分割迁移；OpeningSymbol 使用 SVG 局部变换；history.ts 将墙、门窗、家具作为统一快照保存。房间识别仍基于连续中心线，视觉门洞不会切断拓扑。
 
 - furniture.ts 负责家具实例、旋转命中检测与校验；FurnitureSymbol 在统一 100×100 局部坐标中绘制，资源卡与工作台按实际长宽变换复用。
+
+- customFurniture.ts 管理资源持久化；furnitureSets.ts 负责套装局部坐标转换；套装放置使用一次历史事务。
