@@ -149,5 +149,5 @@ export function detectRooms(walls:readonly Wall[]):Room[]{
   const polygon=cycle.map(k=>points.get(k)!),area=signedArea(polygon)
   if(area>1)rooms.push({id:[...cycle].sort().join('|'),points:polygon,holes:[],area:area/10000,label:interiorPoint(polygon)})
  }
- return rooms
+ return assignInnerBoundaries(rooms)
 }

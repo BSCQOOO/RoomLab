@@ -30,6 +30,8 @@ npm run dev
 - [课程验收清单](docs/COURSE_CHECKLIST.md)
 - [开发记录](docs/DEVELOPMENT_LOG.md)
 - [测试记录](docs/TEST_REPORT.md)
+- [发布验收清单](docs/RELEASE_CHECKLIST.md)
+- [真实阶段截图索引](docs/screenshots/README.md)
 - [变更记录](CHANGELOG.md)
 
 基础版本已通过 CI；最新版本的验证情况见测试记录。
