@@ -16,6 +16,6 @@ const p=computed(()=>openingCenter(props.wall,props.item)),w=computed(()=>props.
    </g>
   </template>
   <template v-else-if="item.kind==='sliding'"><path :d="'M'+(-w/2)+' '+(-h/2)+'h'+w/2+'M'+(-w/2+w/2*(1-item.open))+' '+h/2+'h'+w/2" stroke-width="3"/></template>
-  <template v-else-if="item.kind!=='opening'"><rect :x="-w/2" :y="-h" :width="w" :height="2*h" fill="#d4e8e8" stroke="#70949a"/><path :d="'M'+(-w/2)+' 0H'+w/2+'M0 '+(-h)+'V'+h" stroke="#70949a"/><path v-if="item.kind==='bay'" :d="'M'+(-w/2)+' '+h+'v20h'+w+'v-20" fill="#d4e8e8" stroke="#70949a"/><path v-if="item.kind==='floorWindow'" :d="'M'+(-w/4)+' '+(-h)+'V'+h+'M'+w/4+' '+(-h)+'V'+h" stroke="#70949a"/></template>
+  <template v-else-if="item.kind!=='opening'"><rect :x="-w/2" :y="-h" :width="w" :height="2*h" fill="#d4e8e8" stroke="#70949a"/><path :d="'M'+(-w/2)+' 0H'+w/2+'M0 '+(-h)+'V'+h" stroke="#70949a"/><path v-if="item.kind==='bay'" :d="'M'+(-w/2)+' '+h+'v20h'+w+'v-20'" fill="#d4e8e8" stroke="#70949a"/><path v-if="item.kind==='floorWindow'" :d="'M'+(-w/4)+' '+(-h)+'V'+h+'M'+w/4+' '+(-h)+'V'+h" stroke="#70949a"/></template>
  </g>
 </g></template>

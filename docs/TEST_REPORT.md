@@ -41,3 +41,7 @@
 
 ## 家具编辑验证计划
 新增旋转命中检测、放置、拖动、旋转、尺寸及重开持久化测试；待 CI。自定义家具及移动端交互需进一步实测。
+
+## 门窗首次构建失败
+- [运行 47321771555](https://github.com/BSCQOOO/RoomLab/actions/runs/47321771555)：Windows、Ubuntu 均在 vue-tsc 失败，OpeningSymbol.vue 第 19 行 SVG 路径字符串缺少闭合引号（TS1005）。浏览器用例未运行。
+- 修复飘窗路径表达式，等待新提交 CI 复测。
