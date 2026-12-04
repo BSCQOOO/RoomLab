@@ -1,0 +1,28 @@
+name: UI design system
+on:
+  push:
+    paths:
+      - 'scripts/install-ui-skill.py'
+      - '.github/workflows/design-system.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  design:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned project skill
+        run: python3 scripts/install-ui-skill.py
+      - name: Generate design system
+        run: |
+          python3 .agents/skills/ui-ux-pro-max/scripts/search.py "interior design productivity tool" --design-system --persist --tokens css --variance 3 --motion 2 --density 7 -p "RoomLab" --output-dir "$PWD"
+          python3 .agents/skills/ui-ux-pro-max/scripts/search.py "dragging movements keyboard focus" --domain ux -n 5
+          python3 .agents/skills/ui-ux-pro-max/scripts/search.py "accessible responsive navigation" --stack vue -n 5
+          cat design-system/roomlab/MASTER.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: roomlab-ui-design-system
+          path: design-system/roomlab/

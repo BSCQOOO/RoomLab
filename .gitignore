@@ -11,3 +11,6 @@ Thumbs.db
 
 playwright-report/
 test-results/
+
+# Optional project-local development skill, installed from pinned upstream.
+.agents/skills/ui-ux-pro-max/
