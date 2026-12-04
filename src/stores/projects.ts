@@ -58,4 +58,9 @@ function restoreSnapshot(id:string,sid:string){
  const p=find(id),s=p.snapshots.find(s=>s.id===sid);if(!s)throw new Error('快照不存在')
  const plan=validatePlan(s);updatePlan(id,plan)
 }
-export function useProjects(){return {projects:readonly(projects),error:readonly(error),reload,create,remove,rename,updatePlan,duplicate,importProject,createSnapshot,deleteSnapshot,restoreSnapshot}}
+function createWithPlan(name:string,plan:PlanState){
+ const clean=name.trim();if(!clean||clean.length>60)throw new Error('方案名称须为 1–60 个字符')
+ const next:Project={id:crypto.randomUUID(),name:clean,updatedAt:new Date().toISOString(),...validatePlan(plan),snapshots:[]}
+ commit([...projects.value,next]);return next
+}
+export function useProjects(){return {projects:readonly(projects),error:readonly(error),reload,create,remove,rename,updatePlan,duplicate,importProject,createSnapshot,deleteSnapshot,restoreSnapshot,createWithPlan}}

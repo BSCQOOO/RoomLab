@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {computed,ref,onMounted,onUnmounted} from 'vue'
+import {computed,ref,watch,onMounted,onUnmounted} from 'vue'
 import type {Point,Wall,Opening,OpeningKind,FurniturePlacement,Furniture} from '../models/project'
 import {canonical,distance,key,normalizeWalls,detectRooms,nearestWall,projectPoint,snapPoint,type Snap} from '../editor/geometry'
 import {loadTemplates,placePreview,mergeTemplate,type RoomTemplate} from '../editor/templates'
@@ -7,6 +7,7 @@ import {usePlanHistory,type PlanState} from '../editor/history'
 import {openingAt,openingCatalog,openingCenter,validOpening} from '../editor/openings'
 import {saveCustomFurniture,removeCustomFurniture} from '../services/customFurniture'
 import {loadFurnitureSets,instantiateSet,type FurnitureSet} from '../editor/furnitureSets'
+import {presets,suggestLayout,type Suggestion} from '../editor/layoutSuggestions'
 import {findCollisions} from '../editor/spatialAnalysis'
 import {loadFurniture} from '../services/resources'
 import {containsFurniture,furnitureTransform,newPlacement,validFurniture,shapes} from '../editor/furniture'
@@ -44,7 +45,12 @@ const shapeLabels:Record<Furniture['shape'],string>={sofa:'沙发',bed:'床',tab
 function removeResource(){const r=activeResource.value;if(r?.category!=='自定义')return;if(!window.confirm('删除此自定义资源？已放置实例将保留。'))return;safe(()=>{removeCustomFurniture(r.id);resources.value=resources.value.filter(x=>x.id!==r.id);furnitureId.value='';setTool('select')})}
 const custom=ref(false),customName=ref(''),customWidth=ref(100),customDepth=ref(60),customColor=ref('#b4aa94'),customShape=ref<Furniture['shape']>('cabinet')
 let furnitureController:AbortController|undefined
+const suggestionRoom=ref(''),suggestionPreset=ref('living'),suggestion=ref<Suggestion>(),suggestionNote=ref('')
+function generateSuggestion(){safe(()=>{const room=rooms.value.find(r=>r.id===suggestionRoom.value);if(!room)throw new Error('请选择闭合房间');const result=suggestLayout(room,walls.value,openings.value,furniture.value,resources.value,suggestionPreset.value);suggestion.value=result;suggestionNote.value=result.items.length?'建议 '+result.items.length+' 件家具':'没有找到可放置位置';if(result.skipped.length)suggestionNote.value+='；未放置：'+result.skipped.join('、')})}
+function applySuggestion(){if(!suggestion.value?.items.length)return;safe(()=>{history.applyFurniture([...furniture.value,...suggestion.value!.items]);suggestion.value=undefined;suggestionNote.value='建议布局已应用，可撤销'})}
+function cancelSuggestion(){suggestion.value=undefined;suggestionNote.value=''}
 const activeResource=computed(()=>resources.value.find(r=>r.id===furnitureId.value))
+watch([walls,openings,furniture],()=>{suggestion.value=undefined})
 const chosenFurniture=computed(()=>furniture.value.find(f=>f.id===selectedFurniture.value))
 const moving=ref<FurniturePlacement>()
 const showCollisions=ref(true),collisions=computed(()=>findCollisions(walls.value,openings.value,furniture.value)),conflicted=computed(()=>new Set(collisions.value.flatMap(c=>c.otherId?[c.id,c.otherId]:[c.id])))
@@ -138,6 +144,7 @@ const midpoint=(w:Wall)=>({x:(w.start.x+w.end.x)/2,y:(w.start.y+w.end.y)/2})
   <div class="plan-toolbar template-toolbar"><label>家具资源 <select aria-label="家具资源" v-model="furnitureId" :disabled="furnitureLoading" @change="chooseFurniture"><option value="">{{furnitureLoading?'加载中…':'选择家具'}}</option><option v-for="r in resources" :key="r.id" :value="r.id">{{r.category}} · {{r.name}}</option></select></label><button v-if="activeResource" :aria-pressed="tool==='furniture'" @click="setTool('furniture')">放置家具</button><button @click="custom=!custom">自定义家具</button><button v-if="activeResource?.category==='自定义'" @click="removeResource">删除自定义资源</button><span v-if="furnitureError" role="alert">{{furnitureError}} <button @click="fetchFurniture">重试</button></span></div>
   <form v-if="custom" class="plan-toolbar template-toolbar" @submit.prevent="addCustom"><label>名称 <input v-model="customName" required maxlength="60" style="width:110px"></label><label>宽 <input v-model.number="customWidth" type="number" min="5" max="2000" required></label><label>深 <input v-model.number="customDepth" type="number" min="5" max="2000" required></label><label>颜色 <input v-model="customColor" type="color"></label><label>外形 <select v-model="customShape"><option v-for="s in shapes" :key="s" :value="s">{{shapeLabels[s]}}</option></select></label><button type="submit">创建并放置</button></form>
   <div class="plan-toolbar template-toolbar"><label>家具套装 <select v-model="setId" aria-label="家具套装" :disabled="setLoading||furnitureLoading" @change="chooseSet"><option value="">{{setLoading?'加载中…':'选择套装'}}</option><option v-for="s in sets" :key="s.id" :value="s.id">{{s.name}}</option></select></label><label v-if="activeSet">套装角度 <input v-model.number="setAngle" type="number" @change="setAngle=Number.isFinite(Number(setAngle))?Number(setAngle)%360:0">°</label><button v-if="activeSet" :aria-pressed="tool==='set'" @click="setTool('set')">放置套装</button><span v-if="setError" role="alert">{{setError}} <button @click="fetchSets">重试</button></span></div>
+  <div class="plan-toolbar template-toolbar"><label>布局建议 <select v-model="suggestionRoom" aria-label="目标房间" @change="cancelSuggestion"><option value="">选择房间</option><option v-for="(r,i) in rooms" :key="r.id" :value="r.id">房间 {{i+1}} · {{r.area.toFixed(1)}} m²</option></select></label><label>用途 <select v-model="suggestionPreset" aria-label="布局用途" @change="cancelSuggestion"><option v-for="p in presets" :key="p.id" :value="p.id">{{p.name}}</option></select></label><button :disabled="!suggestionRoom||furnitureLoading||!!furnitureError" @click="generateSuggestion">生成建议</button><button v-if="suggestion?.items.length" @click="applySuggestion">应用布局</button><button v-if="suggestion" @click="cancelSuggestion">取消建议</button><span v-if="suggestionNote" role="status">{{suggestionNote}}</span></div>
   <div class="plan-viewport">
    <svg ref="svg" data-testid="plan-canvas" :viewBox="viewBox" :class="['drawing-canvas','tool-'+tool]" aria-label="二维户型绘图画布" @pointerdown="onDown" @pointermove="onMove" @pointerup="endDrag" @pointercancel="endDrag" @pointerleave="hover=undefined;templateCursor=undefined;openingPreview=undefined;furnitureCursor=undefined;setCursor=undefined" @contextmenu.prevent="stop" @wheel.prevent="onWheel">
     <defs><pattern id="minor-grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#dedfd6" stroke-width=".5"/></pattern><pattern id="major-grid" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#minor-grid)"/><path d="M100 0H0V100" fill="none" stroke="#c6cbbf" stroke-width="1"/></pattern></defs>
@@ -149,6 +156,7 @@ const midpoint=(w:Wall)=>({x:(w.start.x+w.end.x)/2,y:(w.start.y+w.end.y)/2})
     <g v-for="f in renderedFurniture" :key="f.id" :transform="furnitureTransform(f)" data-testid="furniture-placement" pointer-events="none"><FurnitureSymbol v-if="f.resource" :item="f.resource"/><rect v-else width="100" height="100" rx="5" fill="#d7cfbd"/><rect v-if="showCollisions&&conflicted.has(f.id)" data-testid="collision-mark" width="100" height="100" fill="#b96a5020" stroke="#b96a50" stroke-width="2" vector-effect="non-scaling-stroke"/><rect v-if="f.id===selectedFurniture" width="100" height="100" fill="none" stroke="#b5834f" stroke-width="2" vector-effect="non-scaling-stroke" stroke-dasharray="5 3"/></g>
     <g v-if="tool==='furniture'&&furniturePreview&&furniturePreview.resource" :transform="furnitureTransform(furniturePreview)" opacity=".55" pointer-events="none"><FurnitureSymbol :item="furniturePreview.resource"/></g>
     <g v-if="tool==='set'" opacity=".55" pointer-events="none"><g v-for="(f,i) in setPreview" :key="i" :transform="furnitureTransform(f)"><FurnitureSymbol v-if="f.resource" :item="f.resource"/></g></g>
+    <g v-if="suggestion" opacity=".55" pointer-events="none"><g v-for="f in suggestion.items" :key="f.id" :transform="furnitureTransform(f)" data-testid="suggested-furniture"><FurnitureSymbol v-if="f.resource" :item="f.resource"/><rect width="100" height="100" fill="none" stroke="#657d62" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/></g></g>
     <circle v-for="p in vertices" :key="key(p)" :cx="p.x" :cy="p.y" :r="3/camera.zoom" fill="#f7f5ef" stroke="#657d62" :stroke-width="1/camera.zoom" pointer-events="none"/>
     <g v-if="hover&&tool==='wall'" pointer-events="none">
      <line v-if="hover.guideX!==undefined" :x1="hover.guideX" :x2="hover.guideX" :y1="camera.y" :y2="camera.y+700/camera.zoom" class="snap-guide" vector-effect="non-scaling-stroke"/>

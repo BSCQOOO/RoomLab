@@ -6,6 +6,7 @@ import type {Project} from '../models/project'
 import {exportProjectText,parseProjectFile,validateProject} from '../services/projectValidation'
 import SectionHeading from '../components/SectionHeading.vue'
 import ResourceState from '../components/ResourceState.vue'
+import QuickDesign from '../components/QuickDesign.vue'
 import ProjectVersions from '../components/ProjectVersions.vue'
 const router=useRouter(),store=useProjects(),name=ref(''),query=ref(''),message=ref(''),notice=ref(''),versionId=ref(''),fileInput=ref<HTMLInputElement>(),importing=ref(false)
 const list=computed(()=>[...store.projects.value].filter(p=>p.name.includes(query.value.trim())).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)))
@@ -25,7 +26,7 @@ function deleteSnapshot(sid:string){if(!versionId.value||!window.confirm('删除
 <form class="inline-form" @submit.prevent="create"><label for="project-name">方案名称</label><input id="project-name" v-model="name" maxlength="60" required placeholder="例如：南向公寓"><button class="button primary" :disabled="!!store.error.value">创建方案</button></form>
 <div class="inline-actions"><button class="button secondary" :disabled="importing||!!store.error.value" @click="fileInput?.click()">{{importing?'导入中…':'导入方案 JSON'}}</button><input ref="fileInput" data-testid="project-import" type="file" accept=".json,application/json" hidden @change="importFile"></div>
 <p v-if="message" role="alert" class="error-text">{{message}}</p><p v-if="notice" role="status">{{notice}}</p>
-<label class="search-label">查找方案 <input v-model="query" placeholder="输入方案名称"></label>
+<QuickDesign/><label class="search-label">查找方案 <input v-model="query" placeholder="输入方案名称"></label>
 <ResourceState :error="store.error.value" :empty="!list.length" empty-text="没有符合条件的方案，创建一个新方案开始设计。" @retry="store.reload"><div class="resource-grid"><article v-for="p in list" :key="p.id" class="surface project-card"><span class="eyebrow">SPACE / PROJECT</span><h2>{{p.name}}</h2><p>{{new Date(p.updatedAt).toLocaleString('zh-CN')}}</p><p>{{p.walls.length}} 墙段 · {{p.openings.length}} 门窗 · {{p.furniture.length}} 家具</p><div class="inline-actions"><RouterLink class="button primary" :to="{name:'editor',params:{id:p.id}}">打开方案</RouterLink><button class="button secondary" @click="duplicate(p.id)">复制方案</button><button class="button secondary" @click="versionId=versionId===p.id?'':p.id">历史版本 ({{p.snapshots.length}})</button><button class="button secondary" @click="download(p)">导出 JSON</button><button class="button secondary" @click="remove(p.id,p.name)">删除</button></div></article></div></ResourceState>
 <div v-if="versionProject"><h2 style="margin-top:24px">{{versionProject.name}} / 版本管理</h2><ProjectVersions :snapshots="versionProject.snapshots" @create="snapshot" @restore="restore" @remove="deleteSnapshot"/></div>
 </section></template>
