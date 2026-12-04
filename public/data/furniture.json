@@ -1,0 +1,56 @@
+[
+  {
+    "id": "sofa-linen",
+    "name": "亚麻三人沙发",
+    "category": "客厅",
+    "width": 220,
+    "depth": 88,
+    "color": "#a5b59c",
+    "shape": "sofa"
+  },
+  {
+    "id": "bed-oak",
+    "name": "原木双人床",
+    "category": "卧室",
+    "width": 180,
+    "depth": 210,
+    "color": "#c9ae8b",
+    "shape": "bed"
+  },
+  {
+    "id": "table-round",
+    "name": "圆形餐桌",
+    "category": "餐厅",
+    "width": 110,
+    "depth": 110,
+    "color": "#c9a57b",
+    "shape": "table"
+  },
+  {
+    "id": "plant-olive",
+    "name": "橄榄绿植",
+    "category": "装饰",
+    "width": 48,
+    "depth": 48,
+    "color": "#82966e",
+    "shape": "plant"
+  },
+  {
+    "id": "cabinet-oak",
+    "name": "橡木矮柜",
+    "category": "收纳",
+    "width": 140,
+    "depth": 42,
+    "color": "#cbb392",
+    "shape": "cabinet"
+  },
+  {
+    "id": "sofa-sand",
+    "name": "暖砂双人沙发",
+    "category": "客厅",
+    "width": 165,
+    "depth": 85,
+    "color": "#d2bca2",
+    "shape": "sofa"
+  }
+]

@@ -1,0 +1,28 @@
+import { readonly, ref } from 'vue'
+import type { Project, ProjectDocument } from '../models/project'
+import { readProjects, writeProjects } from '../services/projectStorage'
+const projects = ref<Project[]>([])
+const error = ref('')
+function reload() { try { projects.value = readProjects().projects; error.value = '' } catch(e) { error.value = e instanceof Error ? e.message : '无法读取本地方案' } }
+reload()
+function commit(next: Project[]) {
+  if (error.value) throw new Error(error.value)
+  const doc: ProjectDocument = {schemaVersion:1,projects:next}
+  writeProjects(doc)
+  projects.value = next
+}
+function create(name: string) {
+  const clean = name.trim()
+  if (!clean || clean.length > 60) throw new Error('方案名称须为 1–60 个字符')
+  const project: Project = {id:crypto.randomUUID(),name:clean,updatedAt:new Date().toISOString(),walls:[],furniture:[]}
+  commit([...projects.value,project])
+  return project
+}
+function remove(id:string) { commit(projects.value.filter(p=>p.id!==id)) }
+function rename(id:string,name:string) {
+  const clean=name.trim()
+  if(!clean || clean.length>60) throw new Error('方案名称须为 1–60 个字符')
+  if(!projects.value.some(p=>p.id===id)) throw new Error('方案不存在')
+  commit(projects.value.map(p=>p.id===id?{...p,name:clean,updatedAt:new Date().toISOString()}:p))
+}
+export function useProjects(){return {projects:readonly(projects),error:readonly(error),reload,create,remove,rename}}
