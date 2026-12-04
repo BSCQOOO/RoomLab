@@ -1,7 +1,7 @@
 import { readonly, ref } from 'vue'
-import type { Project, ProjectDocument } from '../models/project'
+import type { Project, ProjectDocument, CanvasBackground } from '../models/project'
 import type {PlanState} from '../editor/history'
-import {copyData,validateProject,validatePlan} from '../services/projectValidation'
+import {copyData,validateProject,validatePlan,validateBackground} from '../services/projectValidation'
 import {validFurniture} from '../editor/furniture'
 import {validOpening} from '../editor/openings'
 import { readProjects, writeProjects } from '../services/projectStorage'
@@ -63,4 +63,8 @@ function createWithPlan(name:string,plan:PlanState){
  const next:Project={id:crypto.randomUUID(),name:clean,updatedAt:new Date().toISOString(),...validatePlan(plan),snapshots:[]}
  commit([...projects.value,next]);return next
 }
-export function useProjects(){return {projects:readonly(projects),error:readonly(error),reload,create,remove,rename,updatePlan,duplicate,importProject,createSnapshot,deleteSnapshot,restoreSnapshot,createWithPlan}}
+function updateBackground(id:string,background:CanvasBackground){
+ find(id);const checked=validateBackground(background)
+ commit(projects.value.map(p=>p.id===id?{...p,background:checked,updatedAt:new Date().toISOString()}:p))
+}
+export function useProjects(){return {projects:readonly(projects),error:readonly(error),reload,create,remove,rename,updatePlan,duplicate,importProject,createSnapshot,deleteSnapshot,restoreSnapshot,createWithPlan,updateBackground}}

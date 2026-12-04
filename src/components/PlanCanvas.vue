@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed,ref,watch,onMounted,onUnmounted} from 'vue'
-import type {Point,Wall,Opening,OpeningKind,FurniturePlacement,Furniture} from '../models/project'
+import type {Point,Wall,Opening,OpeningKind,FurniturePlacement,Furniture,CanvasBackground} from '../models/project'
 import {canonical,distance,key,normalizeWalls,detectRooms,nearestWall,projectPoint,snapPoint,type Snap} from '../editor/geometry'
 import {loadTemplates,placePreview,mergeTemplate,type RoomTemplate} from '../editor/templates'
 import {usePlanHistory,type PlanState} from '../editor/history'
@@ -13,7 +13,7 @@ import {loadFurniture} from '../services/resources'
 import {containsFurniture,furnitureTransform,newPlacement,validFurniture,shapes} from '../editor/furniture'
 import FurnitureSymbol from './FurnitureSymbol.vue'
 import OpeningSymbol from './OpeningSymbol.vue'
-const props=defineProps<{walls:readonly Wall[];initialOpenings:readonly Opening[];initialFurniture:readonly FurniturePlacement[];save:(state:PlanState)=>void}>()
+const props=defineProps<{walls:readonly Wall[];initialOpenings:readonly Opening[];initialFurniture:readonly FurniturePlacement[];save:(state:PlanState)=>void;background?:CanvasBackground;saveBackground:(background:CanvasBackground)=>void}>()
 const emit=defineEmits<{error:[message:string]}>()
 const history=usePlanHistory({walls:[...props.walls],openings:[...props.initialOpenings],furniture:[...props.initialFurniture]},props.save)
 const walls=history.current,rooms=computed(()=>detectRooms(walls.value))
@@ -65,6 +65,11 @@ function furnitureNumber(field:'width'|'depth'|'rotation',e:Event){editFurniture
 function deleteFurniture(){safe(()=>{history.applyFurniture(furniture.value.filter(f=>f.id!==selectedFurniture.value));selectedFurniture.value=undefined})}
 function duplicateFurniture(){const item=chosenFurniture.value;if(!item)return;safe(()=>{const next={...item,id:crypto.randomUUID(),position:{x:item.position.x+20,y:item.position.y+20}};history.applyFurniture([...furniture.value,next]);selectedFurniture.value=next.id})}
 function furniturePoint(p:Point){return snapEnabled.value?{x:Math.round(p.x/5)*5,y:Math.round(p.y/5)*5}:canonical(p)}
+const canvasBackground=computed(()=>props.background??{color:'#f5f4ee',pattern:'grid' as const})
+const showBackground=ref(false)
+function setBackground(patch:Partial<CanvasBackground>){safe(()=>props.saveBackground({...canvasBackground.value,...patch}))}
+function backgroundColor(e:Event){setBackground({color:(e.target as HTMLInputElement).value})}
+function backgroundPattern(e:Event){setBackground({pattern:(e.target as HTMLSelectElement).value as CanvasBackground['pattern']})}
 const camera=ref({x:-100,y:-100,zoom:1})
 const viewBox=computed(()=>[camera.value.x,camera.value.y,1000/camera.value.zoom,700/camera.value.zoom].join(' '))
 const chosen=computed(()=>walls.value.find(w=>w.id===selected.value))
@@ -135,7 +140,7 @@ const midpoint=(w:Wall)=>({x:(w.start.x+w.end.x)/2,y:(w.start.y+w.end.y)/2})
  <div class="plan-workbench">
   <div class="plan-toolbar" role="toolbar" aria-label="绘图工具">
    <button :aria-pressed="tool==='select'" @click="setTool('select')">选择</button><button :aria-pressed="tool==='wall'" @click="setTool('wall')">绘制墙体</button><button :aria-pressed="tool==='pan'" @click="setTool('pan')">平移</button>
-   <span class="tool-separator"></span><button :disabled="!history.canUndo.value" @click="undo">撤销</button><button :disabled="!history.canRedo.value" @click="redo">重做</button><button :disabled="!anchor" @click="stop">结束绘制</button>
+   <span class="tool-separator"></span><button :disabled="!history.canUndo.value" @click="undo">撤销</button><button :disabled="!history.canRedo.value" @click="redo">重做</button><button :disabled="!anchor" @click="stop">结束绘制</button><button :aria-expanded="showBackground" @click="showBackground=!showBackground">画布背景</button>
    <label class="snap-toggle"><input v-model="snapEnabled" type="checkbox">智能吸附</label><label class="snap-toggle"><input v-model="showCollisions" type="checkbox">碰撞提醒</label>
    <label class="thickness-control">墙厚 <input v-model.number="thickness" type="number" min="5" max="60" step="1" @change="thickness=Math.max(5,Math.min(60,Number(thickness)||12))"> cm</label>
   </div>
@@ -145,10 +150,11 @@ const midpoint=(w:Wall)=>({x:(w.start.x+w.end.x)/2,y:(w.start.y+w.end.y)/2})
   <form v-if="custom" class="plan-toolbar template-toolbar" @submit.prevent="addCustom"><label>名称 <input v-model="customName" required maxlength="60" style="width:110px"></label><label>宽 <input v-model.number="customWidth" type="number" min="5" max="2000" required></label><label>深 <input v-model.number="customDepth" type="number" min="5" max="2000" required></label><label>颜色 <input v-model="customColor" type="color"></label><label>外形 <select v-model="customShape"><option v-for="s in shapes" :key="s" :value="s">{{shapeLabels[s]}}</option></select></label><button type="submit">创建并放置</button></form>
   <div class="plan-toolbar template-toolbar"><label>家具套装 <select v-model="setId" aria-label="家具套装" :disabled="setLoading||furnitureLoading" @change="chooseSet"><option value="">{{setLoading?'加载中…':'选择套装'}}</option><option v-for="s in sets" :key="s.id" :value="s.id">{{s.name}}</option></select></label><label v-if="activeSet">套装角度 <input v-model.number="setAngle" type="number" @change="setAngle=Number.isFinite(Number(setAngle))?Number(setAngle)%360:0">°</label><button v-if="activeSet" :aria-pressed="tool==='set'" @click="setTool('set')">放置套装</button><span v-if="setError" role="alert">{{setError}} <button @click="fetchSets">重试</button></span></div>
   <div class="plan-toolbar template-toolbar"><label>布局建议 <select v-model="suggestionRoom" aria-label="目标房间" @change="cancelSuggestion"><option value="">选择房间</option><option v-for="(r,i) in rooms" :key="r.id" :value="r.id">房间 {{i+1}} · {{r.area.toFixed(1)}} m²</option></select></label><label>用途 <select v-model="suggestionPreset" aria-label="布局用途" @change="cancelSuggestion"><option v-for="p in presets" :key="p.id" :value="p.id">{{p.name}}</option></select></label><button :disabled="!suggestionRoom||furnitureLoading||!!furnitureError" @click="generateSuggestion">生成建议</button><button v-if="suggestion?.items.length" @click="applySuggestion">应用布局</button><button v-if="suggestion" @click="cancelSuggestion">取消建议</button><span v-if="suggestionNote" role="status">{{suggestionNote}}</span></div>
-  <div class="plan-viewport">
+  <div v-if="showBackground" class="plan-toolbar template-toolbar"><label>背景颜色 <input aria-label="背景颜色" type="color" :value="canvasBackground.color" @change="backgroundColor"></label><label>背景样式 <select aria-label="背景样式" :value="canvasBackground.pattern" @change="backgroundPattern"><option value="grid">网格</option><option value="dots">点阵</option><option value="plain">纯色</option></select></label><button @click="setBackground({color:'#f5f4ee',pattern:'grid'})">恢复默认背景</button></div>
+  <div class="plan-viewport" :style="{backgroundColor:canvasBackground.color}">
    <svg ref="svg" data-testid="plan-canvas" :viewBox="viewBox" :class="['drawing-canvas','tool-'+tool]" aria-label="二维户型绘图画布" @pointerdown="onDown" @pointermove="onMove" @pointerup="endDrag" @pointercancel="endDrag" @pointerleave="hover=undefined;templateCursor=undefined;openingPreview=undefined;furnitureCursor=undefined;setCursor=undefined" @contextmenu.prevent="stop" @wheel.prevent="onWheel">
-    <defs><pattern id="minor-grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#dedfd6" stroke-width=".5"/></pattern><pattern id="major-grid" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#minor-grid)"/><path d="M100 0H0V100" fill="none" stroke="#c6cbbf" stroke-width="1"/></pattern></defs>
-    <rect :x="camera.x" :y="camera.y" :width="1000/camera.zoom" :height="700/camera.zoom" fill="url(#major-grid)"/>
+    <defs><pattern id="minor-grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#dedfd6" stroke-width=".5"/></pattern><pattern id="major-grid" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#minor-grid)"/><path d="M100 0H0V100" fill="none" stroke="#c6cbbf" stroke-width="1"/></pattern><pattern id="dot-grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1.2" fill="#888d82" opacity=".45"/></pattern></defs>
+    <rect :x="camera.x" :y="camera.y" :width="1000/camera.zoom" :height="700/camera.zoom" data-testid="canvas-background" :fill="canvasBackground.pattern==='grid'?'url(#major-grid)':canvasBackground.pattern==='dots'?'url(#dot-grid)':canvasBackground.color"/>
     <g v-for="(r,i) in rooms" :key="r.id" pointer-events="none"><polygon data-testid="room-face" :points="polygon(r.points)" fill="#e5e8d9" fill-opacity=".88"/><text :x="r.label.x" :y="r.label.y-5" text-anchor="middle" class="room-label" :font-size="15/camera.zoom">房间 {{i+1}}</text><text :x="r.label.x" :y="r.label.y+15/camera.zoom" text-anchor="middle" class="room-label" :font-size="12/camera.zoom">{{r.area.toFixed(2)}} m²</text></g>
     <g v-for="w in walls" :key="w.id" pointer-events="none"><line data-testid="wall-segment" :x1="w.start.x" :y1="w.start.y" :x2="w.end.x" :y2="w.end.y" :stroke="chosen?.id===w.id?'#b5834f':'#48554b'" :stroke-width="w.thickness" stroke-linecap="square"/><text v-if="chosen?.id===w.id" :x="midpoint(w).x" :y="midpoint(w).y-12/camera.zoom" text-anchor="middle" :font-size="12/camera.zoom" class="room-label">{{(distance(w.start,w.end)/100).toFixed(2)}} m</text></g>
     <OpeningSymbol v-for="o in openings" :key="o.id" :item="o" :wall="wallFor(o.wallId)" :selected="o.id===selectedOpening"/>

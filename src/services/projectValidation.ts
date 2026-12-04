@@ -1,4 +1,4 @@
-import type {Project,ProjectSnapshot,Wall,Opening,FurniturePlacement} from '../models/project'
+import type {Project,ProjectSnapshot,Wall,Opening,FurniturePlacement,CanvasBackground} from '../models/project'
 import {validOpening} from '../editor/openings'
 import {validFurniture} from '../editor/furniture'
 export const copyData=<T>(value:T):T=>JSON.parse(JSON.stringify(value)) as T
@@ -20,11 +20,16 @@ export function validatePlan(raw:unknown){
  validFurniture(item);return item})
  unique(furniture);return {walls,openings,furniture}
 }
+export function validateBackground(raw:unknown):CanvasBackground{
+ const b=record(raw)
+ if(typeof b.color!=='string'||!/^#[0-9a-f]{6}$/i.test(b.color)||!['grid','dots','plain'].includes(String(b.pattern)))throw new Error('画布背景格式无效')
+ return {color:b.color,pattern:b.pattern as CanvasBackground['pattern']}
+}
 export function validateProject(raw:unknown):Project{
  const p=record(raw),plan=validatePlan(p)
  const snapshots:ProjectSnapshot[]=array(p.snapshots??[],20).map(raw=>{const s=record(raw);return {id:id(s.id),name:name(s.name),createdAt:date(s.createdAt),...validatePlan(s)}})
  unique(snapshots)
- return {id:id(p.id),name:name(p.name),updatedAt:date(p.updatedAt),...plan,snapshots}
+ return {id:id(p.id),name:name(p.name),updatedAt:date(p.updatedAt),...plan,snapshots,...(p.background===undefined?{}:{background:validateBackground(p.background)})}
 }
 export function parseProjectFile(text:string):Project{
  if(text.length>8_000_000)throw new Error('文件过大（最大 8 MB）')

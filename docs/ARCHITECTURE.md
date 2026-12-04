@@ -36,3 +36,5 @@
 - PlanPreview 复用家具与门窗 SVG 组件；planBounds 统一预览范围；poster.ts 将 SVG 序列化后通过 Canvas 绘制海报。
 
 - layoutSuggestions.ts 以矩形占用和有限网格候选搜索生成可放置家具；保留墙边及家具间余量，门洞使用近似保护区。快速设计生成新方案，建议通过单次历史事务应用。
+
+- CanvasBackground 为可选方案属性，经过校验并独立持久化。背景不改变几何数据，快照仅记录布局。
