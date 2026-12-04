@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed,ref } from 'vue'
+import { computed,ref,type DeepReadonly } from 'vue'
 import { useRouter } from 'vue-router'
 import { useProjects } from '../stores/projects'
 import type {Project} from '../models/project'
-import {exportProjectText,parseProjectFile,copyData} from '../services/projectValidation'
+import {exportProjectText,parseProjectFile,validateProject} from '../services/projectValidation'
 import SectionHeading from '../components/SectionHeading.vue'
 import ResourceState from '../components/ResourceState.vue'
 import ProjectVersions from '../components/ProjectVersions.vue'
@@ -14,7 +14,7 @@ function act(fn:()=>void){message.value='';notice.value='';try{fn()}catch(e){mes
 function create(){act(()=>{const p=store.create(name.value);name.value='';void router.push({name:'editor',params:{id:p.id}})})}
 function remove(id:string,label:string){if(!window.confirm('删除方案「'+label+'」？此操作无法撤销。'))return;act(()=>{store.remove(id);if(versionId.value===id)versionId.value='';notice.value='方案已删除'})}
 function duplicate(id:string){act(()=>{const p=store.duplicate(id);notice.value='已创建独立副本：'+p.name;query.value=''})}
-function download(project:Readonly<Project>){act(()=>{const text=exportProjectText(copyData(project));const url=URL.createObjectURL(new Blob([text],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=project.name.replace(/[\\/:*?"<>|]/g,'_')+'.roomlab.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);notice.value='已生成方案文件'})}
+function download(project:DeepReadonly<Project>){act(()=>{const text=exportProjectText(validateProject(project));const url=URL.createObjectURL(new Blob([text],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=project.name.replace(/[\\/:*?"<>|]/g,'_')+'.roomlab.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);notice.value='已生成方案文件'})}
 async function importFile(e:Event){const input=e.target as HTMLInputElement,file=input.files?.[0];if(!file)return;message.value='';notice.value='';importing.value=true;try{if(file.size>8_000_000)throw new Error('文件超过 8 MB');const p=store.importProject(parseProjectFile(await file.text()));notice.value='已导入方案：'+p.name;query.value=''}catch(e){message.value=e instanceof Error?e.message:'导入失败'}finally{input.value='';importing.value=false}}
 function snapshot(label:string){if(versionId.value)act(()=>{store.createSnapshot(versionId.value,label);notice.value='快照已保存'})}
 function restore(sid:string){if(!versionId.value||!window.confirm('恢复将替换当前布局，建议先保存当前快照。继续？'))return;act(()=>{store.restoreSnapshot(versionId.value,sid);notice.value='已恢复历史版本'})}

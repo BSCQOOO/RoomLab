@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import {ref} from 'vue'
+import {ref,type DeepReadonly} from 'vue'
 import type {ProjectSnapshot} from '../models/project'
-defineProps<{snapshots:readonly ProjectSnapshot[]}>()
+defineProps<{snapshots:readonly DeepReadonly<ProjectSnapshot>[]}>()
 const emit=defineEmits<{create:[name:string];restore:[id:string];remove:[id:string]}>()
 const name=ref('')
 function create(){const n=name.value.trim();if(n){emit('create',n);name.value=''}}
