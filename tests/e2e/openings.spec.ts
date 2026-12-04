@@ -20,7 +20,7 @@ test('门窗放置、开合、撤销与重开',async({page})=>{
  async function click(x:number,y:number){const p=await canvas.evaluate((el,xy)=>{const p=new DOMPoint(xy[0],xy[1]).matrixTransform((el as unknown as SVGSVGElement).getScreenCTM()!);return{x:p.x,y:p.y}},[x,y]);await page.mouse.click(p.x,p.y)}
  await click(0,0);await click(400,0)
  await page.getByRole('button',{name:'结束绘制'}).click()
- await page.getByLabel('门窗类型').selectOption('swing');await page.getByRole('button',{name:'放置门窗'}).click()
+ await page.getByRole('button',{name:'户型与门窗',exact:true}).click();await page.getByLabel('门窗类型').selectOption('swing');await page.getByRole('button',{name:'放置门窗'}).click()
  await click(200,0);await expect(page.getByTestId('opening-symbol')).toHaveCount(1)
  await page.getByRole('button',{name:'切换开合'}).click();await expect(page.getByLabel('开合比例')).toHaveValue('0')
  await page.getByRole('button',{name:'撤销',exact:true}).click();await expect(page.getByTestId('opening-symbol')).toHaveCount(1)
