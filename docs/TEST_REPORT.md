@@ -15,3 +15,9 @@
 
 ## 自动验证配置
 已编写 Ubuntu/Windows 构建检查和 Chromium 浏览器测试（首页、方案重开、动态资源详情、错误重试、空状态、390px 移动端）。配置提交时尚无执行结果；等待 Actions 实际运行后补记。浏览器测试截图为运行产物，尚未归档到 docs/screenshots/。
+
+## 2026-12-04：首次 CI 实测
+- [运行记录 47305247069](https://github.com/BSCQOOO/RoomLab/actions/runs/47305247069)，对应 f7f49d8。
+- Windows 与 Ubuntu：npm install、vue-tsc --noEmit、vite build 均通过。
+- Ubuntu Chromium 安装失败：ubuntu-latest 实际为 Ubuntu 26.04，Playwright 1.51.1 不支持该环境；浏览器测试跳过，未生成截图。
+- 修复：将 Linux runner 固定为 ubuntu-24.04，保留原浏览器测试与失败判定，待新 CI 验证。
