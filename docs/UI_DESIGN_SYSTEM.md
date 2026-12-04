@@ -9,3 +9,6 @@ https://github.com/BSCQOOO/RoomLab/actions/runs/47337812556/artifacts/1584188426
 实际 tokens: theme.css。原始生成系统可通过脚本重建或下载 CI 产物。
 
 验收：真实浏览器 375px、812×375 横屏、reduce motion、键盘导航与主要色对比度；保留原有完整业务回归测试。当前设计为浅色主题，未声明深色模式或完整 WCAG 合规。
+
+## 用户反馈：新版视觉
+灰白中性与克制蓝色替代绿色主题，使用系统字体（macOS/iOS 原生、Windows Segoe UI/微软雅黑回退，不分发 SF Pro）。工作台桌面固定视口：左资源、中画布、右属性及项目；移动端保留可访问折叠布局。家具材质颜色不受主题影响。
