@@ -57,7 +57,7 @@ function generateSuggestion(){safe(()=>{const room=rooms.value.find(r=>r.id===su
 function applySuggestion(){if(!suggestion.value?.items.length)return;safe(()=>{history.applyFurniture([...furniture.value,...suggestion.value!.items]);suggestion.value=undefined;suggestionNote.value='建议布局已应用，可撤销'})}
 function cancelSuggestion(){suggestion.value=undefined;suggestionNote.value=''}
 const activeResource=computed(()=>resources.value.find(r=>r.id===furnitureId.value))
-watch([walls,openings,furniture],()=>{suggestion.value=undefined})
+watch([walls,openings,furniture],()=>{if(suggestion.value){suggestion.value=undefined;suggestionNote.value='布局已改变，请重新生成建议'}})
 const chosenFurniture=computed(()=>furniture.value.find(f=>f.id===selectedFurniture.value))
 const moving=ref<FurniturePlacement>()
 const showCollisions=ref(true),collisions=computed(()=>showCollisions.value?findCollisions(walls.value,openings.value,furniture.value):[]),conflicted=computed(()=>new Set(collisions.value.flatMap(c=>c.otherId?[c.id,c.otherId]:[c.id])))
