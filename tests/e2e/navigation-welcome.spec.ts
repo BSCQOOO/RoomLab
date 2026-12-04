@@ -1,0 +1,15 @@
+import {test,expect} from '@playwright/test'
+test.use({storageState:{cookies:[],origins:[]}})
+test('首次引导仅自动打开一次，导航切换保持稳定',async({page})=>{
+ await page.setViewportSize({width:1440,height:900});await page.goto('/')
+ await expect(page.getByRole('dialog')).toBeVisible();await page.getByRole('button',{name:'开始使用'}).click()
+ await expect(page.getByRole('dialog')).not.toBeVisible()
+ const nav=page.getByRole('navigation',{name:'主导航'}),home=nav.getByRole('link',{name:'首页',exact:true})
+ await expect(home).toHaveAttribute('aria-current','page')
+ const before=await nav.boundingBox()
+ await nav.getByRole('link',{name:'我的方案'}).click();await expect(page.getByRole('heading',{name:'我的方案'})).toBeVisible()
+ await expect(nav.getByRole('link',{name:'我的方案'})).toHaveAttribute('aria-current','page')
+ const after=await nav.boundingBox();expect(after?.x).toBe(before?.x);expect(after?.y).toBe(before?.y)
+ await page.reload();await expect(page.getByRole('dialog')).not.toBeVisible()
+ await page.getByRole('button',{name:'使用帮助'}).click();await expect(page.getByRole('dialog')).toBeVisible()
+})

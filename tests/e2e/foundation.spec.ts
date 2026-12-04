@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test'
 test('桌面首页、方案创建与重开、动态家具详情',async({page},testInfo)=>{
   await page.setViewportSize({width:1440,height:900})
   await page.goto('/')
-  await expect(page.getByRole('heading',{name:/让空间/})).toBeVisible()
+  await expect(page.getByRole('heading',{name:/设计你的家/})).toBeVisible()
   await page.screenshot({path:testInfo.outputPath('2026-12-04-v0.1.0-home-desktop.png')})
   await page.getByRole('link',{name:'开始空间设计'}).click()
   await page.getByLabel('方案名称',{exact:true}).fill('斜墙测试方案')
@@ -30,7 +30,7 @@ test('资源空状态和错误重试',async({page})=>{
 test('移动首页与导航无横向溢出',async({page},testInfo)=>{
   await page.setViewportSize({width:390,height:844})
   await page.goto('/')
-  await expect(page.getByRole('heading',{name:/让空间/})).toBeVisible()
+  await expect(page.getByRole('heading',{name:/设计你的家/})).toBeVisible()
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   await page.screenshot({path:testInfo.outputPath('2026-12-04-v0.1.0-home-mobile.png')})
   await page.getByRole('button',{name:'菜单'}).click()

@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test'
 test('发布验收：核心页面响应式、真实布局建议、保存与分享证据',async({page},testInfo)=>{
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message))
  await page.setViewportSize({width:1440,height:900});await page.goto('/')
- await expect(page.getByRole('heading',{name:/让空间/})).toBeVisible()
+ await expect(page.getByRole('heading',{name:/设计你的家/})).toBeVisible()
  await page.screenshot({path:testInfo.outputPath('release-01-home-desktop.png'),animations:'disabled'})
  await page.getByRole('link',{name:'开始空间设计'}).click()
  await page.getByLabel('快速方案名称').fill('验收卧室');await page.getByLabel('房间宽度（cm）').fill('500');await page.getByLabel('房间进深（cm）').fill('450')
@@ -36,7 +36,7 @@ test('发布验收：核心页面响应式、真实布局建议、保存与分�
  await page.getByRole('link',{name:/设计指南/}).click();await expect(page.getByRole('heading',{name:'从空间到生活'})).toBeVisible()
  // On narrow screens visit every core route; explicit headings ensure that lazy-loaded views rendered.
  await page.setViewportSize({width:390,height:844})
- for(const [route,heading] of [['/','让空间'],['/#/projects','我的方案'],['/#/library','家具资源库'],['/#/library/sofa-linen','亚麻三人沙发'],['/#/analysis','空间分析'],['/#/compare','方案对比'],['/#/guide','从空间到生活'],['/#/editor','设计工作台']]){
+ for(const [route,heading] of [['/','设计你的家'],['/#/projects','我的方案'],['/#/library','家具资源库'],['/#/library/sofa-linen','亚麻三人沙发'],['/#/analysis','空间分析'],['/#/compare','方案对比'],['/#/guide','从空间到生活'],['/#/editor','设计工作台']]){
   await page.goto(route);await expect(page.getByRole('heading',{name:new RegExp(heading)}).first()).toBeVisible()
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
  }
