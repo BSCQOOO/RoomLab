@@ -21,3 +21,8 @@
 - Windows 与 Ubuntu：npm install、vue-tsc --noEmit、vite build 均通过。
 - Ubuntu Chromium 安装失败：ubuntu-latest 实际为 Ubuntu 26.04，Playwright 1.51.1 不支持该环境；浏览器测试跳过，未生成截图。
 - 修复：将 Linux runner 固定为 ubuntu-24.04，保留原浏览器测试与失败判定，待新 CI 验证。
+
+## 2026-12-04：基础工程复测
+- [运行 47305617056](https://github.com/BSCQOOO/RoomLab/actions/runs/47305617056)：Windows 与 Ubuntu 24.04 构建成功，Chromium 安装及 Browser tests 步骤通过。
+- [真实浏览器测试产物](https://github.com/BSCQOOO/RoomLab/actions/runs/47305617056/artifacts/15826107225)，含截图及测试报告；尚未复制至 docs/screenshots/。
+- 新增几何算法测试，待本次 CI 执行，不提前记为通过。
