@@ -7,6 +7,7 @@ test('套装旋转与独立家具坐标',()=>{
 test('套装整体撤销和自定义资源持久化',async({page})=>{
  await page.setViewportSize({width:1440,height:900});await page.goto('/#/projects')
  await page.getByLabel('方案名称',{exact:true}).fill('套装验证');await page.getByRole('button',{name:'创建方案'}).click()
+ await page.getByRole('button',{name:'家具与套装',exact:true}).click()
  await page.getByLabel('家具套装').selectOption('study')
  const canvas=page.getByTestId('plan-canvas')
  const p=await canvas.evaluate(el=>{const p=new DOMPoint(250,200).matrixTransform((el as unknown as SVGSVGElement).getScreenCTM()!);return{x:p.x,y:p.y}})
