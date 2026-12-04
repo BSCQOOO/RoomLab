@@ -45,3 +45,7 @@
 ## 门窗首次构建失败
 - [运行 47321771555](https://github.com/BSCQOOO/RoomLab/actions/runs/47321771555)：Windows、Ubuntu 均在 vue-tsc 失败，OpeningSymbol.vue 第 19 行 SVG 路径字符串缺少闭合引号（TS1005）。浏览器用例未运行。
 - 修复飘窗路径表达式，等待新提交 CI 复测。
+
+## 0.3.0 首轮联调
+- [运行 47322178695](https://github.com/BSCQOOO/RoomLab/actions/runs/47322178695)：Windows/Ubuntu 构建通过；浏览器测试 13 通过、2 失败。门窗用例通过；房间面积 12.01 与预期 12.00 不符，家具拖动位置未更新。
+- 修复：辅助线吸附时另一坐标也可独立吸附网格；固定画布视口高度避免属性栏出现导致坐标漂移；测试拖动前重新读取实际屏幕坐标。待复测，未标记通过。

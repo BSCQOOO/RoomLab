@@ -44,7 +44,8 @@ export function snapPoint(p:Point,walls:readonly Wall[],tolerance:number,grid=10
  if(nearest)return {point:canonical(nearest),kind:'edge'}
  let gx:number|undefined,gy:number|undefined,dx=tolerance,dy=tolerance
  for(const q of endpoints){if(Math.abs(q.x-p.x)<dx){dx=Math.abs(q.x-p.x);gx=q.x}if(Math.abs(q.y-p.y)<dy){dy=Math.abs(q.y-p.y);gy=q.y}}
- if(gx!==undefined||gy!==undefined)return {point:canonical({x:gx??p.x,y:gy??p.y}),kind:'alignment',guideX:gx,guideY:gy}
+ const gridAxis=(v:number)=>{const n=Math.round(v/grid)*grid;return Math.abs(n-v)<=tolerance?n:v}
+ if(gx!==undefined||gy!==undefined)return {point:canonical({x:gx??gridAxis(p.x),y:gy??gridAxis(p.y)}),kind:'alignment',guideX:gx,guideY:gy}
  const q={x:Math.round(p.x/grid)*grid,y:Math.round(p.y/grid)*grid}
  return distance(p,q)<=tolerance?{point:canonical(q),kind:'grid'}:{point:canonical(p),kind:'free'}
 }
