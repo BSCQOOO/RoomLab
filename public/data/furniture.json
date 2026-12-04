@@ -52,5 +52,95 @@
     "depth": 85,
     "color": "#d2bca2",
     "shape": "sofa"
+  },
+  {
+    "id": "chair-oak",
+    "name": "原木餐椅",
+    "category": "餐厅",
+    "width": 48,
+    "depth": 52,
+    "color": "#c5ad8d",
+    "shape": "chair"
+  },
+  {
+    "id": "desk-work",
+    "name": "简约书桌",
+    "category": "书房",
+    "width": 120,
+    "depth": 60,
+    "color": "#cbb393",
+    "shape": "desk"
+  },
+  {
+    "id": "rug-woven",
+    "name": "编织地毯",
+    "category": "装饰",
+    "width": 180,
+    "depth": 240,
+    "color": "#d9cab1",
+    "shape": "rug"
+  },
+  {
+    "id": "toilet-white",
+    "name": "陶瓷坐便器",
+    "category": "卫浴",
+    "width": 40,
+    "depth": 68,
+    "color": "#f4f1e8",
+    "shape": "toilet"
+  },
+  {
+    "id": "bath-white",
+    "name": "独立浴缸",
+    "category": "卫浴",
+    "width": 75,
+    "depth": 160,
+    "color": "#f4f1e8",
+    "shape": "bath"
+  },
+  {
+    "id": "sink-oak",
+    "name": "原木洗手台",
+    "category": "卫浴",
+    "width": 80,
+    "depth": 48,
+    "color": "#c9b18f",
+    "shape": "sink"
+  },
+  {
+    "id": "desk-console",
+    "name": "玄关边桌",
+    "category": "收纳",
+    "width": 100,
+    "depth": 36,
+    "color": "#bd9975",
+    "shape": "desk"
+  },
+  {
+    "id": "chair-green",
+    "name": "软包单椅",
+    "category": "客厅",
+    "width": 75,
+    "depth": 80,
+    "color": "#a2b198",
+    "shape": "chair"
+  },
+  {
+    "id": "cabinet-tall",
+    "name": "双门衣柜",
+    "category": "卧室",
+    "width": 160,
+    "depth": 60,
+    "color": "#c7b092",
+    "shape": "cabinet"
+  },
+  {
+    "id": "table-small",
+    "name": "小圆边桌",
+    "category": "客厅",
+    "width": 50,
+    "depth": 50,
+    "color": "#cfb79a",
+    "shape": "table"
   }
 ]

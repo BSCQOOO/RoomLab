@@ -1,16 +1,19 @@
 <script setup lang="ts">
 import {computed,ref,onMounted,onUnmounted} from 'vue'
-import type {Point,Wall,Opening,OpeningKind,FurniturePlacement} from '../models/project'
+import type {Point,Wall,Opening,OpeningKind,FurniturePlacement,Furniture} from '../models/project'
 import {canonical,distance,key,normalizeWalls,detectRooms,nearestWall,projectPoint,snapPoint,type Snap} from '../editor/geometry'
 import {loadTemplates,placePreview,mergeTemplate,type RoomTemplate} from '../editor/templates'
 import {usePlanHistory,type PlanState} from '../editor/history'
 import {openingAt,openingCatalog,openingCenter,validOpening} from '../editor/openings'
+import {loadFurniture} from '../services/resources'
+import {containsFurniture,furnitureTransform,newPlacement,validFurniture,shapes} from '../editor/furniture'
+import FurnitureSymbol from './FurnitureSymbol.vue'
 import OpeningSymbol from './OpeningSymbol.vue'
 const props=defineProps<{walls:readonly Wall[];initialOpenings:readonly Opening[];initialFurniture:readonly FurniturePlacement[];save:(state:PlanState)=>void}>()
 const emit=defineEmits<{error:[message:string]}>()
 const history=usePlanHistory({walls:[...props.walls],openings:[...props.initialOpenings],furniture:[...props.initialFurniture]},props.save)
 const walls=history.current,rooms=computed(()=>detectRooms(walls.value))
-const svg=ref<SVGSVGElement>(), tool=ref<'select'|'wall'|'pan'|'template'|'opening'>('wall'),snapEnabled=ref(true),anchor=ref<Point>(),hover=ref<Snap>(),selected=ref<string>(),thickness=ref(12)
+const svg=ref<SVGSVGElement>(), tool=ref<'select'|'wall'|'pan'|'template'|'opening'|'furniture'>('wall'),snapEnabled=ref(true),anchor=ref<Point>(),hover=ref<Snap>(),selected=ref<string>(),thickness=ref(12)
 const templates=ref<RoomTemplate[]>([]),templateId=ref(''),templateAngle=ref(0),templateLoading=ref(false),templateError=ref(''),templateCursor=ref<Point>()
 let templateController:AbortController|undefined
 const activeTemplate=computed(()=>templates.value.find(t=>t.id===templateId.value))
@@ -27,6 +30,23 @@ function changeDoorNumber(field:'width'|'offset'|'open',e:Event){const n=Number(
 function deleteOpening(){if(!selectedDoor.value)return;safe(()=>{history.applyOpenings(openings.value.filter(o=>o.id!==selectedOpening.value));selectedOpening.value=undefined})}
 function pickOpening(p:Point){return openings.value.find(o=>{const w=walls.value.find(w=>w.id===o.wallId);return w&&distance(p,openingCenter(w,o))<=Math.max(o.width/2,12/screenScale())&&distance(p,projectPoint(p,w.start,w.end).point)<=Math.max(w.thickness/2,12/screenScale())})}
 const wallFor=(id:string)=>walls.value.find(w=>w.id===id)!
+const furniture=history.furniture,resources=ref<Furniture[]>([]),furnitureId=ref(''),furnitureLoading=ref(false),furnitureError=ref(''),selectedFurniture=ref<string>(),furnitureCursor=ref<Point>()
+const custom=ref(false),customName=ref(''),customWidth=ref(100),customDepth=ref(60),customColor=ref('#b4aa94'),customShape=ref<Furniture['shape']>('cabinet')
+let furnitureController:AbortController|undefined
+const activeResource=computed(()=>resources.value.find(r=>r.id===furnitureId.value))
+const chosenFurniture=computed(()=>furniture.value.find(f=>f.id===selectedFurniture.value))
+const moving=ref<FurniturePlacement>()
+let furnitureDrag:{id:number;start:Point;item:FurniturePlacement}|undefined
+const renderedFurniture=computed(()=>furniture.value.map(f=>moving.value?.id===f.id?moving.value:f))
+const furniturePreview=computed(()=>activeResource.value&&furnitureCursor.value?{id:'preview',resourceId:activeResource.value.id,resource:activeResource.value,position:furnitureCursor.value,width:activeResource.value.width,depth:activeResource.value.depth,rotation:0}:undefined)
+async function fetchFurniture(){furnitureController?.abort();const ctrl=new AbortController();furnitureController=ctrl;furnitureLoading.value=true;furnitureError.value='';try{resources.value=await loadFurniture(ctrl.signal)}catch(e){if(!ctrl.signal.aborted)furnitureError.value=e instanceof Error?e.message:'家具加载失败'}finally{if(furnitureController===ctrl)furnitureLoading.value=false}}
+function chooseFurniture(){setTool(furnitureId.value?'furniture':'select')}
+function addCustom(){safe(()=>{const r:Furniture={id:crypto.randomUUID(),name:customName.value.trim(),category:'自定义',width:Number(customWidth.value),depth:Number(customDepth.value),color:customColor.value,shape:customShape.value};validFurniture(newPlacement(r,{x:0,y:0}));resources.value=[...resources.value,r];furnitureId.value=r.id;setTool('furniture');custom.value=false})}
+function editFurniture(patch:Partial<FurniturePlacement>){const item=chosenFurniture.value;if(!item)return;safe(()=>{const next={...item,...patch};validFurniture(next);history.applyFurniture(furniture.value.map(f=>f.id===item.id?next:f))})}
+function furnitureNumber(field:'width'|'depth'|'rotation',e:Event){editFurniture({[field]:Number((e.target as HTMLInputElement).value)})}
+function deleteFurniture(){safe(()=>{history.applyFurniture(furniture.value.filter(f=>f.id!==selectedFurniture.value));selectedFurniture.value=undefined})}
+function duplicateFurniture(){const item=chosenFurniture.value;if(!item)return;safe(()=>{const next={...item,id:crypto.randomUUID(),position:{x:item.position.x+20,y:item.position.y+20}};history.applyFurniture([...furniture.value,next]);selectedFurniture.value=next.id})}
+function furniturePoint(p:Point){return snapEnabled.value?{x:Math.round(p.x/5)*5,y:Math.round(p.y/5)*5}:canonical(p)}
 const camera=ref({x:-100,y:-100,zoom:1})
 const viewBox=computed(()=>[camera.value.x,camera.value.y,1000/camera.value.zoom,700/camera.value.zoom].join(' '))
 const chosen=computed(()=>walls.value.find(w=>w.id===selected.value))
@@ -42,14 +62,19 @@ function world(e:PointerEvent|WheelEvent):Point{
 function screenScale(){return Math.abs(svg.value?.getScreenCTM()?.a??1)||1}
 function snapped(p:Point){return snapPoint(p,walls.value,10/screenScale(),10,snapEnabled.value,anchor.value)}
 function safe(fn:()=>void){try{fn();emit('error','')}catch(e){emit('error',e instanceof Error?e.message:'无法保存编辑')}}
-function setTool(t:typeof tool.value){tool.value=t;anchor.value=undefined;hover.value=undefined;selected.value=undefined;templateCursor.value=undefined;selectedOpening.value=undefined;openingPreview.value=undefined}
+function setTool(t:typeof tool.value){tool.value=t;anchor.value=undefined;hover.value=undefined;selected.value=undefined;templateCursor.value=undefined;selectedOpening.value=undefined;openingPreview.value=undefined;selectedFurniture.value=undefined;furnitureCursor.value=undefined}
 function onDown(e:PointerEvent){
  if(e.button!==0&&e.button!==1)return
  if(tool.value==='pan'||e.button===1){e.preventDefault();drag={id:e.pointerId,x:e.clientX,y:e.clientY,cx:camera.value.x,cy:camera.value.y,scale:screenScale()};svg.value?.setPointerCapture(e.pointerId);return}
  const p=world(e)
+ if(tool.value==='furniture'){if(activeResource.value){safe(()=>{const item=newPlacement(activeResource.value!,furniturePoint(p));validFurniture(item);history.applyFurniture([...furniture.value,item]);setTool('select');selectedFurniture.value=item.id})}return}
  if(tool.value==='opening'){safe(()=>{const candidate=candidateOpening(p);if(!candidate)throw new Error('请点击已有墙体');history.applyOpenings([...openings.value,candidate.item]);setTool('select');selectedOpening.value=candidate.item.id});return}
  if(tool.value==='template'){if(activeTemplate.value){const points=placePreview(activeTemplate.value,p,templateAngle.value,walls.value,10/screenScale(),snapEnabled.value);safe(()=>history.apply(mergeTemplate(walls.value,points,thickness.value)));templateCursor.value=undefined}return}
- if(tool.value==='select'){selectedOpening.value=pickOpening(p)?.id;if(selectedOpening.value){selected.value=undefined;return}selected.value=nearestWall(p,walls.value,Math.max(10/screenScale(),thickness.value/2))?.id;return}
+ if(tool.value==='select'){
+  const item=[...furniture.value].reverse().find(f=>containsFurniture(f,p))
+  selectedFurniture.value=item?.id
+  if(item){selected.value=undefined;selectedOpening.value=undefined;furnitureDrag={id:e.pointerId,start:p,item};svg.value?.setPointerCapture(e.pointerId);return}
+  selectedOpening.value=pickOpening(p)?.id;if(selectedOpening.value){selected.value=undefined;return}selected.value=nearestWall(p,walls.value,Math.max(10/screenScale(),thickness.value/2))?.id;return}
  const q=snapped(p).point
  if(!anchor.value){anchor.value=q;hover.value={point:q,kind:'free'};return}
  if(distance(anchor.value,q)<1)return
@@ -57,16 +82,17 @@ function onDown(e:PointerEvent){
  safe(()=>{history.apply(normalizeWalls([...walls.value,{id:crypto.randomUUID(),start:from,end:q,thickness:thickness.value}]));anchor.value=q;hover.value={point:q,kind:'endpoint'}})
 }
 function onMove(e:PointerEvent){
+ if(furnitureDrag&&furnitureDrag.id===e.pointerId){const p=world(e),{start,item}=furnitureDrag;moving.value={...item,position:furniturePoint({x:item.position.x+p.x-start.x,y:item.position.y+p.y-start.y})};return}
  if(drag){camera.value={...camera.value,x:drag.cx-(e.clientX-drag.x)/drag.scale,y:drag.cy-(e.clientY-drag.y)/drag.scale};return}
- if(tool.value==='wall')hover.value=snapped(world(e));else if(tool.value==='template')templateCursor.value=world(e);else if(tool.value==='opening'){try{openingPreview.value=candidateOpening(world(e))}catch{openingPreview.value=undefined}}
+ if(tool.value==='wall')hover.value=snapped(world(e));else if(tool.value==='template')templateCursor.value=world(e);else if(tool.value==='furniture')furnitureCursor.value=furniturePoint(world(e));else if(tool.value==='opening'){try{openingPreview.value=candidateOpening(world(e))}catch{openingPreview.value=undefined}}
 }
-function endDrag(e:PointerEvent){if(drag?.id===e.pointerId){drag=undefined;if(svg.value?.hasPointerCapture(e.pointerId))svg.value.releasePointerCapture(e.pointerId)}}
+function endDrag(e:PointerEvent){if(furnitureDrag?.id===e.pointerId){const next=moving.value;furnitureDrag=undefined;moving.value=undefined;if(svg.value?.hasPointerCapture(e.pointerId))svg.value.releasePointerCapture(e.pointerId);if(next&&e.type!=='pointercancel')safe(()=>history.applyFurniture(furniture.value.map(f=>f.id===next.id?next:f)));return}if(drag?.id===e.pointerId){drag=undefined;if(svg.value?.hasPointerCapture(e.pointerId))svg.value.releasePointerCapture(e.pointerId)}}
 function zoomBy(factor:number,center?:Point){const old=camera.value,z=Math.max(.25,Math.min(5,old.zoom*factor)),p=center??{x:old.x+500/old.zoom,y:old.y+350/old.zoom};camera.value={zoom:z,x:p.x-(p.x-old.x)*old.zoom/z,y:p.y-(p.y-old.y)*old.zoom/z}}
 function onWheel(e:WheelEvent){zoomBy(Math.exp(-e.deltaY*.0015),world(e))}
 function fit(){if(!vertices.value.length){camera.value={x:-100,y:-100,zoom:1};return}const xs=vertices.value.map(p=>p.x),ys=vertices.value.map(p=>p.y),a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...ys),d=Math.max(...ys),z=Math.max(.25,Math.min(5,900/Math.max(b-a,1),600/Math.max(d-c,1)));camera.value={zoom:z,x:(a+b)/2-500/z,y:(c+d)/2-350/z}}
-function stop(){openingPreview.value=undefined;anchor.value=undefined;hover.value=undefined;templateCursor.value=undefined;if(tool.value==='template'||tool.value==='opening')tool.value='wall'}
-function undo(){stop();selected.value=undefined;selectedOpening.value=undefined;safe(history.undo)}
-function redo(){stop();selected.value=undefined;selectedOpening.value=undefined;safe(history.redo)}
+function stop(){furnitureCursor.value=undefined;openingPreview.value=undefined;anchor.value=undefined;hover.value=undefined;templateCursor.value=undefined;if(tool.value==='template'||tool.value==='opening'||tool.value==='furniture')tool.value='wall'}
+function undo(){stop();selected.value=undefined;selectedOpening.value=undefined;selectedFurniture.value=undefined;safe(history.undo)}
+function redo(){stop();selected.value=undefined;selectedOpening.value=undefined;selectedFurniture.value=undefined;safe(history.redo)}
 function remove(){if(!selected.value)return;safe(()=>{history.apply(walls.value.filter(w=>w.id!==selected.value));selected.value=undefined})}
 function moveVertex(end:'start'|'end',axis:'x'|'y',e:Event){
  const v=Number((e.target as HTMLInputElement).value),w=chosen.value
@@ -77,12 +103,12 @@ function moveVertex(end:'start'|'end',axis:'x'|'y',e:Event){
 }
 function onKey(e:KeyboardEvent){
  if((e.target as HTMLElement|null)?.closest('input,textarea,select,[contenteditable]'))return
- if(e.key==='Escape'){stop();selected.value=undefined;selectedOpening.value=undefined}
+ if(e.key==='Escape'){stop();selected.value=undefined;selectedOpening.value=undefined;selectedFurniture.value=undefined}
  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}
  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}
- else if(e.key==='Delete'&&(selected.value||selectedOpening.value)){e.preventDefault();selectedOpening.value?deleteOpening():remove()}
+ else if(e.key==='Delete'&&(selected.value||selectedOpening.value||selectedFurniture.value)){e.preventDefault();selectedFurniture.value?deleteFurniture():selectedOpening.value?deleteOpening():remove()}
 }
-onMounted(()=>{window.addEventListener('keydown',onKey);void fetchTemplates()});onUnmounted(()=>{window.removeEventListener('keydown',onKey);templateController?.abort()})
+onMounted(()=>{window.addEventListener('keydown',onKey);void fetchTemplates();void fetchFurniture()});onUnmounted(()=>{window.removeEventListener('keydown',onKey);templateController?.abort();furnitureController?.abort()})
 const polygon=(p:Point[])=>p.map(q=>q.x+','+q.y).join(' ')
 const midpoint=(w:Wall)=>({x:(w.start.x+w.end.x)/2,y:(w.start.y+w.end.y)/2})
 </script>
@@ -96,14 +122,18 @@ const midpoint=(w:Wall)=>({x:(w.start.x+w.end.x)/2,y:(w.start.y+w.end.y)/2})
   </div>
   <div class="plan-toolbar template-toolbar"><label>户型模块 <select aria-label="户型模块" :value="templateId" :disabled="templateLoading" @change="chooseTemplate"><option value="">{{templateLoading?'加载中…':'选择模块'}}</option><option v-for="t in templates" :key="t.id" :value="t.id">{{t.name}}</option></select></label><label v-if="templateId">旋转角度 <input v-model.number="templateAngle" type="number" min="-360" max="360" @change="templateAngle=Number.isFinite(Number(templateAngle))?Number(templateAngle)%360:0">°</label><button v-if="templateId" :aria-pressed="tool==='template'" @click="setTool('template')">放置模块</button><span v-if="templateError" role="alert">{{templateError}} <button @click="fetchTemplates">重试</button></span></div>
   <div class="plan-toolbar template-toolbar"><label>门窗类型 <select v-model="openingKind" aria-label="门窗类型" @change="chooseOpening"><option v-for="o in openingCatalog" :key="o.kind" :value="o.kind">{{o.name}}</option></select></label><label>门窗宽度 <input v-model.number="openingWidth" type="number" min="20" max="1000"> cm</label><button :aria-pressed="tool==='opening'" @click="setTool('opening')">放置门窗</button></div>
+  <div class="plan-toolbar template-toolbar"><label>家具资源 <select aria-label="家具资源" v-model="furnitureId" :disabled="furnitureLoading" @change="chooseFurniture"><option value="">{{furnitureLoading?'加载中…':'选择家具'}}</option><option v-for="r in resources" :key="r.id" :value="r.id">{{r.category}} · {{r.name}}</option></select></label><button v-if="activeResource" :aria-pressed="tool==='furniture'" @click="setTool('furniture')">放置家具</button><button @click="custom=!custom">自定义家具</button><span v-if="furnitureError" role="alert">{{furnitureError}} <button @click="fetchFurniture">重试</button></span></div>
+  <form v-if="custom" class="plan-toolbar template-toolbar" @submit.prevent="addCustom"><label>名称 <input v-model="customName" required maxlength="60" style="width:110px"></label><label>宽 <input v-model.number="customWidth" type="number" min="5" max="2000" required></label><label>深 <input v-model.number="customDepth" type="number" min="5" max="2000" required></label><label>颜色 <input v-model="customColor" type="color"></label><label>外形 <select v-model="customShape"><option v-for="s in shapes" :key="s" :value="s">{{s}}</option></select></label><button type="submit">创建并放置</button></form>
   <div class="plan-viewport">
-   <svg ref="svg" data-testid="plan-canvas" :viewBox="viewBox" :class="['drawing-canvas','tool-'+tool]" aria-label="二维户型绘图画布" @pointerdown="onDown" @pointermove="onMove" @pointerup="endDrag" @pointercancel="endDrag" @pointerleave="hover=undefined;templateCursor=undefined;openingPreview=undefined" @contextmenu.prevent="stop" @wheel.prevent="onWheel">
+   <svg ref="svg" data-testid="plan-canvas" :viewBox="viewBox" :class="['drawing-canvas','tool-'+tool]" aria-label="二维户型绘图画布" @pointerdown="onDown" @pointermove="onMove" @pointerup="endDrag" @pointercancel="endDrag" @pointerleave="hover=undefined;templateCursor=undefined;openingPreview=undefined;furnitureCursor=undefined" @contextmenu.prevent="stop" @wheel.prevent="onWheel">
     <defs><pattern id="minor-grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#dedfd6" stroke-width=".5"/></pattern><pattern id="major-grid" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#minor-grid)"/><path d="M100 0H0V100" fill="none" stroke="#c6cbbf" stroke-width="1"/></pattern></defs>
     <rect :x="camera.x" :y="camera.y" :width="1000/camera.zoom" :height="700/camera.zoom" fill="url(#major-grid)"/>
     <g v-for="(r,i) in rooms" :key="r.id" pointer-events="none"><polygon data-testid="room-face" :points="polygon(r.points)" fill="#e5e8d9" fill-opacity=".88"/><text :x="r.label.x" :y="r.label.y-5" text-anchor="middle" class="room-label" :font-size="15/camera.zoom">房间 {{i+1}}</text><text :x="r.label.x" :y="r.label.y+15/camera.zoom" text-anchor="middle" class="room-label" :font-size="12/camera.zoom">{{r.area.toFixed(2)}} m²</text></g>
     <g v-for="w in walls" :key="w.id" pointer-events="none"><line data-testid="wall-segment" :x1="w.start.x" :y1="w.start.y" :x2="w.end.x" :y2="w.end.y" :stroke="chosen?.id===w.id?'#b5834f':'#48554b'" :stroke-width="w.thickness" stroke-linecap="square"/><text v-if="chosen?.id===w.id" :x="midpoint(w).x" :y="midpoint(w).y-12/camera.zoom" text-anchor="middle" :font-size="12/camera.zoom" class="room-label">{{(distance(w.start,w.end)/100).toFixed(2)}} m</text></g>
     <OpeningSymbol v-for="o in openings" :key="o.id" :item="o" :wall="wallFor(o.wallId)" :selected="o.id===selectedOpening"/>
     <g v-if="openingPreview&&tool==='opening'" opacity=".55"><OpeningSymbol :item="openingPreview.item" :wall="openingPreview.wall"/></g>
+    <g v-for="f in renderedFurniture" :key="f.id" :transform="furnitureTransform(f)" data-testid="furniture-placement" pointer-events="none"><FurnitureSymbol v-if="f.resource" :item="f.resource"/><rect v-else width="100" height="100" rx="5" fill="#d7cfbd"/><rect v-if="f.id===selectedFurniture" width="100" height="100" fill="none" stroke="#b5834f" stroke-width="2" vector-effect="non-scaling-stroke" stroke-dasharray="5 3"/></g>
+    <g v-if="tool==='furniture'&&furniturePreview&&furniturePreview.resource" :transform="furnitureTransform(furniturePreview)" opacity=".55" pointer-events="none"><FurnitureSymbol :item="furniturePreview.resource"/></g>
     <circle v-for="p in vertices" :key="key(p)" :cx="p.x" :cy="p.y" :r="3/camera.zoom" fill="#f7f5ef" stroke="#657d62" :stroke-width="1/camera.zoom" pointer-events="none"/>
     <g v-if="hover&&tool==='wall'" pointer-events="none">
      <line v-if="hover.guideX!==undefined" :x1="hover.guideX" :x2="hover.guideX" :y1="camera.y" :y2="camera.y+700/camera.zoom" class="snap-guide" vector-effect="non-scaling-stroke"/>
@@ -118,12 +148,13 @@ const midpoint=(w:Wall)=>({x:(w.start.x+w.end.x)/2,y:(w.start.y+w.end.y)/2})
    <div v-if="!walls.length&&!anchor" class="canvas-hint">点击画布确定起点，再点击确定终点</div>
    <div class="zoom-panel"><button aria-label="缩小" @click="zoomBy(.8)">−</button><span>{{Math.round(camera.zoom*100)}}%</span><button aria-label="放大" @click="zoomBy(1.25)">+</button><button @click="fit">适应视图</button></div>
   </div>
-  <div class="plan-status"><span>{{tool==='wall'?(anchor?'继续绘制 / Esc 结束':'点击设置墙体起点'):tool==='pan'?'拖动画布':tool==='template'?'点击画布放置模块 / Esc 结束':tool==='opening'?'点击墙体放置门窗':'点击墙体或门窗查看属性'}}</span><span v-if="hover">{{names[hover.kind]}}</span><span data-testid="room-summary">房间 {{rooms.length}} · {{totalArea.toFixed(2)}} m²</span><span>墙段 {{walls.length}}</span></div>
+  <div class="plan-status"><span>{{tool==='wall'?(anchor?'继续绘制 / Esc 结束':'点击设置墙体起点'):tool==='pan'?'拖动画布':tool==='template'?'点击画布放置模块 / Esc 结束':tool==='opening'?'点击墙体放置门窗':tool==='furniture'?'点击画布放置家具':'点击物件查看属性或拖动家具'}}</span><span v-if="hover">{{names[hover.kind]}}</span><span data-testid="room-summary">房间 {{rooms.length}} · {{totalArea.toFixed(2)}} m²</span><span>墙段 {{walls.length}}</span></div>
+  <div v-if="chosenFurniture" class="wall-properties"><strong>{{chosenFurniture.resource?.name||'家具属性'}}</strong><label>家具宽度 <input aria-label="家具宽度" type="number" min="5" max="2000" :value="chosenFurniture.width" @change="furnitureNumber('width',$event)"> cm</label><label>家具进深 <input aria-label="家具进深" type="number" min="5" max="2000" :value="chosenFurniture.depth" @change="furnitureNumber('depth',$event)"> cm</label><label>家具旋转 <input aria-label="家具旋转" type="number" :value="chosenFurniture.rotation" @change="furnitureNumber('rotation',$event)">°</label><button class="button secondary" @click="editFurniture({rotation:(chosenFurniture.rotation+90)%360})">旋转 90°</button><button class="button secondary" @click="duplicateFurniture">复制家具</button><button class="button secondary" @click="deleteFurniture">删除家具</button></div>
   <div v-if="selectedDoor" class="wall-properties"><strong>门窗属性</strong><label>宽度 <input type="number" :value="selectedDoor.width" min="20" @change="changeDoorNumber('width',$event)"> cm</label><label>距墙起点 <input type="number" :value="Math.round(selectedDoor.offset*100)/100" @change="changeDoorNumber('offset',$event)"> cm</label><template v-if="['swing','double','sliding'].includes(selectedDoor.kind)"><label>开合比例 <input aria-label="开合比例" type="range" min="0" max="1" step=".05" :value="selectedDoor.open" @change="changeDoorNumber('open',$event)"></label><button class="button secondary" @click="editOpening({open:selectedDoor.open>0?0:1})">切换开合</button><button class="button secondary" @click="editOpening({side:selectedDoor.side===1?-1:1})">翻转方向</button></template><button class="button secondary" @click="deleteOpening">删除门窗</button></div>
   <div v-if="chosen" class="wall-properties"><strong>墙体属性</strong><span>长度 {{(distance(chosen.start,chosen.end)/100).toFixed(2)}} m</span><span>厚度 {{chosen.thickness}} cm</span><label v-for="axis in (['x','y'] as const)" :key="'start'+axis">起点 {{axis}} <input type="number" :value="chosen.start[axis]" @change="moveVertex('start',axis,$event)"></label><label v-for="axis in (['x','y'] as const)" :key="'end'+axis">终点 {{axis}} <input type="number" :value="chosen.end[axis]" @change="moveVertex('end',axis,$event)"></label><button class="button secondary" @click="remove">删除墙体</button></div>
  </div>
 </template>
 <style scoped>
-.plan-workbench{display:flex;flex-direction:column;gap:8px;flex:1;min-width:0}.plan-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px}.plan-toolbar button,.zoom-panel button{border:0;border-radius:6px;background:transparent;color:var(--ink);padding:8px 10px;white-space:nowrap}.plan-toolbar button[aria-pressed=true]{background:var(--sage);color:white}.tool-separator{width:1px;height:24px;background:var(--line)}.snap-toggle,.thickness-control{display:flex;align-items:center;gap:4px;font-size:12px}.snap-toggle input{accent-color:var(--sage)}.thickness-control input{width:54px;padding:4px}.plan-viewport{position:relative;flex:1;min-height:400px;background:#f5f4ee;border:1px solid var(--line);border-radius:10px;overflow:hidden}.drawing-canvas{display:block;width:100%;height:100%;min-height:400px;touch-action:none;user-select:none}.tool-wall,.tool-template,.tool-opening{cursor:crosshair}.template-toolbar label{display:flex;align-items:center;gap:6px;font-size:12px}.template-toolbar select{padding:6px}.template-toolbar input{width:70px;padding:5px}.tool-pan{cursor:grab}.tool-pan:active{cursor:grabbing}.tool-select{cursor:default}.room-label{fill:#53664d;paint-order:stroke;stroke:#f5f4ee;stroke-width:1.5px;stroke-linejoin:round}.snap-guide{stroke:#9aaf8c;stroke-dasharray:5 3;stroke-width:1}.canvas-hint{position:absolute;top:12px;left:12px;pointer-events:none;color:var(--muted);font-size:12px;background:#fffdf8dd;padding:8px;border-radius:6px}.zoom-panel{position:absolute;bottom:12px;right:12px;display:flex;align-items:center;gap:3px;background:var(--panel);border:1px solid var(--line);border-radius:8px;font-size:12px}.plan-status{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;color:var(--muted);font-size:12px}.wall-properties{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px;border:1px solid var(--line);background:var(--panel);border-radius:8px;font-size:12px}.wall-properties label{display:flex;align-items:center;gap:4px}.wall-properties input{width:76px;padding:6px}.wall-properties .button{min-height:32px;padding:6px 10px}
+.plan-workbench{display:flex;flex-direction:column;gap:8px;flex:1;min-width:0}.plan-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px}.plan-toolbar button,.zoom-panel button{border:0;border-radius:6px;background:transparent;color:var(--ink);padding:8px 10px;white-space:nowrap}.plan-toolbar button[aria-pressed=true]{background:var(--sage);color:white}.tool-separator{width:1px;height:24px;background:var(--line)}.snap-toggle,.thickness-control{display:flex;align-items:center;gap:4px;font-size:12px}.snap-toggle input{accent-color:var(--sage)}.thickness-control input{width:54px;padding:4px}.plan-viewport{position:relative;flex:1;min-height:400px;background:#f5f4ee;border:1px solid var(--line);border-radius:10px;overflow:hidden}.drawing-canvas{display:block;width:100%;height:100%;min-height:400px;touch-action:none;user-select:none}.tool-wall,.tool-template,.tool-opening,.tool-furniture{cursor:crosshair}.template-toolbar label{display:flex;align-items:center;gap:6px;font-size:12px}.template-toolbar select{padding:6px}.template-toolbar input{width:70px;padding:5px}.tool-pan{cursor:grab}.tool-pan:active{cursor:grabbing}.tool-select{cursor:default}.room-label{fill:#53664d;paint-order:stroke;stroke:#f5f4ee;stroke-width:1.5px;stroke-linejoin:round}.snap-guide{stroke:#9aaf8c;stroke-dasharray:5 3;stroke-width:1}.canvas-hint{position:absolute;top:12px;left:12px;pointer-events:none;color:var(--muted);font-size:12px;background:#fffdf8dd;padding:8px;border-radius:6px}.zoom-panel{position:absolute;bottom:12px;right:12px;display:flex;align-items:center;gap:3px;background:var(--panel);border:1px solid var(--line);border-radius:8px;font-size:12px}.plan-status{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;color:var(--muted);font-size:12px}.wall-properties{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px;border:1px solid var(--line);background:var(--panel);border-radius:8px;font-size:12px}.wall-properties label{display:flex;align-items:center;gap:4px}.wall-properties input{width:76px;padding:6px}.wall-properties .button{min-height:32px;padding:6px 10px}
 @media(max-width:768px){.plan-viewport,.drawing-canvas{min-height:350px}.plan-toolbar button{padding:7px 8px}.plan-status{gap:6px}.tool-separator{display:none}}
 </style>

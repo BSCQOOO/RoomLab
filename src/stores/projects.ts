@@ -1,6 +1,7 @@
 import { readonly, ref } from 'vue'
 import type { Project, ProjectDocument } from '../models/project'
 import type {PlanState} from '../editor/history'
+import {validFurniture} from '../editor/furniture'
 import {validOpening} from '../editor/openings'
 import { readProjects, writeProjects } from '../services/projectStorage'
 const projects = ref<Project[]>([])
@@ -32,6 +33,7 @@ function updatePlan(id:string,state:PlanState){
  if(!projects.value.some(p=>p.id===id))throw new Error('方案不存在')
  if(walls.some(w=>!Number.isFinite(w.thickness)||w.thickness<=0||![w.start.x,w.start.y,w.end.x,w.end.y].every(Number.isFinite)))throw new Error('墙体数据无效')
  for(const o of openings)validOpening(o,walls,openings)
+ for(const item of furniture)validFurniture(item)
  commit(projects.value.map(p=>p.id===id?{...p,walls,openings,furniture,updatedAt:new Date().toISOString()}:p))
 }
 export function useProjects(){return {projects:readonly(projects),error:readonly(error),reload,create,remove,rename,updatePlan}}
