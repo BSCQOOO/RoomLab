@@ -30,3 +30,5 @@
 - customFurniture.ts 管理资源持久化；furnitureSets.ts 负责套装局部坐标转换；套装放置使用一次历史事务。
 
 - projectValidation.ts 管理方案格式与深层校验；快照与撤销历史分离，快照持久化，恢复通过 updatePlan。单方案交换格式为 roomlab-project / schemaVersion 1，导入重新分配项目 ID。
+
+- spatialAnalysis.ts 使用 SAT 检测旋转矩形重叠；门洞从墙体实体区间扣除。房间中心线面积乘网格内家具并集比例得到估算占用，不重复累计重叠；网格步长至少 5cm，按范围限制采样量。地毯不计阻挡。复杂独立内环仍待处理。
