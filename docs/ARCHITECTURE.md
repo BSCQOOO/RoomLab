@@ -20,3 +20,5 @@
 - 平面图剔除桥边后按出射角遍历半边，正向闭合面生成房间，面积使用鞋带公式。当前不支持独立内环孔洞；大规模墙段的 O(n²) 分割需要后续性能评估。
 
 - PlanCanvas 负责指针坐标映射（SVG getScreenCTM 逆矩阵）、相机视口与绘制反馈；history.ts 管理最多 100 次墙体快照，保存成功后更新历史；stores/projects.ts 提供 updateWalls 持久化入口。房间从墙段实时推导，不重复存储。
+
+- templates.ts 负责模板旋转、平移与吸附；public/data/templates.json 独立管理资源；放置复用 normalizeWalls，分析与对比直接推导几何指标。
