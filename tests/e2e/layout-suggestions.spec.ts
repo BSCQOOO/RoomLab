@@ -10,7 +10,7 @@ test('快速布局不产生家具实体碰撞',()=>{
 })
 test('快速设计生成真实可编辑方案',async({page})=>{
  await page.setViewportSize({width:1440,height:900});await page.goto('/#/projects')
- await page.getByLabel('快速方案名称').fill('快速卧室');await page.getByRole('button',{name:'生成快速方案'}).click()
+ await page.getByRole('button',{name:/单间快速设计/}).click();await page.getByLabel('快速方案名称').fill('快速卧室');await page.getByRole('button',{name:'生成快速方案'}).click()
  await expect(page.getByRole('heading',{name:'快速卧室'})).toBeVisible()
  await expect(page.getByTestId('wall-segment')).toHaveCount(4)
  await expect(page.getByTestId('opening-symbol')).toHaveCount(1)
