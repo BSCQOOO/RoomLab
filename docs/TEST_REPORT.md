@@ -121,3 +121,8 @@
 ## RC2 图卡联调
 - [运行 47335434279](https://github.com/BSCQOOO/RoomLab/actions/runs/47335434279)：首次引导的相对 Logo 路径被 Vite 静态解析，双平台构建失败；改为运行时静态资源路径。
 - 新增真实图卡拖放、旋转、撤销及重开用例；原家具测试迁移到图卡交互，不删减原业务断言。待 CI。
+
+## Skill 驱动 UI 重构
+- RC2 [运行 47336235714](https://github.com/BSCQOOO/RoomLab/actions/runs/47336235714) 双平台及浏览器测试通过。
+- [运行 47337812556](https://github.com/BSCQOOO/RoomLab/actions/runs/47337812556) 实际安装项目级 UI/UX Pro Max，并生成设计系统；生成产物 15841884263。
+- 全站样式及组件重构，需复核页面溢出、导航稳定、图卡拖放及导出路径，待最新 CI。
