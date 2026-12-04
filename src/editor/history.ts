@@ -1,15 +1,17 @@
-import { computed, shallowRef } from 'vue'
-import type { Wall } from '../models/project'
-export function copyWalls(walls:readonly Wall[]):Wall[]{return walls.map(w=>({...w,start:{...w.start},end:{...w.end}}))}
-export function useWallHistory(initial:readonly Wall[],save:(walls:Wall[])=>void){
- const current=shallowRef(copyWalls(initial)),past=shallowRef<Wall[][]>([]),future=shallowRef<Wall[][]>([])
+import {computed,shallowRef} from 'vue'
+import type {Wall,Opening,FurniturePlacement} from '../models/project'
+import {remapOpenings} from './openings'
+export interface PlanState {walls:Wall[];openings:Opening[];furniture:FurniturePlacement[]}
+const clone=<T>(v:T):T=>JSON.parse(JSON.stringify(v)) as T
+export function usePlanHistory(initial:PlanState,save:(state:PlanState)=>void){
+ const state=shallowRef(clone(initial)),past=shallowRef<PlanState[]>([]),future=shallowRef<PlanState[]>([])
+ const current=computed(()=>state.value.walls),openings=computed(()=>state.value.openings),furniture=computed(()=>state.value.furniture)
  const canUndo=computed(()=>past.value.length>0),canRedo=computed(()=>future.value.length>0)
- function apply(next:Wall[]){
-  const copy=copyWalls(next)
-  if(JSON.stringify(copy)===JSON.stringify(current.value))return
-  save(copy);past.value=[...past.value.slice(-99),current.value];future.value=[];current.value=copy
- }
- function undo(){if(!canUndo.value)return;const next=past.value.at(-1)!;save(next);future.value=[current.value,...future.value];past.value=past.value.slice(0,-1);current.value=next}
- function redo(){if(!canRedo.value)return;const next=future.value[0];save(next);past.value=[...past.value,current.value];future.value=future.value.slice(1);current.value=next}
- return {current,canUndo,canRedo,apply,undo,redo}
+ function change(next:PlanState){const copy=clone(next);if(JSON.stringify(copy)===JSON.stringify(state.value))return;save(copy);past.value=[...past.value.slice(-99),state.value];future.value=[];state.value=copy}
+ function apply(walls:Wall[]){change({...state.value,walls,openings:remapOpenings(state.value.walls,walls,state.value.openings)})}
+ function applyOpenings(openings:Opening[]){change({...state.value,openings})}
+ function applyFurniture(furniture:FurniturePlacement[]){change({...state.value,furniture})}
+ function undo(){if(!canUndo.value)return;const next=past.value.at(-1)!;save(next);future.value=[state.value,...future.value];past.value=past.value.slice(0,-1);state.value=next}
+ function redo(){if(!canRedo.value)return;const next=future.value[0];save(next);past.value=[...past.value,state.value];future.value=future.value.slice(1);state.value=next}
+ return {current,openings,furniture,canUndo,canRedo,apply,applyOpenings,applyFurniture,undo,redo}
 }

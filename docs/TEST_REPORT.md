@@ -34,3 +34,7 @@
 - [运行 47309717344](https://github.com/BSCQOOO/RoomLab/actions/runs/47309717344)，81d9570：Windows/Ubuntu 构建和 Linux 浏览器/几何测试通过。
 - [运行 47310024513](https://github.com/BSCQOOO/RoomLab/actions/runs/47310024513)，7447169：双平台构建、Chromium 安装、Browser tests 均通过，包含凹多边形、房间分隔、撤销重做、缩放及持久化用例。
 - 新增模板旋转面积、共墙拼接、放置并跨页面查看面积用例，待 CI。
+
+## 2026-12-04：阶段二复测
+- [运行 47310463325](https://github.com/BSCQOOO/RoomLab/actions/runs/47310463325)：双平台构建及 Chromium 测试通过，包括模板拼接与分析联动。
+- 新增门窗几何边界、重叠、分割迁移、放置开合、撤销与重开测试，待本提交 CI。
