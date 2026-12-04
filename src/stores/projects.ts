@@ -1,6 +1,7 @@
 import { readonly, ref } from 'vue'
 import type { Project, ProjectDocument } from '../models/project'
 import type {PlanState} from '../editor/history'
+import {copyData,validateProject,validatePlan} from '../services/projectValidation'
 import {validFurniture} from '../editor/furniture'
 import {validOpening} from '../editor/openings'
 import { readProjects, writeProjects } from '../services/projectStorage'
@@ -17,7 +18,7 @@ function commit(next: Project[]) {
 function create(name: string) {
   const clean = name.trim()
   if (!clean || clean.length > 60) throw new Error('方案名称须为 1–60 个字符')
-  const project: Project = {id:crypto.randomUUID(),name:clean,updatedAt:new Date().toISOString(),walls:[],openings:[],furniture:[]}
+  const project: Project = {id:crypto.randomUUID(),name:clean,updatedAt:new Date().toISOString(),walls:[],openings:[],furniture:[],snapshots:[]}
   commit([...projects.value,project])
   return project
 }
@@ -36,4 +37,25 @@ function updatePlan(id:string,state:PlanState){
  for(const item of furniture)validFurniture(item)
  commit(projects.value.map(p=>p.id===id?{...p,walls,openings,furniture,updatedAt:new Date().toISOString()}:p))
 }
-export function useProjects(){return {projects:readonly(projects),error:readonly(error),reload,create,remove,rename,updatePlan}}
+function find(id:string){const p=projects.value.find(p=>p.id===id);if(!p)throw new Error('方案不存在');return p}
+function duplicate(id:string){
+ const p=find(id),next:Project={...copyData(p),id:crypto.randomUUID(),name:p.name.slice(0,57)+' 副本',updatedAt:new Date().toISOString(),snapshots:[]}
+ commit([...projects.value,next]);return next
+}
+function importProject(project:Project){
+ const next={...validateProject(project),id:crypto.randomUUID(),updatedAt:new Date().toISOString()}
+ commit([...projects.value,next]);return next
+}
+function createSnapshot(id:string,label:string){
+ const p=find(id),name=label.trim()
+ if(!name||name.length>60)throw new Error('快照名称须为 1–60 个字符')
+ if(p.snapshots.length>=20)throw new Error('每个方案最多 20 个快照，请先删除旧快照')
+ const s={id:crypto.randomUUID(),name,createdAt:new Date().toISOString(),...copyData({walls:p.walls,openings:p.openings,furniture:p.furniture})}
+ commit(projects.value.map(x=>x.id===id?{...x,snapshots:[s,...x.snapshots]}:x))
+}
+function deleteSnapshot(id:string,sid:string){const p=find(id);commit(projects.value.map(x=>x.id===id?{...x,snapshots:p.snapshots.filter(s=>s.id!==sid)}:x))}
+function restoreSnapshot(id:string,sid:string){
+ const p=find(id),s=p.snapshots.find(s=>s.id===sid);if(!s)throw new Error('快照不存在')
+ const plan=validatePlan(s);updatePlan(id,plan)
+}
+export function useProjects(){return {projects:readonly(projects),error:readonly(error),reload,create,remove,rename,updatePlan,duplicate,importProject,createSnapshot,deleteSnapshot,restoreSnapshot}}
