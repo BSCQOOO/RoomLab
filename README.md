@@ -1,30 +1,34 @@
 # RoomLab · 筑间
 
-交互式房屋空间设计与家具布局平台。
+交互式房屋空间设计与家具布局平台。面向自由户型绘制、门窗设置、家具布置、空间分析及方案对比。
 
-## 项目简介
+## 当前进度
+0.1.0 基础工程：入口、全局主题、导航、首页及设计指南。编辑引擎与完整业务功能尚待实现。
 
-RoomLab 面向室内空间规划场景，计划支持自由户型绘制、墙体拼接、门窗设置、家具布置、空间分析及方案对比。界面采用暖白、原木与鼠尾草绿配色，兼顾桌面端和移动端。
+## 本地运行
+需要 Node.js 22.12 或更高版本及 npm。在 Windows PowerShell 或命令提示符中执行：
 
-## 技术选型
+```bash
+git clone https://github.com/BSCQOOO/RoomLab.git
+cd RoomLab
+npm install
+npm run dev
+```
 
-- Vue 3 / Vite / TypeScript
-- SVG 二维编辑画布
-- JSON 家具与户型资源
-- 本地数据持久化
+访问终端输出的地址（默认 http://localhost:5173）。构建：`npm run build`；预览构建：`npm run preview`。私有仓库需具备读取权限。
+
+## 技术及目录
+- Vue 3 / Vite / TypeScript / Vue Router（Hash 路由，适合静态部署）
+- `src/views` 页面、`src/components` 复用组件、`src/router` 路由、`src/styles` 主题
+- `public` 静态资源；后续在 `public/data` 管理 JSON 资源
+- `docs` 需求、架构、开发和测试记录
 
 ## 项目文档
-
 - [产品需求](docs/REQUIREMENTS.md)
 - [工程设计](docs/ARCHITECTURE.md)
 - [课程验收清单](docs/COURSE_CHECKLIST.md)
 - [开发记录](docs/DEVELOPMENT_LOG.md)
 - [测试记录](docs/TEST_REPORT.md)
+- [变更记录](CHANGELOG.md)
 
-## 运行方式
-
-项目目前处于初始化阶段，运行命令将在基础工程搭建完成后补充。
-
-## 开发规范
-
-采用模块化设计，统一代码风格，按功能维护版本记录，并对核心交互、数据存储和响应式布局进行测试。
+当前版本尚未完成实际运行验证，见测试记录。
