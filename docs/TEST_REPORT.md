@@ -26,3 +26,6 @@
 - [运行 47305617056](https://github.com/BSCQOOO/RoomLab/actions/runs/47305617056)：Windows 与 Ubuntu 24.04 构建成功，Chromium 安装及 Browser tests 步骤通过。
 - [真实浏览器测试产物](https://github.com/BSCQOOO/RoomLab/actions/runs/47305617056/artifacts/15826107225)，含截图及测试报告；尚未复制至 docs/screenshots/。
 - 新增几何算法测试，待本次 CI 执行，不提前记为通过。
+
+## 0.2.0 工作台验证计划
+新增浏览器用例：凹多边形面积、撤销重做、缩放、重开持久化、T 形分隔。尚未执行，未记录通过；移动绘图、复杂孔洞、门窗关联尚待后续测试。

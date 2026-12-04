@@ -1,5 +1,5 @@
 import { readonly, ref } from 'vue'
-import type { Project, ProjectDocument } from '../models/project'
+import type { Project, ProjectDocument, Wall } from '../models/project'
 import { readProjects, writeProjects } from '../services/projectStorage'
 const projects = ref<Project[]>([])
 const error = ref('')
@@ -25,4 +25,9 @@ function rename(id:string,name:string) {
   if(!projects.value.some(p=>p.id===id)) throw new Error('方案不存在')
   commit(projects.value.map(p=>p.id===id?{...p,name:clean,updatedAt:new Date().toISOString()}:p))
 }
-export function useProjects(){return {projects:readonly(projects),error:readonly(error),reload,create,remove,rename}}
+function updateWalls(id:string,walls:Wall[]){
+ if(!projects.value.some(p=>p.id===id))throw new Error('方案不存在')
+ if(walls.some(w=>!Number.isFinite(w.thickness)||w.thickness<=0||![w.start.x,w.start.y,w.end.x,w.end.y].every(Number.isFinite)))throw new Error('墙体数据无效')
+ commit(projects.value.map(p=>p.id===id?{...p,walls,updatedAt:new Date().toISOString()}:p))
+}
+export function useProjects(){return {projects:readonly(projects),error:readonly(error),reload,create,remove,rename,updateWalls}}
