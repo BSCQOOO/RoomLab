@@ -126,3 +126,7 @@
 - RC2 [运行 47336235714](https://github.com/BSCQOOO/RoomLab/actions/runs/47336235714) 双平台及浏览器测试通过。
 - [运行 47337812556](https://github.com/BSCQOOO/RoomLab/actions/runs/47337812556) 实际安装项目级 UI/UX Pro Max，并生成设计系统；生成产物 15841884263。
 - 全站样式及组件重构，需复核页面溢出、导航稳定、图卡拖放及导出路径，待最新 CI。
+
+## RC3 UI 专项
+- [运行 47338293343](https://github.com/BSCQOOO/RoomLab/actions/runs/47338293343) 依赖安装因 Rollup 4.70.0 tarball 404 失败，未执行构建；后续 47338682767 Windows、Ubuntu 安装及生产构建已通过，浏览器回归尚待结果。未固定未验证版本。
+- 新增核心色对比度、375px 与横屏页面宽度、减少动态效果及键盘焦点专项；截图仍由 CI 生成。
