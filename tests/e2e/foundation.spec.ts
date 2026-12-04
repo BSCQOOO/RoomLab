@@ -5,7 +5,7 @@ test('桌面首页、方案创建与重开、动态家具详情',async({page},te
   await expect(page.getByRole('heading',{name:/让空间/})).toBeVisible()
   await page.screenshot({path:testInfo.outputPath('2026-12-04-v0.1.0-home-desktop.png')})
   await page.getByRole('link',{name:'开始空间设计'}).click()
-  await page.getByLabel('方案名称').fill('斜墙测试方案')
+  await page.getByLabel('方案名称',{exact:true}).fill('斜墙测试方案')
   await page.getByRole('button',{name:'创建方案'}).click()
   await expect(page.getByRole('heading',{name:'斜墙测试方案'})).toBeVisible()
   await page.reload()

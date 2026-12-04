@@ -76,3 +76,7 @@
 - [运行 47324922505](https://github.com/BSCQOOO/RoomLab/actions/runs/47324922505)：碰撞及面积分析双平台构建、浏览器测试通过。
 - [运行 47325115488](https://github.com/BSCQOOO/RoomLab/actions/runs/47325115488)：对比及海报双平台构建、浏览器测试通过。
 - 新增背景样式、重开持久化及恢复默认测试，待 CI。
+
+## 快速设计首次回归
+- [运行 47325334030](https://github.com/BSCQOOO/RoomLab/actions/runs/47325334030)：双平台构建通过，17 项测试通过，7 项失败均为普通「方案名称」与新增「快速方案名称」的 Playwright 模糊匹配冲突，未进入原用例后续断言。
+- 将普通创建方案的标签选择器设置为 exact:true，保留全部原功能操作和断言；待最新 CI。

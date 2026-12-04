@@ -15,7 +15,7 @@ test('斜墙门窗边界、重叠及分割迁移',()=>{
 })
 test('门窗放置、开合、撤销与重开',async({page})=>{
  await page.setViewportSize({width:1440,height:900});await page.goto('/#/projects')
- await page.getByLabel('方案名称').fill('门窗验证');await page.getByRole('button',{name:'创建方案'}).click()
+ await page.getByLabel('方案名称',{exact:true}).fill('门窗验证');await page.getByRole('button',{name:'创建方案'}).click()
  const canvas=page.getByTestId('plan-canvas')
  async function click(x:number,y:number){const p=await canvas.evaluate((el,xy)=>{const p=new DOMPoint(xy[0],xy[1]).matrixTransform((el as unknown as SVGSVGElement).getScreenCTM()!);return{x:p.x,y:p.y}},[x,y]);await page.mouse.click(p.x,p.y)}
  await click(0,0);await click(400,0)
