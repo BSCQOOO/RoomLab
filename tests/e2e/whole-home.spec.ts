@@ -26,7 +26,7 @@ test('我的方案紧凑入口、整屋生成、可编辑及刷新保存',async(
  await page.setViewportSize({width:1440,height:900});await page.goto('/#/projects')
  await expect(page.getByLabel('方案名称',{exact:true})).toBeHidden()
  await page.getByRole('button',{name:'新增方案',exact:true}).click();await expect(page.getByLabel('方案名称',{exact:true})).toBeVisible()
- await page.getByRole('button',{name:'关闭创建方案'}).click()
+ await page.getByRole('button',{name:'关闭新增弹窗'}).click()
  await page.getByRole('button',{name:/整屋快速生成/}).click()
  await page.getByRole('button',{name:/两居 · 斜角户型/}).click()
  await page.getByLabel('整屋方案名称').fill('斜角整屋')

@@ -6,8 +6,8 @@ export async function createPoster(svg:SVGSVGElement,title:string,subtitle:strin
  try{
   const img=new Image();await new Promise<void>((resolve,reject)=>{img.onload=()=>resolve();img.onerror=()=>reject(new Error('户型预览渲染失败'));img.src=url})
   const canvas=document.createElement('canvas');canvas.width=1600;canvas.height=1200;const ctx=canvas.getContext('2d');if(!ctx)throw new Error('设备不支持海报绘制')
-  ctx.fillStyle='#f7f5ef';ctx.fillRect(0,0,1600,1200);ctx.fillStyle='#657d62';ctx.font='bold 28px sans-serif';ctx.fillText('ROOMLAB  ·  筑间',80,90);ctx.fillStyle='#35443b';ctx.font='bold 52px sans-serif';ctx.fillText(title,80,165,1440);ctx.fillStyle='#697267';ctx.font='25px sans-serif';ctx.fillText(subtitle,80,218,1440)
-  ctx.drawImage(img,80,270,1440,840);ctx.fillStyle='#657d62';ctx.font='22px sans-serif';ctx.fillText('空间设计方案  /  DESIGN STUDY',80,1160)
+  ctx.fillStyle='#f5f5f7';ctx.fillRect(0,0,1600,1200);ctx.fillStyle='#515154';ctx.font='bold 28px sans-serif';ctx.fillText('ROOMLAB  ·  筑间',80,90);ctx.fillStyle='#1d1d1f';ctx.font='bold 52px sans-serif';ctx.fillText(title,80,165,1440);ctx.fillStyle='#6e6e73';ctx.font='25px sans-serif';ctx.fillText(subtitle,80,218,1440)
+  ctx.drawImage(img,80,270,1440,840);ctx.fillStyle='#515154';ctx.font='22px sans-serif';ctx.fillText('空间设计方案  /  DESIGN STUDY',80,1160)
   return await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('PNG 编码失败')),'image/png'))
  }finally{URL.revokeObjectURL(url)}
 }
