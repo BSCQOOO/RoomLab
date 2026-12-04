@@ -1,7 +1,8 @@
+import {newId} from '../services/ids'
 import type {Furniture,FurniturePlacement,Point} from '../models/project'
 export const shapes: Furniture['shape'][]=['sofa','bed','table','plant','cabinet','chair','desk','rug','toilet','bath','sink']
 export function newPlacement(resource:Furniture,position:Point):FurniturePlacement{
- return {id:crypto.randomUUID(),resourceId:resource.id,resource:{...resource},position:{...position},rotation:0,width:resource.width,depth:resource.depth}
+ return {id:newId(),resourceId:resource.id,resource:{...resource},position:{...position},rotation:0,width:resource.width,depth:resource.depth}
 }
 export function validFurniture(f:FurniturePlacement){
  if(!f.id||!f.resourceId||!f.resource||!f.resource.name.trim()||!shapes.includes(f.resource.shape)||!/^#[0-9a-f]{6}$/i.test(f.resource.color)||![f.position.x,f.position.y,f.rotation,f.width,f.depth].every(Number.isFinite)||f.width<5||f.depth<5||f.width>2000||f.depth>2000)throw new Error('家具数据无效，尺寸范围为 5–2000 cm')

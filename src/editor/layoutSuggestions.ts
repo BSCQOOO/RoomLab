@@ -1,5 +1,6 @@
+import {newId} from '../services/ids'
 import type {Furniture,FurniturePlacement,Wall,Opening,Point} from '../models/project'
-import {detectRooms,pointInPolygon,projectPoint,distance,type Room} from './geometry'
+import {detectRooms,pointInRoom,projectPoint,distance,type Room} from './geometry'
 import {corners,overlaps} from './spatialAnalysis'
 import {newPlacement} from './furniture'
 export const presets=[{id:'living',name:'客厅',items:['sofa-linen','chair-green','table-small','cabinet-oak']},{id:'bedroom',name:'卧室',items:['bed-oak','cabinet-tall','table-small']},{id:'study',name:'书房',items:['desk-work','chair-oak','cabinet-oak']},{id:'bathroom',name:'卫浴',items:['bath-white','toilet-white','sink-oak']}]
@@ -22,7 +23,7 @@ export function suggestLayout(room:Room,walls:readonly Wall[],openings:readonly 
   for(const rotation of [0,90])for(let y=y0+step/2;y<y1;y+=step)for(let x=x0+step/2;x<x1;x+=step){
    const f={...seed,position:{x,y},rotation}
    const pts=corners(f)
-   if(!pts.every(p=>pointInPolygon(p,room.points))||!clearOfWalls(f,walls)||doorZones.some(z=>overlaps(f,z)))continue
+   if(!pointInRoom(f.position,room)||!pts.every(p=>pointInRoom(p,room))||!clearOfWalls(f,walls)||doorZones.some(z=>overlaps(f,z)))continue
    const expanded={...f,width:f.width+10,depth:f.depth+10}
    if([...solids,...items].some(other=>overlaps(expanded,other)))continue
    const near=Math.min(...walls.map(w=>distance(f.position,projectPoint(f.position,w.start,w.end).point)))
@@ -37,8 +38,8 @@ export function suggestLayout(room:Room,walls:readonly Wall[],openings:readonly 
 export function quickRoom(width:number,depth:number,resources:readonly Furniture[],preset:string){
  if(!Number.isFinite(width)||!Number.isFinite(depth)||width<200||depth<200||width>1200||depth>1200)throw new Error('房间长宽须在 200–1200 cm 内')
  const p:Point[]=[{x:0,y:0},{x:width,y:0},{x:width,y:depth},{x:0,y:depth}]
- const walls:Wall[]=p.map((start,i)=>({id:crypto.randomUUID(),start,end:p[(i+1)%4],thickness:12}))
- const openings:Opening[]=[{id:crypto.randomUUID(),wallId:walls[2].id,kind:'swing',offset:55,width:90,open:1,side:1}]
+ const walls:Wall[]=p.map((start,i)=>({id:newId(),start,end:p[(i+1)%4],thickness:12}))
+ const openings:Opening[]=[{id:newId(),wallId:walls[2].id,kind:'swing',offset:55,width:90,open:1,side:1}]
  const room=detectRooms(walls)[0]
  const suggestion=suggestLayout(room,walls,openings,[],resources,preset)
  return {walls,openings,furniture:suggestion.items,skipped:suggestion.skipped}

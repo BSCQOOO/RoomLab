@@ -1,3 +1,4 @@
+import {newId} from '../services/ids'
 import type {Point, Wall} from '../models/project'
 
 const EPS = 1e-7
@@ -74,12 +75,44 @@ export function normalizeWalls(input:readonly Wall[]):Wall[]{
    if(distance(start,end)<=.001)continue
    const k=[key(start),key(end)].sort().join('|')
    if(seen.has(k))continue
-   seen.add(k);result.push({id:j===0?w.id:crypto.randomUUID(),start,end,thickness:w.thickness})
+   seen.add(k);result.push({id:j===0?w.id:newId(),start,end,thickness:w.thickness})
   }
  }
  return result
 }
-export interface Room {id:string;points:Point[];area:number;label:Point}
+export interface Room {id:string;points:Point[];holes:Point[][];area:number;label:Point}
+export function pointInRoom(p:Point,room:Room){return pointInPolygon(p,room.points)&&!room.holes.some(h=>pointInPolygon(p,h))}
+export function roomPath(room:Room){return [room.points,...room.holes].map(r=>'M'+r.map(p=>p.x+' '+p.y).join('L')+'Z').join(' ')}
+// Find the midpoint of an interior horizontal interval, accounting for every inner boundary.
+function labelForRoom(room:Room):Point{
+ if(pointInRoom(room.label,room))return room.label
+ const rings=[room.points,...room.holes],ys=[...new Set(rings.flatMap(r=>r.map(p=>p.y)))].sort((a,b)=>a-b)
+ let best=room.label,width=-1
+ for(let i=1;i<ys.length;i++){
+  const y=(ys[i]+ys[i-1])/2,xs:number[]=[]
+  for(const ring of rings)for(let j=0;j<ring.length;j++){const a=ring[j],b=ring[(j+1)%ring.length];if((a.y>y)!==(b.y>y))xs.push(a.x+(y-a.y)*(b.x-a.x)/(b.y-a.y))}
+  xs.sort((a,b)=>a-b)
+  for(let j=1;j<xs.length;j++){const p={x:(xs[j]+xs[j-1])/2,y},w=xs[j]-xs[j-1];if(w>width&&pointInRoom(p,room)){width=w;best=p}}
+ }
+ return best
+}
+function assignInnerBoundaries(rooms:Room[]){
+ // Only strictly contained, disconnected bounded faces may be holes of another face.
+ // Direct parent only; grandchildren remain part of their own nested face.
+ const gross=rooms.map(r=>r.area)
+ for(let i=0;i<rooms.length;i++){
+  const r=rooms[i]
+  let parent=-1
+  for(let j=0;j<rooms.length;j++){
+   if(i===j||gross[j]<=gross[i]+EPS||(parent>=0&&gross[j]>=gross[parent]))continue
+   const outer=rooms[j].points
+   if(r.points.every(p=>pointInPolygon(p,outer)&&outer.every((a,k)=>distance(p,projectPoint(p,a,outer[(k+1)%outer.length]).point)>.001)))parent=j
+  }
+  if(parent>=0){rooms[parent].holes.push(r.points);rooms[parent].area-=gross[i]}
+ }
+ for(const r of rooms){r.area=Math.max(0,r.area);if(r.holes.length)r.label=labelForRoom(r)}
+ return rooms
+}
 // 使用耳切思想找出多边形内的三角形中心，避免凹房间标签落到外部。
 function interiorPoint(points:Point[]):Point{
  const n=points.length
@@ -114,7 +147,7 @@ export function detectRooms(walls:readonly Wall[]):Room[]{
   }
   if(!closed||cycle.length<3||new Set(cycle).size!==cycle.length)continue
   const polygon=cycle.map(k=>points.get(k)!),area=signedArea(polygon)
-  if(area>1)rooms.push({id:[...cycle].sort().join('|'),points:polygon,area:area/10000,label:interiorPoint(polygon)})
+  if(area>1)rooms.push({id:[...cycle].sort().join('|'),points:polygon,holes:[],area:area/10000,label:interiorPoint(polygon)})
  }
  return rooms
 }

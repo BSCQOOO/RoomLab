@@ -1,3 +1,4 @@
+import {newId} from '../services/ids'
 import type {Opening,OpeningKind,Point,Wall} from '../models/project'
 import {distance,projectPoint} from './geometry'
 export const openingCatalog: {kind:OpeningKind;name:string;width:number}[]=[
@@ -16,7 +17,7 @@ export function openingAt(p:Point,w:Wall,kind:OpeningKind,width:number):Opening{
  const l=distance(w.start,w.end)
  if(l<width+2)throw new Error('墙体长度不足')
  const offset=Math.max(width/2+1,Math.min(l-width/2-1,projectPoint(p,w.start,w.end).t*l))
- return {id:crypto.randomUUID(),wallId:w.id,kind,width,offset,open:kind==='swing'||kind==='double'?1:0,side:1}
+ return {id:newId(),wallId:w.id,kind,width,offset,open:kind==='swing'||kind==='double'?1:0,side:1}
 }
 // 分割墙体后按门窗原世界坐标迁移；不能完整落在某一段时拒绝修改，避免丢失数据。
 export function remapOpenings(old:readonly Wall[],next:readonly Wall[],openings:readonly Opening[]):Opening[]{

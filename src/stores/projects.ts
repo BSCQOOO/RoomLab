@@ -1,3 +1,4 @@
+import {newId} from '../services/ids'
 import { readonly, ref } from 'vue'
 import type { Project, ProjectDocument, CanvasBackground } from '../models/project'
 import type {PlanState} from '../editor/history'
@@ -18,7 +19,7 @@ function commit(next: Project[]) {
 function create(name: string) {
   const clean = name.trim()
   if (!clean || clean.length > 60) throw new Error('方案名称须为 1–60 个字符')
-  const project: Project = {id:crypto.randomUUID(),name:clean,updatedAt:new Date().toISOString(),walls:[],openings:[],furniture:[],snapshots:[]}
+  const project: Project = {id:newId(),name:clean,updatedAt:new Date().toISOString(),walls:[],openings:[],furniture:[],snapshots:[]}
   commit([...projects.value,project])
   return project
 }
@@ -39,18 +40,18 @@ function updatePlan(id:string,state:PlanState){
 }
 function find(id:string){const p=projects.value.find(p=>p.id===id);if(!p)throw new Error('方案不存在');return p}
 function duplicate(id:string){
- const p=find(id),next:Project={...copyData(p),id:crypto.randomUUID(),name:p.name.slice(0,57)+' 副本',updatedAt:new Date().toISOString(),snapshots:[]}
+ const p=find(id),next:Project={...copyData(p),id:newId(),name:p.name.slice(0,57)+' 副本',updatedAt:new Date().toISOString(),snapshots:[]}
  commit([...projects.value,next]);return next
 }
 function importProject(project:Project){
- const next={...validateProject(project),id:crypto.randomUUID(),updatedAt:new Date().toISOString()}
+ const next={...validateProject(project),id:newId(),updatedAt:new Date().toISOString()}
  commit([...projects.value,next]);return next
 }
 function createSnapshot(id:string,label:string){
  const p=find(id),name=label.trim()
  if(!name||name.length>60)throw new Error('快照名称须为 1–60 个字符')
  if(p.snapshots.length>=20)throw new Error('每个方案最多 20 个快照，请先删除旧快照')
- const s={id:crypto.randomUUID(),name,createdAt:new Date().toISOString(),...copyData({walls:p.walls,openings:p.openings,furniture:p.furniture,roomNames:p.roomNames})}
+ const s={id:newId(),name,createdAt:new Date().toISOString(),...copyData({walls:p.walls,openings:p.openings,furniture:p.furniture,roomNames:p.roomNames})}
  commit(projects.value.map(x=>x.id===id?{...x,snapshots:[s,...x.snapshots]}:x))
 }
 function deleteSnapshot(id:string,sid:string){const p=find(id);commit(projects.value.map(x=>x.id===id?{...x,snapshots:p.snapshots.filter(s=>s.id!==sid)}:x))}
@@ -60,7 +61,7 @@ function restoreSnapshot(id:string,sid:string){
 }
 function createWithPlan(name:string,plan:PlanState){
  const clean=name.trim();if(!clean||clean.length>60)throw new Error('方案名称须为 1–60 个字符')
- const next:Project={id:crypto.randomUUID(),name:clean,updatedAt:new Date().toISOString(),...validatePlan(plan),snapshots:[]}
+ const next:Project={id:newId(),name:clean,updatedAt:new Date().toISOString(),...validatePlan(plan),snapshots:[]}
  commit([...projects.value,next]);return next
 }
 function updateBackground(id:string,background:CanvasBackground){

@@ -1,5 +1,5 @@
 import type {FurniturePlacement,Point,Wall,Opening} from '../models/project'
-import {detectRooms,distance,pointInPolygon} from './geometry'
+import {detectRooms,distance,pointInRoom} from './geometry'
 type Box={position:Point;width:number;depth:number;rotation:number}
 export function corners(b:Box):Point[]{
  const a=b.rotation*Math.PI/180,c=Math.cos(a),s=Math.sin(a)
@@ -59,11 +59,11 @@ export function analyzeSpace(walls:readonly Wall[],openings:readonly Opening[],f
   const candidates=prepared.filter(f=>f.maxX>=x0&&f.minX<=x1&&f.maxY>=y0&&f.minY<=y1)
   let inside=0,occupied=0
   for(let y=y0+step/2;y<y1;y+=step)for(let x=x0+step/2;x<x1;x+=step){
-   const p={x,y};if(!pointInPolygon(p,r.points))continue;inside++;if(candidates.some(f=>containsPrepared(f,p)))occupied++
+   const p={x,y};if(!pointInRoom(p,r))continue;inside++;if(candidates.some(f=>containsPrepared(f,p)))occupied++
   }
   const ratio=inside?occupied/inside:0
   return {...r,index:i+1,occupied:r.area*ratio,free:r.area*(1-ratio),ratio,step}
  })
  const area=entries.reduce((s,r)=>s+r.area,0),occupied=entries.reduce((s,r)=>s+r.occupied,0)
- return {rooms:entries,area,occupied,free:area-occupied,ratio:area?occupied/area:0,wallLength:walls.reduce((s,w)=>s+distance(w.start,w.end),0)/100,collisions,outside:solid.filter(f=>!rooms.some(r=>pointInPolygon(f.position,r.points))).length}
+ return {rooms:entries,area,occupied,free:area-occupied,ratio:area?occupied/area:0,wallLength:walls.reduce((s,w)=>s+distance(w.start,w.end),0)/100,collisions,outside:solid.filter(f=>!rooms.some(r=>pointInRoom(f.position,r))).length}
 }

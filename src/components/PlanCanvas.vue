@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import {newId} from '../services/ids'
 import {computed,ref,watch,onMounted,onUnmounted} from 'vue'
 import type {Point,Wall,Opening,OpeningKind,FurniturePlacement,Furniture,CanvasBackground} from '../models/project'
-import {canonical,distance,key,normalizeWalls,detectRooms,nearestWall,projectPoint,snapPoint,type Snap} from '../editor/geometry'
+import {canonical,distance,key,normalizeWalls,detectRooms,roomPath,nearestWall,projectPoint,snapPoint,type Snap} from '../editor/geometry'
 import {loadTemplates,placePreview,mergeTemplate,type RoomTemplate} from '../editor/templates'
 import {displayRoomName,type RoomNames} from '../editor/roomNames'
 import {usePlanHistory,type PlanState} from '../editor/history'
@@ -68,11 +69,11 @@ function chooseFurniture(){setTool(furnitureId.value?'furniture':'select')}
 let handledFurnitureId:string|undefined
 function selectRequestedFurniture(){const id=props.requestedFurniture;if(!id){handledFurnitureId=undefined;return}if(id===handledFurnitureId||furnitureLoading.value||!resources.value.length)return;const item=resources.value.find(r=>r.id===id);if(item){handledFurnitureId=id;furnitureId.value=id;changeGroup('furnish');setTool('furniture');emit('error','')}else if(!furnitureError.value)emit('error','所选家具资源已不存在')}
 watch(()=>[props.requestedFurniture,furnitureLoading.value,resources.value],selectRequestedFurniture)
-function addCustom(){safe(()=>{const r:Furniture={id:crypto.randomUUID(),name:customName.value.trim(),category:'自定义',width:Number(customWidth.value),depth:Number(customDepth.value),color:customColor.value,shape:customShape.value};validFurniture(newPlacement(r,{x:0,y:0}));saveCustomFurniture(r);resources.value=[...resources.value,r];furnitureId.value=r.id;setTool('furniture');custom.value=false})}
+function addCustom(){safe(()=>{const r:Furniture={id:newId(),name:customName.value.trim(),category:'自定义',width:Number(customWidth.value),depth:Number(customDepth.value),color:customColor.value,shape:customShape.value};validFurniture(newPlacement(r,{x:0,y:0}));saveCustomFurniture(r);resources.value=[...resources.value,r];furnitureId.value=r.id;setTool('furniture');custom.value=false})}
 function editFurniture(patch:Partial<FurniturePlacement>){const item=chosenFurniture.value;if(!item)return;safe(()=>{const next={...item,...patch};validFurniture(next);history.applyFurniture(furniture.value.map(f=>f.id===item.id?next:f))})}
 function furnitureNumber(field:'width'|'depth'|'rotation',e:Event){editFurniture({[field]:Number((e.target as HTMLInputElement).value)})}
 function deleteFurniture(){safe(()=>{history.applyFurniture(furniture.value.filter(f=>f.id!==selectedFurniture.value));selectedFurniture.value=undefined})}
-function duplicateFurniture(){const item=chosenFurniture.value;if(!item)return;safe(()=>{const next={...item,id:crypto.randomUUID(),position:{x:item.position.x+20,y:item.position.y+20}};history.applyFurniture([...furniture.value,next]);selectedFurniture.value=next.id})}
+function duplicateFurniture(){const item=chosenFurniture.value;if(!item)return;safe(()=>{const next={...item,id:newId(),position:{x:item.position.x+20,y:item.position.y+20}};history.applyFurniture([...furniture.value,next]);selectedFurniture.value=next.id})}
 function furniturePoint(p:Point){return snapEnabled.value?{x:Math.round(p.x/5)*5,y:Math.round(p.y/5)*5}:canonical(p)}
 const canvasBackground=computed(()=>props.background??{color:'#f5f4ee',pattern:'grid' as const})
 const showBackground=ref(false)
@@ -118,7 +119,7 @@ function handleDown(e:PointerEvent){
  if(!anchor.value){anchor.value=q;hover.value={point:q,kind:'free'};return}
  if(distance(anchor.value,q)<1)return
  const from=anchor.value
- safe(()=>{history.apply(normalizeWalls([...walls.value,{id:crypto.randomUUID(),start:from,end:q,thickness:thickness.value}]));anchor.value=q;hover.value={point:q,kind:'endpoint'}})
+ safe(()=>{history.apply(normalizeWalls([...walls.value,{id:newId(),start:from,end:q,thickness:thickness.value}]));anchor.value=q;hover.value={point:q,kind:'endpoint'}})
 }
 function handleMove(e:PointerEvent){
  if(furnitureDrag&&furnitureDrag.id===e.pointerId){const p=world(e),{start,item}=furnitureDrag;moving.value={...item,position:furniturePoint({x:item.position.x+p.x-start.x,y:item.position.y+p.y-start.y})};return}
@@ -220,7 +221,7 @@ const midpoint=(w:Wall)=>({x:(w.start.x+w.end.x)/2,y:(w.start.y+w.end.y)/2})
    <svg ref="svg" data-testid="plan-canvas" :viewBox="viewBox" :class="['drawing-canvas','tool-'+tool]" aria-label="二维户型绘图画布" @pointerdown="onDown" @pointermove="onMove" @pointerup="endDrag" @pointercancel="endDrag" @lostpointercapture="endDrag" @pointerleave="hover=undefined;templateCursor=undefined;openingPreview=undefined;furnitureCursor=undefined;setCursor=undefined" @contextmenu.prevent="stop" @wheel.prevent="onWheel">
     <defs><pattern id="minor-grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#dedfd6" stroke-width=".5"/></pattern><pattern id="major-grid" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#minor-grid)"/><path d="M100 0H0V100" fill="none" stroke="#c6cbbf" stroke-width="1"/></pattern><pattern id="dot-grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1.2" fill="#888d82" opacity=".45"/></pattern></defs>
     <rect :x="camera.x" :y="camera.y" :width="1000/camera.zoom" :height="700/camera.zoom" data-testid="canvas-background" :fill="canvasBackground.pattern==='grid'?'url(#major-grid)':canvasBackground.pattern==='dots'?'url(#dot-grid)':canvasBackground.color"/>
-    <g v-for="(r,i) in rooms" :key="r.id" pointer-events="none"><polygon data-testid="room-face" :points="polygon(r.points)" fill="#e5e8d9" fill-opacity=".88"/><text :x="r.label.x" :y="r.label.y-5" text-anchor="middle" class="room-label" :font-size="15/camera.zoom" data-testid="room-name">{{displayRoomName(r,i,roomNames)}}</text><text :x="r.label.x" :y="r.label.y+15/camera.zoom" text-anchor="middle" class="room-label" :font-size="12/camera.zoom">{{r.area.toFixed(2)}} m²</text></g>
+    <g v-for="(r,i) in rooms" :key="r.id" pointer-events="none"><path data-testid="room-face" :d="roomPath(r)" fill-rule="evenodd" fill="#e5e8d9" fill-opacity=".88"/><text :x="r.label.x" :y="r.label.y-5" text-anchor="middle" class="room-label" :font-size="15/camera.zoom" data-testid="room-name">{{displayRoomName(r,i,roomNames)}}</text><text :x="r.label.x" :y="r.label.y+15/camera.zoom" text-anchor="middle" class="room-label" :font-size="12/camera.zoom">{{r.area.toFixed(2)}} m²</text></g>
     <g v-for="w in walls" :key="w.id" pointer-events="none"><line data-testid="wall-segment" :x1="w.start.x" :y1="w.start.y" :x2="w.end.x" :y2="w.end.y" :stroke="chosen?.id===w.id?'#b5834f':'#48554b'" :stroke-width="w.thickness" stroke-linecap="square"/><text v-if="chosen?.id===w.id" :x="midpoint(w).x" :y="midpoint(w).y-12/camera.zoom" text-anchor="middle" :font-size="12/camera.zoom" class="room-label">{{(distance(w.start,w.end)/100).toFixed(2)}} m</text></g>
     <OpeningSymbol v-for="o in openings" :key="o.id" :item="o" :wall="wallFor(o.wallId)" :selected="o.id===selectedOpening"/>
     <g v-if="openingPreview&&tool==='opening'" opacity=".55"><OpeningSymbol :item="openingPreview.item" :wall="openingPreview.wall"/></g>

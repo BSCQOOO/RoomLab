@@ -1,3 +1,4 @@
+import {newId} from '../services/ids'
 import type {Point,Wall} from '../models/project'
 import {canonical,distance,key,normalizeWalls,projectPoint,signedArea} from './geometry'
 export interface RoomTemplate{id:string;name:string;points:Point[]}
@@ -28,5 +29,5 @@ export function placePreview(t:RoomTemplate,origin:Point,angle:number,walls:read
  return pts
 }
 export function mergeTemplate(walls:readonly Wall[],points:Point[],thickness:number):Wall[]{
- return normalizeWalls([...walls,...points.map((start,i)=>({id:crypto.randomUUID(),start,end:points[(i+1)%points.length],thickness}))])
+ return normalizeWalls([...walls,...points.map((start,i)=>({id:newId(),start,end:points[(i+1)%points.length],thickness}))])
 }
