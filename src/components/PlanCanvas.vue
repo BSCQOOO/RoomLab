@@ -48,7 +48,7 @@ const activeSet=computed(()=>sets.value.find(s=>s.id===setId.value))
 const setPreview=computed(()=>{if(!activeSet.value||!setCursor.value)return [];try{return instantiateSet(activeSet.value,resources.value,setCursor.value,setAngle.value)}catch{return []}})
 async function fetchSets(){setController?.abort();const ctrl=new AbortController();setController=ctrl;setLoading.value=true;setError.value='';try{sets.value=await loadFurnitureSets(ctrl.signal)}catch(e){if(!ctrl.signal.aborted)setError.value=e instanceof Error?e.message:'套装加载失败'}finally{if(setController===ctrl)setLoading.value=false}}
 function chooseSet(){setTool(setId.value?'set':'select')}
-const shapeLabels:Record<Furniture['shape'],string>={sofa:'沙发',bed:'床',table:'圆桌',plant:'绿植',cabinet:'柜体',chair:'椅子',desk:'书桌',rug:'地毯',toilet:'坐便器',bath:'浴缸',sink:'洗手台'}
+const shapeLabels:Record<Furniture['shape'],string>={sofa:'沙发',bed:'床',table:'圆桌',plant:'绿植',cabinet:'柜体',chair:'椅子',desk:'书桌',rug:'地毯',toilet:'坐便器',bath:'浴缸',sink:'洗手台',sectional:'转角沙发',dining:'餐桌',coffee:'茶几',fridge:'冰箱',stove:'灶台',washer:'洗衣机',shower:'淋浴房',tv:'电视柜',bookshelf:'书架',counter:'厨房台面',bench:'长凳',singlebed:'单人床',piano:'钢琴',tubcorner:'转角浴缸'}
 function removeResource(){const r=activeResource.value;if(r?.category!=='自定义')return;if(!window.confirm('删除此自定义资源？已放置实例将保留。'))return;safe(()=>{removeCustomFurniture(r.id);resources.value=resources.value.filter(x=>x.id!==r.id);furnitureId.value='';setTool('select')})}
 const custom=ref(false),customName=ref(''),customWidth=ref(100),customDepth=ref(60),customColor=ref('#b4aa94'),customShape=ref<Furniture['shape']>('cabinet')
 let furnitureController:AbortController|undefined

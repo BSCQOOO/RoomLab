@@ -142,5 +142,383 @@
     "depth": 50,
     "color": "#cfb79a",
     "shape": "table"
+  },
+  {
+    "id": "sofa-leather",
+    "name": "焦糖皮革三人沙发",
+    "category": "客厅",
+    "width": 235,
+    "depth": 96,
+    "color": "#a9784c",
+    "shape": "sofa"
+  },
+  {
+    "id": "sofa-gray",
+    "name": "浅灰布艺双人沙发",
+    "category": "客厅",
+    "width": 180,
+    "depth": 90,
+    "color": "#979b98",
+    "shape": "sofa"
+  },
+  {
+    "id": "sectional-cream",
+    "name": "米白转角沙发",
+    "category": "客厅",
+    "width": 285,
+    "depth": 190,
+    "color": "#d8d1c2",
+    "shape": "sectional"
+  },
+  {
+    "id": "sectional-slate",
+    "name": "深灰转角沙发",
+    "category": "客厅",
+    "width": 310,
+    "depth": 205,
+    "color": "#747b77",
+    "shape": "sectional"
+  },
+  {
+    "id": "coffee-oak",
+    "name": "白橡木长茶几",
+    "category": "客厅",
+    "width": 110,
+    "depth": 55,
+    "color": "#c9a77c",
+    "shape": "coffee"
+  },
+  {
+    "id": "coffee-stone",
+    "name": "岩板椭圆茶几",
+    "category": "客厅",
+    "width": 120,
+    "depth": 60,
+    "color": "#d6d7d3",
+    "shape": "coffee"
+  },
+  {
+    "id": "tv-oak",
+    "name": "原木电视地柜",
+    "category": "客厅",
+    "width": 200,
+    "depth": 45,
+    "color": "#be996f",
+    "shape": "tv"
+  },
+  {
+    "id": "tv-walnut",
+    "name": "胡桃木电视地柜",
+    "category": "客厅",
+    "width": 180,
+    "depth": 42,
+    "color": "#8a6345",
+    "shape": "tv"
+  },
+  {
+    "id": "chair-lounge",
+    "name": "棕色皮革休闲椅",
+    "category": "客厅",
+    "width": 85,
+    "depth": 88,
+    "color": "#9b7352",
+    "shape": "chair"
+  },
+  {
+    "id": "bench-entry",
+    "name": "换鞋长凳",
+    "category": "玄关",
+    "width": 110,
+    "depth": 40,
+    "color": "#bdab91",
+    "shape": "bench"
+  },
+  {
+    "id": "dining-rect",
+    "name": "六人实木餐桌",
+    "category": "餐厅",
+    "width": 160,
+    "depth": 85,
+    "color": "#ba9166",
+    "shape": "dining"
+  },
+  {
+    "id": "dining-stone",
+    "name": "浅色岩板餐桌",
+    "category": "餐厅",
+    "width": 140,
+    "depth": 80,
+    "color": "#d9d9d2",
+    "shape": "dining"
+  },
+  {
+    "id": "chair-black",
+    "name": "黑胡桃餐椅",
+    "category": "餐厅",
+    "width": 48,
+    "depth": 52,
+    "color": "#79604e",
+    "shape": "chair"
+  },
+  {
+    "id": "chair-cream",
+    "name": "米白软包餐椅",
+    "category": "餐厅",
+    "width": 52,
+    "depth": 55,
+    "color": "#d4cbbb",
+    "shape": "chair"
+  },
+  {
+    "id": "bed-king",
+    "name": "软包大床",
+    "category": "卧室",
+    "width": 200,
+    "depth": 220,
+    "color": "#b7aa98",
+    "shape": "bed"
+  },
+  {
+    "id": "bed-single",
+    "name": "原木单人床",
+    "category": "卧室",
+    "width": 100,
+    "depth": 205,
+    "color": "#c6a580",
+    "shape": "singlebed"
+  },
+  {
+    "id": "bed-single-grey",
+    "name": "灰色单人床",
+    "category": "卧室",
+    "width": 120,
+    "depth": 210,
+    "color": "#a7aca9",
+    "shape": "singlebed"
+  },
+  {
+    "id": "cabinet-night",
+    "name": "双抽床头柜",
+    "category": "卧室",
+    "width": 48,
+    "depth": 42,
+    "color": "#b69c7a",
+    "shape": "cabinet"
+  },
+  {
+    "id": "cabinet-wardrobe",
+    "name": "三门衣柜",
+    "category": "卧室",
+    "width": 210,
+    "depth": 60,
+    "color": "#bfb8aa",
+    "shape": "cabinet"
+  },
+  {
+    "id": "desk-dressing",
+    "name": "梳妆台",
+    "category": "卧室",
+    "width": 100,
+    "depth": 48,
+    "color": "#d3bda1",
+    "shape": "desk"
+  },
+  {
+    "id": "desk-walnut",
+    "name": "胡桃木书桌",
+    "category": "书房",
+    "width": 140,
+    "depth": 70,
+    "color": "#8b694f",
+    "shape": "desk"
+  },
+  {
+    "id": "bookshelf-oak",
+    "name": "开放式书架",
+    "category": "书房",
+    "width": 90,
+    "depth": 32,
+    "color": "#bc996e",
+    "shape": "bookshelf"
+  },
+  {
+    "id": "bookshelf-dark",
+    "name": "深色组合书架",
+    "category": "书房",
+    "width": 160,
+    "depth": 35,
+    "color": "#716054",
+    "shape": "bookshelf"
+  },
+  {
+    "id": "chair-office",
+    "name": "办公转椅",
+    "category": "书房",
+    "width": 65,
+    "depth": 65,
+    "color": "#626b6b",
+    "shape": "chair"
+  },
+  {
+    "id": "fridge-steel",
+    "name": "双开门冰箱",
+    "category": "厨房",
+    "width": 90,
+    "depth": 70,
+    "color": "#b4b9b8",
+    "shape": "fridge"
+  },
+  {
+    "id": "fridge-white",
+    "name": "单门冰箱",
+    "category": "厨房",
+    "width": 60,
+    "depth": 65,
+    "color": "#e2e3df",
+    "shape": "fridge"
+  },
+  {
+    "id": "counter-sink",
+    "name": "水槽操作台",
+    "category": "厨房",
+    "width": 120,
+    "depth": 60,
+    "color": "#c6bba7",
+    "shape": "counter"
+  },
+  {
+    "id": "counter-island",
+    "name": "中岛操作台",
+    "category": "厨房",
+    "width": 160,
+    "depth": 85,
+    "color": "#c8c3b8",
+    "shape": "counter"
+  },
+  {
+    "id": "stove-gas",
+    "name": "四眼燃气灶",
+    "category": "厨房",
+    "width": 75,
+    "depth": 60,
+    "color": "#737a7a",
+    "shape": "stove"
+  },
+  {
+    "id": "stove-electric",
+    "name": "电磁灶台",
+    "category": "厨房",
+    "width": 60,
+    "depth": 60,
+    "color": "#5c6668",
+    "shape": "stove"
+  },
+  {
+    "id": "cabinet-kitchen",
+    "name": "厨房地柜",
+    "category": "厨房",
+    "width": 120,
+    "depth": 60,
+    "color": "#c6bda7",
+    "shape": "cabinet"
+  },
+  {
+    "id": "washer-front",
+    "name": "滚筒洗衣机",
+    "category": "电器",
+    "width": 60,
+    "depth": 65,
+    "color": "#dedfdd",
+    "shape": "washer"
+  },
+  {
+    "id": "washer-grey",
+    "name": "洗烘一体机",
+    "category": "电器",
+    "width": 65,
+    "depth": 68,
+    "color": "#9ea5a4",
+    "shape": "washer"
+  },
+  {
+    "id": "shower-glass",
+    "name": "玻璃淋浴房",
+    "category": "卫浴",
+    "width": 90,
+    "depth": 90,
+    "color": "#b6c8cc",
+    "shape": "shower"
+  },
+  {
+    "id": "shower-rect",
+    "name": "矩形淋浴房",
+    "category": "卫浴",
+    "width": 120,
+    "depth": 85,
+    "color": "#d3dedd",
+    "shape": "shower"
+  },
+  {
+    "id": "tub-corner",
+    "name": "转角浴缸",
+    "category": "卫浴",
+    "width": 140,
+    "depth": 140,
+    "color": "#efefeb",
+    "shape": "tubcorner"
+  },
+  {
+    "id": "sink-double",
+    "name": "双人洗手台",
+    "category": "卫浴",
+    "width": 140,
+    "depth": 55,
+    "color": "#d1c5b0",
+    "shape": "sink"
+  },
+  {
+    "id": "rug-grey",
+    "name": "灰色羊毛地毯",
+    "category": "装饰",
+    "width": 200,
+    "depth": 300,
+    "color": "#a8aaa5",
+    "shape": "rug"
+  },
+  {
+    "id": "rug-sand",
+    "name": "米色编织地毯",
+    "category": "装饰",
+    "width": 160,
+    "depth": 230,
+    "color": "#d0be9e",
+    "shape": "rug"
+  },
+  {
+    "id": "plant-monstera",
+    "name": "龟背竹盆栽",
+    "category": "装饰",
+    "width": 65,
+    "depth": 65,
+    "color": "#547451",
+    "shape": "plant"
+  },
+  {
+    "id": "plant-small",
+    "name": "小型桌面绿植",
+    "category": "装饰",
+    "width": 25,
+    "depth": 25,
+    "color": "#789066",
+    "shape": "plant"
+  },
+  {
+    "id": "piano-black",
+    "name": "立式钢琴",
+    "category": "其他",
+    "width": 150,
+    "depth": 60,
+    "color": "#4d504f",
+    "shape": "piano"
   }
 ]

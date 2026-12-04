@@ -1,6 +1,6 @@
 import {newId} from '../services/ids'
 import type {Furniture,FurniturePlacement,Point} from '../models/project'
-export const shapes: Furniture['shape'][]=['sofa','bed','table','plant','cabinet','chair','desk','rug','toilet','bath','sink']
+export const shapes: Furniture['shape'][]=['sofa','bed','table','plant','cabinet','chair','desk','rug','toilet','bath','sink','sectional','dining','coffee','fridge','stove','washer','shower','tv','bookshelf','counter','bench','singlebed','piano','tubcorner']
 export function newPlacement(resource:Furniture,position:Point):FurniturePlacement{
  return {id:newId(),resourceId:resource.id,resource:{...resource},position:{...position},rotation:0,width:resource.width,depth:resource.depth}
 }
