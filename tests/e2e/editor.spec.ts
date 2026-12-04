@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test'
 test('自由斜墙、凹房间、撤销重做与持久化',async({page},testInfo)=>{
  await page.setViewportSize({width:1440,height:900})
  await page.goto('/#/projects')
- await page.getByLabel('方案名称',{exact:true}).fill('凹多边形方案')
+ await page.getByRole('button',{name:'新增方案',exact:true}).click();await page.getByLabel('方案名称',{exact:true}).fill('凹多边形方案')
  await page.getByRole('button',{name:'创建方案'}).click()
  const canvas=page.getByTestId('plan-canvas')
  await expect(canvas).toBeVisible()
@@ -28,7 +28,7 @@ test('自由斜墙、凹房间、撤销重做与持久化',async({page},testInfo
 })
 test('连接中间墙体并分隔房间',async({page})=>{
  await page.setViewportSize({width:1440,height:900})
- await page.goto('/#/projects');await page.getByLabel('方案名称',{exact:true}).fill('分隔测试');await page.getByRole('button',{name:'创建方案'}).click()
+ await page.goto('/#/projects');await page.getByRole('button',{name:'新增方案',exact:true}).click();await page.getByLabel('方案名称',{exact:true}).fill('分隔测试');await page.getByRole('button',{name:'创建方案'}).click()
  const canvas=page.getByTestId('plan-canvas')
  async function click(x:number,y:number){const p=await canvas.evaluate((el,xy)=>{const p=new DOMPoint(xy[0],xy[1]).matrixTransform((el as unknown as SVGSVGElement).getScreenCTM()!);return{x:p.x,y:p.y}},[x,y]);await page.mouse.click(p.x,p.y)}
  for(const [x,y] of [[0,0],[400,0],[400,300],[0,300],[0,0]])await click(x,y)

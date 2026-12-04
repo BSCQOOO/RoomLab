@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test'
 test('工具分组与移动端基础编辑',async({page})=>{
  await page.setViewportSize({width:390,height:844});await page.goto('/#/projects')
- await page.getByLabel('方案名称',{exact:true}).fill('移动工作台');await page.getByRole('button',{name:'创建方案',exact:true}).click()
+ await page.getByRole('button',{name:'新增方案',exact:true}).click();await page.getByLabel('方案名称',{exact:true}).fill('移动工作台');await page.getByRole('button',{name:'创建方案',exact:true}).click()
  const canvas=page.getByTestId('plan-canvas');await expect(canvas).toBeVisible()
  await expect(page.getByTestId('furniture-shelf')).toBeHidden()
  await page.getByRole('button',{name:'家具与套装',exact:true}).click();await expect(page.getByTestId('furniture-shelf')).toBeVisible()

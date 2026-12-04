@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test'
 test('桌面三栏工作台固定视口，家具和属性独立滚动',async({page},testInfo)=>{
  await page.setViewportSize({width:1440,height:900});await page.goto('/#/projects')
- await page.getByLabel('方案名称',{exact:true}).fill('固定工作台');await page.getByRole('button',{name:'创建方案',exact:true}).click()
+ await page.getByRole('button',{name:'新增方案',exact:true}).click();await page.getByLabel('方案名称',{exact:true}).fill('固定工作台');await page.getByRole('button',{name:'创建方案',exact:true}).click()
  const canvas=page.getByTestId('plan-canvas'),left=page.getByTestId('workspace-tools'),right=page.getByTestId('workspace-inspector')
  await expect(canvas).toBeVisible();await expect(page.getByTestId('furniture-shelf')).toBeVisible()
  const l=await left.boundingBox(),c=await canvas.boundingBox(),r=await right.boundingBox()

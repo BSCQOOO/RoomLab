@@ -23,7 +23,7 @@ test('独立内环与三层嵌套面积不重复累计',()=>{
 test('局域网 HTTP 无 randomUUID 时可以创建编辑和保存',async({page})=>{
  await page.addInitScript(()=>{Object.defineProperty(Crypto.prototype,'randomUUID',{value:undefined,configurable:true})})
  await page.setViewportSize({width:1440,height:900});await page.goto('/#/projects')
- await page.getByLabel('方案名称',{exact:true}).fill('局域网兼容');await page.getByRole('button',{name:'创建方案',exact:true}).click()
+ await page.getByRole('button',{name:'新增方案',exact:true}).click();await page.getByLabel('方案名称',{exact:true}).fill('局域网兼容');await page.getByRole('button',{name:'创建方案',exact:true}).click()
  const canvas=page.getByTestId('plan-canvas')
  for(const [x,y] of [[0,0],[300,0]]){
   const p=await canvas.evaluate((el,xy)=>{const p=new DOMPoint(xy[0],xy[1]).matrixTransform((el as unknown as SVGSVGElement).getScreenCTM()!);return{x:p.x,y:p.y}},[x,y])

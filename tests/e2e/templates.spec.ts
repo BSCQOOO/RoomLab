@@ -13,7 +13,7 @@ test('模块旋转后保持房间面积',()=>{
 })
 test('画布放置模块与跨页面面积分析',async({page},testInfo)=>{
  await page.setViewportSize({width:1440,height:900});await page.goto('/#/projects')
- await page.getByLabel('方案名称',{exact:true}).fill('模块拼接');await page.getByRole('button',{name:'创建方案'}).click()
+ await page.getByRole('button',{name:'新增方案',exact:true}).click();await page.getByLabel('方案名称',{exact:true}).fill('模块拼接');await page.getByRole('button',{name:'创建方案'}).click()
  await page.getByLabel('户型模块').selectOption('room-rect')
  const canvas=page.getByTestId('plan-canvas')
  async function click(x:number,y:number){const p=await canvas.evaluate((el,xy)=>{const p=new DOMPoint(xy[0],xy[1]).matrixTransform((el as unknown as SVGSVGElement).getScreenCTM()!);return{x:p.x,y:p.y}},[x,y]);await page.mouse.click(p.x,p.y)}

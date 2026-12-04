@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test'
 test('图卡直接拖放家具，R旋转及撤销保存',async({page})=>{
  await page.setViewportSize({width:1440,height:900});await page.goto('/#/projects')
- await page.getByLabel('方案名称',{exact:true}).fill('图卡拖放');await page.getByRole('button',{name:'创建方案',exact:true}).click()
+ await page.getByRole('button',{name:'新增方案',exact:true}).click();await page.getByLabel('方案名称',{exact:true}).fill('图卡拖放');await page.getByRole('button',{name:'创建方案',exact:true}).click()
  await page.getByRole('button',{name:'家具与套装',exact:true}).click()
  const tile=page.getByTestId('shelf-sofa-linen'),canvas=page.getByTestId('plan-canvas')
  await expect(tile).toBeVisible();await canvas.scrollIntoViewIfNeeded()

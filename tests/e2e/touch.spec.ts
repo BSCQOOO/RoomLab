@@ -3,7 +3,7 @@ test('双指缩放不误绘墙体，触屏点击正常绘制',async({browser})=>
  const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
  const page=await context.newPage();await page.addInitScript(()=>localStorage.setItem('roomlab.welcome.v1','1'))
  try{
-  await page.goto('/#/projects');await page.getByLabel('方案名称',{exact:true}).fill('触屏验证');await page.getByRole('button',{name:'创建方案',exact:true}).click()
+  await page.goto('/#/projects');await page.getByRole('button',{name:'新增方案',exact:true}).click();await page.getByLabel('方案名称',{exact:true}).fill('触屏验证');await page.getByRole('button',{name:'创建方案',exact:true}).click()
   await page.getByRole('button',{name:'收起工具'}).click()
   const canvas=page.getByTestId('plan-canvas');await canvas.scrollIntoViewIfNeeded()
   const b=await canvas.boundingBox();if(!b)throw Error('画布未显示')

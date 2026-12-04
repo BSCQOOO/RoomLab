@@ -6,7 +6,7 @@ test('旋转家具的命中检测',()=>{
 })
 test('放置、拖动、旋转、尺寸和持久化',async({page},testInfo)=>{
  await page.setViewportSize({width:1440,height:900});await page.goto('/#/projects')
- await page.getByLabel('方案名称',{exact:true}).fill('家具验证');await page.getByRole('button',{name:'创建方案'}).click()
+ await page.getByRole('button',{name:'新增方案',exact:true}).click();await page.getByLabel('方案名称',{exact:true}).fill('家具验证');await page.getByRole('button',{name:'创建方案'}).click()
  await page.getByRole('button',{name:'家具与套装',exact:true}).click()
  await page.getByTestId('shelf-sofa-linen').click()
  const canvas=page.getByTestId('plan-canvas')
