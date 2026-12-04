@@ -98,7 +98,7 @@ function screenScale(){return Math.abs(svg.value?.getScreenCTM()?.a??1)||1}
 function snapped(p:Point){return snapPoint(p,walls.value,10/screenScale(),10,snapEnabled.value,anchor.value)}
 function safe(fn:()=>void){try{fn();emit('error','')}catch(e){emit('error',e instanceof Error?e.message:'无法保存编辑')}}
 function setTool(t:typeof tool.value){tool.value=t;anchor.value=undefined;hover.value=undefined;selected.value=undefined;templateCursor.value=undefined;selectedOpening.value=undefined;openingPreview.value=undefined;selectedFurniture.value=undefined;furnitureCursor.value=undefined;setCursor.value=undefined}
-function onDown(e:PointerEvent){
+function handleDown(e:PointerEvent){
  if(e.button!==0&&e.button!==1)return
  if(tool.value==='pan'||e.button===1){e.preventDefault();drag={id:e.pointerId,x:e.clientX,y:e.clientY,cx:camera.value.x,cy:camera.value.y,scale:screenScale()};svg.value?.setPointerCapture(e.pointerId);return}
  const p=world(e)
@@ -117,12 +117,55 @@ function onDown(e:PointerEvent){
  const from=anchor.value
  safe(()=>{history.apply(normalizeWalls([...walls.value,{id:crypto.randomUUID(),start:from,end:q,thickness:thickness.value}]));anchor.value=q;hover.value={point:q,kind:'endpoint'}})
 }
-function onMove(e:PointerEvent){
+function handleMove(e:PointerEvent){
  if(furnitureDrag&&furnitureDrag.id===e.pointerId){const p=world(e),{start,item}=furnitureDrag;moving.value={...item,position:furniturePoint({x:item.position.x+p.x-start.x,y:item.position.y+p.y-start.y})};return}
  if(drag){camera.value={...camera.value,x:drag.cx-(e.clientX-drag.x)/drag.scale,y:drag.cy-(e.clientY-drag.y)/drag.scale};return}
  if(tool.value==='wall')hover.value=snapped(world(e));else if(tool.value==='template')templateCursor.value=world(e);else if(tool.value==='set')setCursor.value=furniturePoint(world(e));else if(tool.value==='furniture')furnitureCursor.value=furniturePoint(world(e));else if(tool.value==='opening'){try{openingPreview.value=candidateOpening(world(e))}catch{openingPreview.value=undefined}}
 }
-function endDrag(e:PointerEvent){if(furnitureDrag?.id===e.pointerId){const next=moving.value;furnitureDrag=undefined;moving.value=undefined;if(svg.value?.hasPointerCapture(e.pointerId))svg.value.releasePointerCapture(e.pointerId);if(next&&e.type==='pointerup')safe(()=>history.applyFurniture(furniture.value.map(f=>f.id===next.id?next:f)));return}if(drag?.id===e.pointerId){drag=undefined;if(svg.value?.hasPointerCapture(e.pointerId))svg.value.releasePointerCapture(e.pointerId)}}
+function handleEnd(e:PointerEvent){if(furnitureDrag?.id===e.pointerId){const next=moving.value;furnitureDrag=undefined;moving.value=undefined;if(svg.value?.hasPointerCapture(e.pointerId))svg.value.releasePointerCapture(e.pointerId);if(next&&e.type==='pointerup')safe(()=>history.applyFurniture(furniture.value.map(f=>f.id===next.id?next:f)));return}if(drag?.id===e.pointerId){drag=undefined;if(svg.value?.hasPointerCapture(e.pointerId))svg.value.releasePointerCapture(e.pointerId)}}
+// Touch placement commits on release, so a second finger never accidentally adds a wall or object.
+const touches=new Map<number,{start:Point;point:Point}>()
+let pinch:{distance:number;mid:Point;world:Point;camera:{x:number;y:number;zoom:number};scale:number}|undefined
+let suppressTouch=false
+function screenMid(a:Point,b:Point):Point{return {x:(a.x+b.x)/2,y:(a.y+b.y)/2}}
+function worldAt(p:Point){const m=svg.value?.getScreenCTM();if(!m)return p;const q=new DOMPoint(p.x,p.y).matrixTransform(m.inverse());return {x:q.x,y:q.y}}
+function onDown(e:PointerEvent){
+ if(e.pointerType!=='touch'){handleDown(e);return}
+ e.preventDefault()
+ const p={x:e.clientX,y:e.clientY};touches.set(e.pointerId,{start:p,point:p});svg.value?.setPointerCapture(e.pointerId)
+ if(touches.size===2){
+  suppressTouch=true;drag=undefined;furnitureDrag=undefined;moving.value=undefined;hover.value=undefined
+  const [a,b]=[...touches.values()].map(t=>t.point),mid=screenMid(a,b)
+  pinch={distance:Math.max(1,distance(a,b)),mid,world:worldAt(mid),camera:{...camera.value},scale:screenScale()}
+  return
+ }
+ if(touches.size===1&&!suppressTouch&&(tool.value==='select'||tool.value==='pan'))handleDown(e)
+}
+function onMove(e:PointerEvent){
+ if(e.pointerType!=='touch'){handleMove(e);return}
+ const t=touches.get(e.pointerId);if(!t)return
+ t.point={x:e.clientX,y:e.clientY}
+ if(pinch&&touches.size>=2){
+  const [a,b]=[...touches.values()].map(t=>t.point),mid=screenMid(a,b),old=pinch.camera
+  const zoom=Math.max(.25,Math.min(5,old.zoom*distance(a,b)/pinch.distance)),scale=pinch.scale*zoom/old.zoom
+  camera.value={zoom,x:pinch.world.x-(pinch.world.x-old.x)*old.zoom/zoom-(mid.x-pinch.mid.x)/scale,y:pinch.world.y-(pinch.world.y-old.y)*old.zoom/zoom-(mid.y-pinch.mid.y)/scale}
+  return
+ }
+ if(!suppressTouch&&(tool.value==='select'||tool.value==='pan'))handleMove(e)
+}
+function endDrag(e:PointerEvent){
+ if(e.pointerType!=='touch'){handleEnd(e);return}
+ const t=touches.get(e.pointerId);if(!t)return
+ const suppressed=suppressTouch
+ touches.delete(e.pointerId)
+ if(!suppressed){
+  if(tool.value==='select'||tool.value==='pan')handleEnd(e)
+  else if(e.type==='pointerup'&&distance(t.start,{x:e.clientX,y:e.clientY})<12)handleDown(e)
+ }
+ if(touches.size<2)pinch=undefined
+ if(!touches.size)suppressTouch=false
+ if(svg.value?.hasPointerCapture(e.pointerId))svg.value.releasePointerCapture(e.pointerId)
+}
 function zoomBy(factor:number,center?:Point){const old=camera.value,z=Math.max(.25,Math.min(5,old.zoom*factor)),p=center??{x:old.x+500/old.zoom,y:old.y+350/old.zoom};camera.value={zoom:z,x:p.x-(p.x-old.x)*old.zoom/z,y:p.y-(p.y-old.y)*old.zoom/z}}
 function onWheel(e:WheelEvent){zoomBy(Math.exp(-e.deltaY*.0015),world(e))}
 function fit(){const points=[...vertices.value,...furniture.value.flatMap(corners)];if(!points.length){camera.value={x:-100,y:-100,zoom:1};return}const xs=points.map(p=>p.x),ys=points.map(p=>p.y),a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...ys),d=Math.max(...ys),z=Math.max(.25,Math.min(5,900/Math.max(b-a,1),600/Math.max(d-c,1)));camera.value={zoom:z,x:(a+b)/2-500/z,y:(c+d)/2-350/z}}
@@ -144,7 +187,7 @@ function onKey(e:KeyboardEvent){
  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}
  else if(e.key==='Delete'&&(selected.value||selectedOpening.value||selectedFurniture.value)){e.preventDefault();selectedFurniture.value?deleteFurniture():selectedOpening.value?deleteOpening():remove()}
 }
-onMounted(()=>{window.addEventListener('keydown',onKey);void fetchTemplates();void fetchFurniture();void fetchSets()});onUnmounted(()=>{window.removeEventListener('keydown',onKey);templateController?.abort();furnitureController?.abort();setController?.abort()})
+onMounted(()=>{window.addEventListener('keydown',onKey);void fetchTemplates();void fetchFurniture();void fetchSets()});onUnmounted(()=>{touches.clear();window.removeEventListener('keydown',onKey);templateController?.abort();furnitureController?.abort();setController?.abort()})
 const polygon=(p:Point[])=>p.map(q=>q.x+','+q.y).join(' ')
 const midpoint=(w:Wall)=>({x:(w.start.x+w.end.x)/2,y:(w.start.y+w.end.y)/2})
 </script>
@@ -196,7 +239,7 @@ const midpoint=(w:Wall)=>({x:(w.start.x+w.end.x)/2,y:(w.start.y+w.end.y)/2})
    <div v-if="!walls.length&&!anchor&&tool==='wall'" class="canvas-hint">点击画布确定起点，再点击确定终点</div>
    <div class="zoom-panel"><button aria-label="缩小" @click="zoomBy(.8)">−</button><span>{{Math.round(camera.zoom*100)}}%</span><button aria-label="放大" @click="zoomBy(1.25)">+</button><button @click="fit">适应视图</button></div>
   </div>
-  <div class="plan-status"><span>{{tool==='wall'?(anchor?'继续绘制 / Esc 结束':'点击设置墙体起点'):tool==='pan'?'拖动画布':tool==='template'?'点击画布放置模块 / Esc 结束':tool==='opening'?'点击墙体放置门窗':tool==='furniture'?'点击画布放置家具':tool==='set'?'点击画布放置套装':'点击物件查看属性或拖动家具'}}</span><span v-if="hover">{{names[hover.kind]}}</span><span data-testid="room-summary">房间 {{rooms.length}} · {{totalArea.toFixed(2)}} m²</span><span>墙段 {{walls.length}}</span><span v-if="showCollisions&&collisions.length" data-testid="collision-summary" class="collision-note">发现 {{collisions.length}} 处可能碰撞 · 仍可编辑</span></div>
+  <div class="plan-status"><span>{{tool==='wall'?(anchor?'继续绘制 / Esc 结束':'点击设置墙体起点'):tool==='pan'?'拖动画布 · 双指缩放':tool==='template'?'点击画布放置模块 / Esc 结束':tool==='opening'?'点击墙体放置门窗':tool==='furniture'?'点击画布放置家具':tool==='set'?'点击画布放置套装':'点击物件查看属性或拖动家具'}}</span><span v-if="hover">{{names[hover.kind]}}</span><span data-testid="room-summary">房间 {{rooms.length}} · {{totalArea.toFixed(2)}} m²</span><span>墙段 {{walls.length}}</span><span v-if="showCollisions&&collisions.length" data-testid="collision-summary" class="collision-note">发现 {{collisions.length}} 处可能碰撞 · 仍可编辑</span></div>
   <div v-if="chosenFurniture" class="wall-properties"><strong>{{chosenFurniture.resource?.name||'家具属性'}}</strong><label>家具宽度 <input aria-label="家具宽度" type="number" min="5" max="2000" :value="chosenFurniture.width" @change="furnitureNumber('width',$event)"> cm</label><label>家具进深 <input aria-label="家具进深" type="number" min="5" max="2000" :value="chosenFurniture.depth" @change="furnitureNumber('depth',$event)"> cm</label><label>家具旋转 <input aria-label="家具旋转" type="number" :value="chosenFurniture.rotation" @change="furnitureNumber('rotation',$event)">°</label><button class="button secondary" @click="editFurniture({rotation:(chosenFurniture.rotation+90)%360})">旋转 90°</button><button class="button secondary" @click="duplicateFurniture">复制家具</button><button class="button secondary" @click="deleteFurniture">删除家具</button></div>
   <div v-if="selectedDoor" class="wall-properties"><strong>门窗属性</strong><label>宽度 <input type="number" :value="selectedDoor.width" min="20" @change="changeDoorNumber('width',$event)"> cm</label><label>距墙起点 <input type="number" :value="Math.round(selectedDoor.offset*100)/100" @change="changeDoorNumber('offset',$event)"> cm</label><template v-if="['swing','double','sliding','window','floorWindow'].includes(selectedDoor.kind)"><label>开合比例 <input aria-label="开合比例" type="range" min="0" max="1" step=".05" :value="selectedDoor.open" @change="changeDoorNumber('open',$event)"></label><button class="button secondary" @click="editOpening({open:selectedDoor.open>0?0:1})">切换开合</button><button class="button secondary" @click="editOpening({side:selectedDoor.side===1?-1:1})">翻转方向</button></template><button class="button secondary" @click="deleteOpening">删除门窗</button></div>
   <div v-if="chosen" class="wall-properties"><strong>墙体属性</strong><span>长度 {{(distance(chosen.start,chosen.end)/100).toFixed(2)}} m</span><span>厚度 {{chosen.thickness}} cm</span><label v-for="axis in (['x','y'] as const)" :key="'start'+axis">起点 {{axis}} <input type="number" :value="chosen.start[axis]" @change="moveVertex('start',axis,$event)"></label><label v-for="axis in (['x','y'] as const)" :key="'end'+axis">终点 {{axis}} <input type="number" :value="chosen.end[axis]" @change="moveVertex('end',axis,$event)"></label><button class="button secondary" @click="remove">删除墙体</button></div>
