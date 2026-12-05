@@ -1,12 +1,13 @@
 import {test,expect} from '@playwright/test'
-test('桌面三栏工作台固定视口，家具和属性独立滚动',async({page},testInfo)=>{
+test('桌面属性优先工作台固定视口，底部资源和属性独立滚动',async({page},testInfo)=>{
  await page.setViewportSize({width:1440,height:900});await page.goto('/#/projects')
  await page.getByRole('button',{name:'新增方案',exact:true}).click();await page.getByLabel('方案名称',{exact:true}).fill('固定工作台');await page.getByRole('button',{name:'创建方案',exact:true}).click()
  const canvas=page.getByTestId('plan-canvas'),left=page.getByTestId('workspace-tools'),right=page.getByTestId('workspace-inspector')
  await expect(canvas).toBeVisible();await expect(page.getByTestId('furniture-shelf')).toBeVisible()
  const l=await left.boundingBox(),c=await canvas.boundingBox(),r=await right.boundingBox()
- expect(l!.x+l!.width).toBeLessThanOrEqual(c!.x+1);expect(c!.x+c!.width).toBeLessThanOrEqual(r!.x+1)
- expect(l!.x).toBeLessThanOrEqual(1);expect(r!.x+r!.width).toBeGreaterThanOrEqual(1439)
+ expect(r!.x+r!.width).toBeLessThanOrEqual(c!.x+1);expect(l!.x).toBe(c!.x)
+ expect(r!.x).toBeLessThanOrEqual(1);expect(l!.x+l!.width).toBeGreaterThanOrEqual(1439)
+ expect(l!.y).toBeGreaterThan(c!.y+c!.height-1);expect(r!.y+r!.height).toBeGreaterThanOrEqual(l!.y+l!.height-1)
  const toolbar=await page.getByRole('toolbar',{name:'绘图工具'}).boundingBox(),header=await page.locator('.site-header').boundingBox()
  expect(Math.abs(toolbar!.y-header!.y-header!.height)).toBeLessThanOrEqual(1)
  expect(toolbar!.width).toBeGreaterThanOrEqual(1439)
@@ -15,7 +16,7 @@ test('桌面三栏工作台固定视口，家具和属性独立滚动',async({pa
  await page.getByRole('button',{name:'下一组家具'}).click();await expect.poll(()=>strip.evaluate(el=>el.scrollLeft)).toBeGreaterThan(0)
  await page.getByRole('button',{name:'上一组家具'}).click();await expect.poll(()=>strip.evaluate(el=>el.scrollLeft)).toBeLessThanOrEqual(1)
  expect(await left.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1)
- expect(c!.height).toBeGreaterThan(500)
+ expect(c!.height).toBeGreaterThan(450)
  await expect(right.getByLabel('方案名称',{exact:true})).toBeVisible()
  expect(await page.evaluate(()=>document.documentElement.scrollHeight)).toBeLessThanOrEqual(901)
  await page.getByRole('button',{name:'家具与套装',exact:true}).click()

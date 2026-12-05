@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test'
-test('导航跨页面不移动、家具库吸顶、工具栏三列对齐及滚轮浏览',async({page})=>{
+test('导航跨页面不移动、家具库吸顶、属性栏和画布对齐及底部滚轮浏览',async({page})=>{
  await page.setViewportSize({width:1440,height:900});await page.goto('/')
  const nav=page.getByRole('navigation',{name:'主导航'}),header=page.locator('.site-header')
  const initial=await nav.boundingBox(),links=await nav.getByRole('link').evaluateAll(els=>els.filter(e=>e.getBoundingClientRect().width>0).map(e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height]}))
@@ -18,9 +18,9 @@ test('导航跨页面不移动、家具库吸顶、工具栏三列对齐及滚�
  const left=page.getByTestId('workspace-tools'),center=page.getByTestId('workspace-center'),right=page.getByTestId('workspace-inspector')
  await expect(page.getByTestId('furniture-shelf')).toBeVisible()
  const l=await left.boundingBox(),c=await center.boundingBox(),r=await right.boundingBox(),toolbar=await page.getByRole('toolbar',{name:'绘图工具'}).boundingBox(),head=await header.boundingBox()
- expect(l!.y).toBe(c!.y);expect(c!.y).toBe(r!.y);expect(l!.y).toBe(toolbar!.y+toolbar!.height);expect(toolbar!.y).toBe(head!.y+head!.height)
+ expect(c!.y).toBe(r!.y);expect(c!.y).toBe(toolbar!.y+toolbar!.height);expect(l!.y).toBe(c!.y+c!.height);expect(toolbar!.y).toBe(head!.y+head!.height)
  const title=await page.locator('.compact-title').boundingBox(),tools=await page.locator('.workspace-toolstrip').boundingBox(),options=await page.locator('.workspace-options').boundingBox()
- expect(title!.x+title!.width).toBe(c!.x);expect(tools!.x).toBe(c!.x);expect(options!.x).toBe(r!.x)
+ expect(title!.x+title!.width).toBe(c!.x);expect(tools!.x).toBe(c!.x);expect(options!.x+options!.width).toBe(toolbar!.x+toolbar!.width)
  expect(await nav.boundingBox()).toEqual(initial)
  const categories=page.getByRole('group',{name:'家具分类'}),old=await categories.boundingBox()
  await page.getByRole('button',{name:'展开',exact:true}).click();await expect(page.getByRole('button',{name:'收起',exact:true})).toHaveAttribute('aria-expanded','true')

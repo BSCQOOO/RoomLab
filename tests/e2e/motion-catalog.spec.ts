@@ -29,7 +29,7 @@ test('游戏式多行家具目录支持平滑滚轮、展开分类和拖放',asy
  await expect(strip).toBeVisible();const tiles=strip.locator('.furniture-tile')
  await expect.poll(()=>tiles.count()).toBeGreaterThan(20)
  const first=await tiles.nth(0).boundingBox(),second=await tiles.nth(1).boundingBox(),third=await tiles.nth(2).boundingBox(),fourth=await tiles.nth(3).boundingBox()
- expect(second!.y).toBeGreaterThan(first!.y);expect(third!.y).toBeGreaterThan(second!.y);expect(fourth!.x).toBeGreaterThan(first!.x);expect(fourth!.y).toBe(first!.y)
+ expect(second!.y).toBeGreaterThan(first!.y);expect(third!.x).toBeGreaterThan(first!.x);expect(third!.y).toBe(first!.y);expect(fourth!.y).toBe(second!.y)
  const c=await canvas.boundingBox()
  await strip.hover();await page.mouse.wheel(0,450);await expect.poll(()=>strip.evaluate(el=>el.scrollLeft)).toBeGreaterThan(300)
  await page.getByRole('button',{name:'展开',exact:true}).click();await expect(page.getByRole('button',{name:'收起',exact:true})).toBeVisible()

@@ -11,7 +11,7 @@ test('桌面首页、方案创建与重开、动态家具详情',async({page},te
   await page.reload()
   await expect(page.getByRole('heading',{name:'斜墙测试方案'})).toBeVisible()
   await page.screenshot({path:testInfo.outputPath('2026-12-04-v0.1.0-workspace-desktop.png')})
-  await page.getByRole('link',{name:'浏览家具资源'}).click()
+  await page.getByRole('navigation',{name:'主导航'}).getByRole('link',{name:'家具库',exact:true}).click()
   await page.getByRole('button',{name:'卧室',exact:true}).click()
   await page.getByRole('link',{name:/原木双人床/}).click()
   await expect(page.getByRole('heading',{name:'原木双人床'})).toBeVisible()
