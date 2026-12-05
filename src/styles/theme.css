@@ -38,3 +38,18 @@ h1,h2,h3,p,figure{margin:0}h1,h2,h3{font-weight:600;letter-spacing:0;line-height
 
 /* Neutral, restrained product UI; legacy token names are compatibility aliases. */
 :root{--accent:#0066cc;--accent-hover:#0052a3;--accent-soft:#e8f2ff;--sage:var(--accent);--sage-hover:var(--accent-hover);--sage-light:var(--accent-soft)}.hero-copy h1{font-size:clamp(38px,5vw,72px);font-weight:600;letter-spacing:-.035em}.button.primary{border-radius:999px}.surface{box-shadow:none}.section-heading h1{letter-spacing:-.025em}.hero-figure{background:#f0f0f3;border:none}.site-header .brand img{filter:grayscale(1)}
+
+/* Motion is opt-in for presentation; never transform the editor SVG or the application shell. */
+:root{--motion-fast:160ms;--motion-page:240ms;--motion-ease:cubic-bezier(.22,.75,.25,1)}
+.page-enter-active{animation:page-arrive var(--motion-page) var(--motion-ease) both}
+@keyframes page-arrive{from{opacity:.45}to{opacity:1}}
+.page-enter-active .hero-copy,.page-enter-active .hero-figure,.page-enter-active .project-card:nth-child(-n+6),.page-enter-active .resource-card:nth-child(-n+8){animation:content-arrive 280ms var(--motion-ease) both}
+.page-enter-active .hero-figure,.page-enter-active .project-card:nth-child(even),.page-enter-active .resource-card:nth-child(even){animation-delay:25ms}
+@keyframes content-arrive{from{opacity:.65;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.button{transition:background var(--motion-fast),border-color var(--motion-fast),color var(--motion-fast),transform var(--motion-fast) var(--motion-ease),box-shadow var(--motion-fast)}
+.button:active:not(:disabled){transform:scale(.975)}
+.project-card,.resource-card{transition:box-shadow var(--motion-fast),border-color var(--motion-fast)}
+.resource-card:hover,.project-card:hover{box-shadow:0 5px 20px #00000008}
+.create-dialog[open],.canvas-menu{animation:pop-in 170ms var(--motion-ease) both;transform-origin:top center}
+@keyframes pop-in{from{opacity:.5;transform:scale(.985)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.page-enter-active,.page-enter-active *,.create-dialog[open],.canvas-menu{animation:none!important}.button:active:not(:disabled){transform:none}.site-header nav a:active>span,.site-header nav a:active>svg{transform:none}}
