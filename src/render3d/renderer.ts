@@ -42,10 +42,10 @@ export function setupScene(renderer:T.WebGLRenderer,plan:PreviewPlan,detail:Deta
 export function attachViewer(canvas:HTMLCanvasElement,plan:PreviewPlan,detail:Detail='high'){
  const renderer=createRenderer(canvas,detail),s=setupScene(renderer,plan,detail),controls=new OrbitControls(s.camera,canvas)
  controls.target.copy(s.target);controls.enableDamping=false;controls.minZoom=.4;controls.maxZoom=5;controls.maxPolarAngle=Math.PI/2-.08;controls.enablePan=true
- let disposed=false,frame=0
+ let disposed=false,frame=0,first=true
  const draw=()=>{if(disposed||frame)return;frame=requestAnimationFrame(()=>{frame=0;if(!disposed)s.render()})}
  controls.addEventListener('change',draw)
- function resize(w:number,h:number){renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,detail==='high'?2:1.25));s.resize(w,h);controls.target.copy(s.target);controls.update();draw()}
+ function resize(w:number,h:number){renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,detail==='high'?2:1.25));s.resize(w,h);controls.target.copy(s.target);controls.update();if(first){first=false;s.render()}else draw()}
  function view(angle:ViewAngle){s.fit(angle);controls.target.copy(s.target);controls.update();draw()}
  function capture(){s.render();return canvas.toDataURL('image/png')}
  function dispose(){disposed=true;cancelAnimationFrame(frame);controls.dispose();s.dispose();renderer.dispose();renderer.forceContextLoss()}
