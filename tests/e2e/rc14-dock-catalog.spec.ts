@@ -10,6 +10,8 @@ test('中央无文字收起按钮、连续抽屉与不变画布比例',async({pa
  await expect(page.locator('.plan-status')).toHaveCount(0)
  await expect(dock.locator('.dock-stats')).toContainText('房间 0')
  await expect(dock.locator('.dock-stats')).toContainText('墙段 0')
+ // Observe the real transform on every frame during the drawer transition.
+ await canvas.evaluate(el=>{const svg=el as unknown as SVGSVGElement;const samples:{scale:number;x:number;y:number}[]=[];const start=performance.now();const capture=()=>{const m=svg.getScreenCTM()!;samples.push({scale:m.a,x:m.e,y:m.f});if(performance.now()-start<900)requestAnimationFrame(capture)};(svg as SVGSVGElement & {dockSamples?:typeof samples}).dockSamples=samples;requestAnimationFrame(capture)})
  await toggle.click()
  await expect.poll(async()=>(await dock.boundingBox())!.height).toBeLessThan(2)
  const after=await matrix()
@@ -18,6 +20,10 @@ test('中央无文字收起按钮、连续抽屉与不变画布比例',async({pa
  await page.getByRole('button',{name:'展开资源栏'}).click()
  await expect.poll(async()=>(await dock.boundingBox())!.height).toBeGreaterThan(210)
  await expect.poll(async()=>(await matrix()).scale).toBeCloseTo(before.scale,3)
+ const reopened=await matrix();expect(reopened.x).toBeCloseTo(before.x,0);expect(reopened.y).toBeCloseTo(before.y,0)
+ const samples=await canvas.evaluate(el=>(el as unknown as SVGSVGElement & {dockSamples?:{scale:number;x:number;y:number}[]}).dockSamples??[])
+ expect(samples.length).toBeGreaterThan(2)
+ for(const sample of samples){expect(sample.scale).toBeCloseTo(before.scale,3);expect(sample.x).toBeCloseTo(before.x,0);expect(sample.y).toBeCloseTo(before.y,0)}
 })
 test('家具库按行渐入与110件实际资源',async({page},testInfo)=>{
  await page.setViewportSize({width:1440,height:900});await page.emulateMedia({reducedMotion:'no-preference'});await page.goto('/#/library')

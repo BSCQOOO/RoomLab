@@ -125,7 +125,7 @@ const viewportSize=ref({width:0,height:0,baseHeight:0}),expandedDockHeight=ref(M
 let viewportObserver:ResizeObserver|undefined
 function measureViewport(){
  const root=workbench.value,v=viewport.value;if(!root||!v)return
- const w=v.clientWidth,h=v.clientHeight
+ const {width:w,height:h}=v.getBoundingClientRect()
  // Reference height is the expanded dock layout, independent of the animated row.
  const desktop=window.innerWidth>=901
  expandedDockHeight.value=Math.max(216,Math.min(window.innerHeight*.29,264))
@@ -139,7 +139,14 @@ const visibleWorld=computed(()=>{
  const w=width/scale,h=height/scale
  return {x:camera.value.x+500/z-w/2,y:camera.value.y+350/z-baseHeight/(2*scale),width:w,height:h}
 })
-const viewBox=computed(()=>{const v=visibleWorld.value;return [v.x,v.y,v.width,v.height].join(' ')})
+// The viewBox is based on the expanded dock's reference size, not its animated height.
+// Top alignment keeps the world-to-screen transform fixed as the SVG viewport grows.
+// visibleWorld still covers the full viewport for background painting and hit testing.
+const viewBox=computed(()=>{
+ const v=visibleWorld.value,{width,baseHeight}=viewportSize.value
+ const referenceHeight=width&&baseHeight?baseHeight*v.width/width:v.height
+ return [v.x,v.y,v.width,referenceHeight].join(' ')
+})
 const chosen=computed(()=>walls.value.find(w=>w.id===selected.value))
 const vertices=computed(()=>[...new Map(walls.value.flatMap(w=>[w.start,w.end]).map(p=>[key(p),p])).values()])
 const totalArea=computed(()=>rooms.value.reduce((s,r)=>s+r.area,0))
@@ -309,7 +316,7 @@ const midpoint=(w:Wall)=>({x:(w.start.x+w.end.x)/2,y:(w.start.y+w.end.y)/2})
 
   <slot name="inspector"/></aside>
 <section class="workspace-canvas" data-testid="workspace-center"><div ref="viewport" class="plan-viewport" :style="{backgroundColor:canvasBackground.color}">
-   <svg ref="svg" data-testid="plan-canvas" :viewBox="viewBox" :class="['drawing-canvas','tool-'+tool]" aria-label="二维户型绘图画布" @pointerdown="onDown" @pointermove="onMove" @pointerup="endDrag" @pointercancel="endDrag" @lostpointercapture="endDrag" @pointerleave="hoverRoom='';hover=undefined;templateCursor=undefined;openingPreview=undefined;furnitureCursor=undefined;setCursor=undefined" @contextmenu.prevent="openContext" @wheel.prevent="onWheel" @dragover="shelfDragOver" @dragleave="furnitureCursor=undefined" @drop="shelfDrop">
+   <svg ref="svg" data-testid="plan-canvas" :viewBox="viewBox" preserveAspectRatio="xMinYMin meet" :class="['drawing-canvas','tool-'+tool]" aria-label="二维户型绘图画布" @pointerdown="onDown" @pointermove="onMove" @pointerup="endDrag" @pointercancel="endDrag" @lostpointercapture="endDrag" @pointerleave="hoverRoom='';hover=undefined;templateCursor=undefined;openingPreview=undefined;furnitureCursor=undefined;setCursor=undefined" @contextmenu.prevent="openContext" @wheel.prevent="onWheel" @dragover="shelfDragOver" @dragleave="furnitureCursor=undefined" @drop="shelfDrop">
     <defs><pattern id="minor-grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#e5e5ea" stroke-width=".5"/></pattern><pattern id="major-grid" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#minor-grid)"/><path d="M100 0H0V100" fill="none" stroke="#d1d1d6" stroke-width="1"/></pattern><pattern id="dot-grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1.2" fill="#8e8e93" opacity=".45"/></pattern></defs>
     <rect :x="visibleWorld.x" :y="visibleWorld.y" :width="visibleWorld.width" :height="visibleWorld.height" data-testid="canvas-background" :fill="canvasBackground.pattern==='grid'?'url(#major-grid)':canvasBackground.pattern==='dots'?'url(#dot-grid)':canvasBackground.color"/>
     <g v-for="(r,i) in displayedRooms" :key="r.id" pointer-events="none"><path data-testid="room-face" :d="roomPath(r)" fill-rule="evenodd" :fill="naming&&hoverRoom===r.id?'#cfe9d3':'#eceef1'" :stroke="naming&&hoverRoom===r.id?'#8bb79a':'none'" :stroke-width="1.5/camera.zoom" :data-room-hover="naming&&hoverRoom===r.id?'true':undefined" fill-opacity=".88" class="room-fill"/><text :x="r.label.x" :y="r.label.y-5" text-anchor="middle" class="room-label" :font-size="15/camera.zoom" data-testid="room-name">{{displayRoomName(r,i,roomNames)}}</text><text :x="r.label.x" :y="r.label.y+15/camera.zoom" text-anchor="middle" class="room-label" :font-size="12/camera.zoom">{{r.area.toFixed(2)}} m²</text></g>
@@ -400,7 +407,7 @@ const midpoint=(w:Wall)=>({x:(w.start.x+w.end.x)/2,y:(w.start.y+w.end.y)/2})
 @media(min-width:901px) and (max-width:1100px){.workspace-v4{--inspector-width:224px}.workspace-v4 .workspace-options{gap:4px;padding:0 4px}.workspace-v4 .tool-section[data-tool-group=furnish]{grid-template-columns:minmax(0,1fr) 126px}}
 @media(max-width:900px){.workspace-v4 .workspace-inspector{order:1;padding:8px 12px}.workspace-v4 .workspace-toolbar{order:0}.workspace-v4 .workspace-canvas{order:2}.workspace-v4 .workspace-tools{order:3;border-top:1px solid var(--line)}.workspace-v4 .tool-tab-list{border-radius:999px}.workspace-v4 .tool-tab-list button{border-radius:999px}.workspace-v4 .workspace-inspector>.workspace-panel-title{font-size:14px}.workspace-v4 .workspace-inspector .wall-properties{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace-v4 .workspace-inspector .wall-properties label{grid-column:auto}.workspace-v4 .workspace-inspector .wall-properties strong{grid-column:1/-1}}
 
-.workspace-v4 .tool-tab-list{display:grid;gap:0;padding:4px;width:min(390px,100%)}.workspace-v4 .tool-tab-list :deep(button){border-radius:999px;padding:5px 9px;background:transparent!important;border:0;box-shadow:none;min-height:30px;font-weight:500}.workspace-v4 .tool-tab-list :deep(button[aria-pressed=true]){color:var(--accent);background:transparent!important;box-shadow:none}.workspace-v4 .tool-section:not(.section-inactive){animation:dock-arrive .22s var(--motion-ease) both}@keyframes dock-arrive{from{opacity:.65;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.workspace-v4 .tool-tab-list{display:grid;gap:0;padding:4px;width:min(390px,100%)}.workspace-v4 .tool-tab-list :deep(button){border-radius:999px;padding:5px 9px;background:transparent!important;border:0;box-shadow:none;min-height:30px;font-weight:500}.workspace-v4 .tool-tab-list :deep(button[aria-pressed=true]){color:var(--accent);background:transparent!important;box-shadow:none}.workspace-v4 .tool-section:not(.section-inactive){animation:dock-arrive .22s var(--motion-ease) both}@keyframes dock-arrive{from{opacity:.65}to{opacity:1}}
 @media(min-width:901px){.workspace-v4 .workspace-tools{overflow:hidden}.workspace-v4 .tool-tabs{flex:none;position:static}.workspace-v4 .tool-groups{flex:1;min-height:0;overflow:hidden}.workspace-v4 .tool-section{height:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain}.workspace-v4 .tool-section[data-tool-group=furnish]:not(.section-inactive){display:grid;grid-template-columns:minmax(0,1fr) 150px;grid-template-rows:auto minmax(0,1fr);overflow:hidden}.workspace-v4 .tool-section[data-tool-group=furnish]>.furniture-shelf{grid-row:1/-1;min-height:0}.workspace-v4 .tool-section[data-tool-group=furnish]>.template-toolbar:not(.furniture-actions){min-height:0;max-height:100%;overflow-y:auto}.workspace-v4 .tool-section[data-tool-group=furnish]:has(form){overflow-y:auto;grid-template-rows:auto auto auto}.workspace-v4 .tool-section[data-tool-group=furnish]:has(form)>.furniture-shelf{grid-row:1/4;min-height:180px}}
 @media(max-width:900px){.workspace-v4 .tool-tab-list{flex:1;min-width:0}.workspace-v4 .tool-tab-list :deep(button){min-height:44px;font-size:12px}}
 @media(prefers-reduced-motion:reduce){.workspace-v4 .tool-section:not(.section-inactive){animation:none}}
