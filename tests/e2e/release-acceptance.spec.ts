@@ -3,6 +3,7 @@ test('发布验收：核心页面响应式、真实快速布局与手动放置�
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message))
  await page.setViewportSize({width:1440,height:900});await page.goto('/')
  await expect(page.getByRole('heading',{name:/设计你的家/})).toBeVisible()
+ await expect(page.getByTestId('plan-preview')).toBeVisible()
  await page.screenshot({path:testInfo.outputPath('release-01-home-desktop.png'),animations:'disabled'})
  await page.getByRole('link',{name:'开始空间设计'}).click()
  await page.getByRole('button',{name:'新增方案',exact:true}).click();await page.getByRole('button',{name:'单间快速设计',exact:true}).click();await page.getByLabel('快速方案名称').fill('验收卧室');await page.getByLabel('房间宽度（cm）').fill('500');await page.getByLabel('房间进深（cm）').fill('450')

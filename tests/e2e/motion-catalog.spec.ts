@@ -7,7 +7,7 @@ test('导航共享胶囊有伸缩中间帧，导航边界固定且支持减少�
  await expect.poll(async()=>Math.abs((await bubble.boundingBox())!.x-(await home.boundingBox())!.x)).toBeLessThan(1)
  const before=await nav.boundingBox(),start=await bubble.boundingBox()
  // Instrument the actual browser animation to inspect a deterministic middle frame.
- await bubble.evaluate(el=>{const animate=el.animate.bind(el);el.animate=(...args:Parameters<Element['animate']>)=>{const a=animate(...args);a.pause();a.currentTime=180;return a}})
+ await bubble.evaluate(el=>{const animate=el.animate.bind(el);el.animate=(...args:Parameters<Element['animate']>)=>{const a=animate(...args);a.pause();a.currentTime=90;return a}})
  await library.click();await expect(library).toHaveAttribute('aria-current','page')
  const intermediate=await bubble.boundingBox(),end=await library.boundingBox()
  expect(intermediate!.x).toBeGreaterThan(start!.x)

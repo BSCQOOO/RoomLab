@@ -26,7 +26,7 @@ test('画布模式胶囊、默认墙厚及右键限制，R 每次一度与重复
 })
 test('三处搜索框统一胶囊聚焦反馈',async({page})=>{
  await page.setViewportSize({width:1440,height:900});await page.goto('/#/library')
- async function verify(label:string){const input=page.getByLabel(label,{exact:true});await input.click();expect(await input.evaluate(el=>getComputedStyle(el).outlineStyle)).toBe('none');expect(await input.evaluate(el=>getComputedStyle(el.parentElement!).borderRadius)).toBe('999px');await expect.poll(()=>input.evaluate(el=>getComputedStyle(el.parentElement!).borderColor)).toBe('rgb(183, 183, 191)')}
+ async function verify(label:string){const input=page.getByLabel(label,{exact:true});await input.click();expect(await input.evaluate(el=>getComputedStyle(el).outlineStyle)).toBe('none');expect(await input.evaluate(el=>getComputedStyle(el.parentElement!).borderRadius)).toBe('999px');await expect.poll(()=>input.evaluate(el=>getComputedStyle(el.parentElement!).boxShadow)).not.toBe('none');expect(await input.evaluate(el=>getComputedStyle(el.parentElement!).borderColor)).toBe('rgb(228, 228, 233)')}
  await verify('搜索家具')
  await page.goto('/#/projects');await verify('查找方案')
  await page.getByRole('button',{name:'新增方案',exact:true}).click();await page.getByLabel('方案名称',{exact:true}).fill('搜索验证');await page.getByRole('button',{name:'创建方案',exact:true}).click();await verify('筛选工作台家具')

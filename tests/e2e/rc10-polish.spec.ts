@@ -31,7 +31,7 @@ test('底部资源共享水滴胶囊，中途不会改变画布位置',async({pa
  await page.getByRole('button',{name:'新增方案',exact:true}).click();await page.getByLabel('方案名称',{exact:true}).fill('资源胶囊');await page.getByRole('button',{name:'创建方案',exact:true}).click()
  const tabs=page.getByRole('group',{name:'设计工具分类'}),pill=tabs.getByTestId('liquid-pill'),canvas=page.getByTestId('plan-canvas')
  await expect(pill).toBeVisible();const before=await canvas.boundingBox(),start=await pill.boundingBox()
- await pill.evaluate(el=>{const animate=el.animate.bind(el);el.animate=(...args:Parameters<Element['animate']>)=>{const a=animate(...args);a.pause();a.currentTime=180;return a}})
+ await pill.evaluate(el=>{const animate=el.animate.bind(el);el.animate=(...args:Parameters<Element['animate']>)=>{const a=animate(...args);a.pause();a.currentTime=90;return a}})
  await tabs.getByRole('button',{name:'户型与门窗',exact:true}).click()
  await expect.poll(()=>pill.evaluate(el=>el.getAnimations().length)).toBeGreaterThan(0)
  const mid=await pill.boundingBox();expect(mid!.x).toBeGreaterThan(start!.x);expect(mid!.width).toBeGreaterThan(start!.width)

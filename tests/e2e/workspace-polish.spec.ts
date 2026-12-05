@@ -45,7 +45,7 @@ test('墙体、家具及空白画布右键菜单执行实际操作并可撤销',
  await page.getByRole('button',{name:'选择',exact:true}).click()
  await at(200,0,'right');let menu=page.getByRole('menu',{name:'墙体编辑菜单'});await expect(menu).toBeVisible()
  await menu.getByRole('menuitem',{name:'编辑墙长与厚度'}).click()
- const thickness=page.getByLabel('墙体厚度');await expect(thickness).toBeVisible();await thickness.fill('18');await thickness.press('Tab')
+ const thickness=page.getByLabel('墙体厚度',{exact:true});await expect(thickness).toBeVisible();await thickness.fill('18');await thickness.press('Tab')
  await expect(page.getByTestId('wall-segment')).toHaveAttribute('stroke-width','18')
  await at(200,0,'right');await menu.getByRole('menuitem',{name:'在此添加门'}).click()
  await expect(page.getByTestId('opening-symbol')).toHaveCount(1)

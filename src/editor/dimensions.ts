@@ -18,15 +18,3 @@ export function dimensionPath(d:ReturnType<typeof wallDimensions>[number],halfTi
  const dx=d.b.x-d.a.x,dy=d.b.y-d.a.y,len=Math.hypot(dx,dy)||1,nx=-dy/len*halfTick,ny=dx/len*halfTick
  return `M${d.a.x} ${d.a.y}L${d.b.x} ${d.b.y}M${d.a.x-nx} ${d.a.y-ny}L${d.a.x+nx} ${d.a.y+ny}M${d.b.x-nx} ${d.b.y-ny}L${d.b.x+nx} ${d.b.y+ny}`
 }
-
-// A detached transverse gauge shows the actual wall thickness, not its centerline length.
-// Put it just beyond the wall's end, parallel to the wall normal.
-export function wallThicknessDimension(w:Wall,gap=8){
- const length=distance(w.start,w.end);if(length<.01)return
- const ux=(w.end.x-w.start.x)/length,uy=(w.end.y-w.start.y)/length,nx=-uy,ny=ux
- const center={x:w.end.x+ux*(w.thickness/2+gap),y:w.end.y+uy*(w.thickness/2+gap)}
- const half=w.thickness/2,a={x:center.x-nx*half,y:center.y-ny*half},b={x:center.x+nx*half,y:center.y+ny*half}
- const text={x:center.x+ux*(gap+9),y:center.y+uy*(gap+9)}
- let angle=Math.atan2(ny,nx)*180/Math.PI;if(angle>90)angle-=180;if(angle<-90)angle+=180
- return {id:w.id,a,b,from:a,to:b,text,angle,outer:false,length:w.thickness}
-}
