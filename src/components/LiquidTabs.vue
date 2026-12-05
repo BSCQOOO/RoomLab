@@ -1,12 +1,19 @@
 <script setup lang="ts">
 import {ref,computed,watch,nextTick,onUnmounted} from 'vue'
 import UiIcon from './UiIcon.vue'
+import {liquidDuration,liquidEasing} from '../services/liquidMotion'
 const props=defineProps<{modelValue:string;options:{id:string;label:string;icon?:string}[];label:string}>()
 const emit=defineEmits<{change:[id:string]}>()
 const bubble=ref<HTMLElement>(),index=computed(()=>props.options.findIndex(o=>o.id===props.modelValue))
 let animation:Animation|undefined,sequence=0
-watch(index,async(next,prev)=>{const token=++sequence,b=bubble.value;if(!b)return;const old=b.getBoundingClientRect(),track=b.parentElement!.getBoundingClientRect(),unit=b.offsetWidth||1;const from=(old.left+old.width/2-track.left-4-unit/2)/unit*100;const scale=old.width/unit;animation?.cancel();await nextTick();if(token!==sequence||!bubble.value||next<0||prev<0||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;const to=next*100,dir=Math.sign(next-prev),mid=from+(to-from)*.58
- animation=b.animate([{transform:'translateX('+from+'%) scale('+scale+',1)',easing:'cubic-bezier(.2,.65,.35,1)'},{transform:'translateX('+mid+'%) scale(1.18,.86)',offset:.46,easing:'ease-in-out'},{transform:'translateX('+(to+dir*3)+'%) scale(1.025,1.025)',offset:.80,easing:'ease-out'},{transform:'translateX('+to+'%) scale(1)'}],{duration:390,easing:'linear'})
+watch(index,async(next,prev)=>{
+ const token=++sequence,b=bubble.value;if(!b)return
+ const old=b.getBoundingClientRect(),track=b.parentElement!.getBoundingClientRect(),unit=b.offsetWidth||1
+ const from=(old.left+old.width/2-track.left-4-unit/2)/unit*100,scale=old.width/unit
+ animation?.cancel();await nextTick()
+ if(token!==sequence||!bubble.value||next<0||prev<0||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ const to=next*100
+ animation=b.animate(Array.from({length:13},(_,i)=>{const p=i/12,s=Math.sin(Math.PI*p);return {offset:p,transform:'translateX('+(from+(to-from)*p)+'%) scale('+(scale+(1-scale)*p+.15*s)+','+(1-.08*s)+')'}}),{duration:liquidDuration,easing:liquidEasing})
 },{flush:'pre'})
 onUnmounted(()=>{sequence++;animation?.cancel()})
 </script>

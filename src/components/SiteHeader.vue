@@ -2,6 +2,7 @@
 import {ref,watch,nextTick,onMounted,onUnmounted} from 'vue'
 import {RouterLink,useRoute} from 'vue-router'
 import UiIcon from './UiIcon.vue'
+import {liquidDuration,liquidEasing,liquidFrames} from '../services/liquidMotion'
 const open=ref(false),route=useRoute(),nav=ref<HTMLElement>(),bubble=ref<HTMLElement>()
 watch(()=>route.fullPath,()=>{open.value=false})
 const links=[{to:'/',label:'首页',icon:'home'},{to:'/projects',label:'我的方案',icon:'folder'},{to:'/editor',label:'工作台',icon:'plan'},{to:'/library',label:'家具库',icon:'sofa'},{to:'/analysis',label:'空间分析',icon:'chart'},{to:'/compare',label:'方案对比',icon:'compare'}]
@@ -22,17 +23,17 @@ async function moveBubble(animate:boolean){
  b.style.opacity='1'
  const travel=target.left+target.width/2-from.left-from.width/2
  if(animate&&ready&&!reduced.matches&&Math.abs(travel)>.5&&typeof b.animate==='function'){
-  const stretch=Math.min(32,Math.abs(travel)*.23),center=from.left+from.width/2+travel*.56,w=(from.width+target.width)/2+stretch
-  const frame=(l:number,t:number,w:number,h:number,transform='scaleY(1)')=>({left:l+'px',top:t+'px',width:w+'px',height:h+'px',transform})
-  motion=b.animate([{...frame(from.left,from.top,from.width,from.height),offset:0},{...frame(center-w/2,target.top,w,target.height,'scaleY(.86)'),offset:.56},{...frame(target.left+(travel>0?4:-4),target.top,target.width,target.height,'scaleY(1.035)'),offset:.85},{...frame(target.left,target.top,target.width,target.height),offset:1}],{duration:390,easing:'cubic-bezier(.22,.72,.24,1)'})
+  motion=b.animate(liquidFrames({x:from.left,y:from.top,width:from.width,height:from.height},{x:target.left,y:target.top,width:target.width,height:target.height}),{duration:liquidDuration,easing:liquidEasing})
  }
  ready=true
 }
-function resizeBubble(){void moveBubble(false)}
+let lastNavWidth=0,lastNavHeight=0
+function resizeBubble(){const n=nav.value;if(!n)return;const w=n.clientWidth,h=n.clientHeight;if(w===lastNavWidth&&h===lastNavHeight&&ready)return;lastNavWidth=w;lastNavHeight=h;void moveBubble(false)}
 watch(()=>route.path,()=>void moveBubble(true),{flush:'post'})
-watch(open,()=>void moveBubble(false),{flush:'post'})
-onMounted(()=>{void moveBubble(false);if(typeof ResizeObserver!=='undefined'){observer=new ResizeObserver(resizeBubble);if(nav.value)observer.observe(nav.value)}window.addEventListener('resize',resizeBubble);reduced.addEventListener('change',resizeBubble)})
-onUnmounted(()=>{version++;motion?.cancel();observer?.disconnect();window.removeEventListener('resize',resizeBubble);reduced.removeEventListener('change',resizeBubble)})
+watch(open,()=>{if(window.innerWidth<=900)void moveBubble(false)},{flush:'post'})
+onMounted(()=>{void moveBubble(false);if(typeof ResizeObserver!=='undefined'){observer=new ResizeObserver(resizeBubble);if(nav.value)observer.observe(nav.value)}window.addEventListener('resize',resizeBubble);reduced.addEventListener('change',resetBubble)})
+onUnmounted(()=>{version++;motion?.cancel();observer?.disconnect();window.removeEventListener('resize',resizeBubble);reduced.removeEventListener('change',resetBubble)})
+function resetBubble(){void moveBubble(false)}
 function help(){window.dispatchEvent(new Event('roomlab:help'))}
 </script>
 <template><header class="site-header"><RouterLink to="/" class="brand" aria-label="筑间首页"><span class="brand-mark"><img :src="'./brand.svg'" alt="" width="32" height="32"></span><span class="brand-name">筑间 <small>RoomLab</small></span></RouterLink><button class="menu-toggle button secondary" :aria-expanded="open" aria-controls="main-nav" @click="open=!open"><UiIcon name="menu"/>菜单</button><nav ref="nav" id="main-nav" :class="{expanded:open}" aria-label="主导航"><RouterLink v-for="item in links" :key="item.to" :to="item.to" :class="{active:active(item.to)}" :aria-current="active(item.to)?'page':undefined"><UiIcon :name="item.icon" :size="18"/><span>{{item.label}}</span><span v-if="active(item.to)" class="nav-dot" aria-hidden="true"></span></RouterLink><RouterLink to="/guide" class="mobile-guide" :class="{active:active('/guide')}"><UiIcon name="book" :size="18"/>设计指南</RouterLink><span ref="bubble" class="nav-bubble" data-testid="nav-bubble" aria-hidden="true"></span></nav><div class="header-actions"><RouterLink class="header-note" to="/guide" aria-label="设计指南" title="设计指南"><UiIcon name="book"/><span>指南</span></RouterLink><button type="button" class="help-button" aria-label="使用帮助" title="使用帮助" @click="help"><UiIcon name="help" :size="22"/></button></div></header></template>
