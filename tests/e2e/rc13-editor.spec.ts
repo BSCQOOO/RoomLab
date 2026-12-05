@@ -47,7 +47,7 @@ test('画布命名、框选平移、撤销、家具手柄与资源栏收起',asy
  const handle=page.getByTestId('resize-1-0');await expect(handle).toBeVisible();await drag({x:240,y:150},{x:260,y:150})
  await expect(page.getByLabel('家具宽度')).toHaveValue('100')
  await expect(page.getByTestId('rotate-handle')).toBeVisible()
- const before=await canvas.boundingBox();await page.getByRole('button',{name:'收起资源栏'}).click();await expect(page.getByRole('button',{name:'展开资源栏'})).toBeVisible();expect((await canvas.boundingBox())!.height).toBeGreaterThan(before!.height)
+ const before=await canvas.boundingBox();await page.getByRole('button',{name:'收起资源栏'}).click();await expect(page.getByRole('button',{name:'展开资源栏'})).toBeVisible();await expect.poll(async()=>(await canvas.boundingBox())!.height).toBeGreaterThan(before!.height)
  await page.reload();await expect(page.getByTestId('furniture-placement')).toHaveCount(1);await expect(page.getByTestId('room-name')).toHaveText('客厅')
  await page.screenshot({path:testInfo.outputPath('rc13-dimension-chains.png'),animations:'disabled'})
 })

@@ -12,7 +12,7 @@ export function snapFurniture(item:FurniturePlacement,walls:readonly Wall[],othe
  const side=center>=0?1:-1,delta=side*w.thickness/2-(side===1?Math.min(...normal):Math.max(...normal))
  offer(nx*delta,ny*delta,{x:w.start.x+nx*side*w.thickness/2,y:w.start.y+ny*side*w.thickness/2},{x:w.end.x+nx*side*w.thickness/2,y:w.end.y+ny*side*w.thickness/2},'wall')
  }
- if(item.resource?.shape!=='rug')for(const other of others){if(other.id===item.id||other.resource?.shape==='rug')continue;if(distance(p,other.position)>(Math.hypot(item.width,item.depth)+Math.hypot(other.width,other.depth))/2+tolerance*2)continue
+ if(!['rug','roundrug','mat'].includes(item.resource?.shape??''))for(const other of others){if(other.id===item.id||['rug','roundrug','mat'].includes(other.resource?.shape??''))continue;if(distance(p,other.position)>(Math.hypot(item.width,item.depth)+Math.hypot(other.width,other.depth))/2+tolerance*2)continue
  const q=corners(other),angle=other.rotation*Math.PI/180
  for(const [nx,ny] of [[Math.cos(angle),Math.sin(angle)],[-Math.sin(angle),Math.cos(angle)]]){
  const ax=-ny,ay=nx,pa=pts.map(v=>dot(v,ax,ay)),qa=q.map(v=>dot(v,ax,ay));if(Math.max(...pa)+tolerance<Math.min(...qa)||Math.max(...qa)+tolerance<Math.min(...pa))continue

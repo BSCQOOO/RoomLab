@@ -23,7 +23,7 @@ test('导航跨页面不移动、家具库吸顶、属性栏和画布对齐及�
  expect(title!.x+title!.width).toBe(c!.x);expect(tools!.x).toBe(c!.x);expect(options!.x+options!.width).toBe(toolbar!.x+toolbar!.width)
  expect(await nav.boundingBox()).toEqual(initial)
  const categories=page.getByRole('group',{name:'家具分类'})
- await expect(categories.getByRole('button')).toHaveCount(13)
+ await expect(categories.getByRole('button')).toHaveCount(15)
  await expect(page.getByRole('button',{name:'展开',exact:true})).toHaveCount(0)
  expect(await categories.evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(true)
  const catalog=page.getByTestId('furniture-strip'),catalogBox=await catalog.boundingBox()
