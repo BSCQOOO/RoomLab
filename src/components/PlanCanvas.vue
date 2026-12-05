@@ -88,12 +88,12 @@ const dimensions=computed(()=>wallDimensions(walls.value,Math.max(48,36/camera.v
 function furniturePoint(p:Point){return snapEnabled.value?{x:Math.round(p.x/5)*5,y:Math.round(p.y/5)*5}:canonical(p)}
 const canvasBackground=computed(()=>props.background??{color:'#f7f7f9',pattern:'grid' as const})
 const showBackground=ref(false),backgroundButton=ref<HTMLButtonElement>(),backgroundPopup=ref<HTMLElement>(),backgroundPos=ref({left:0,top:0})
-function positionBackground(){const b=backgroundButton.value;if(!b)return;const r=b.getBoundingClientRect(),width=Math.min(280,window.innerWidth-16);backgroundPos.value={left:Math.max(8,Math.min(r.left,window.innerWidth-width-8)),top:Math.min(r.bottom+7,Math.max(8,window.innerHeight-240))}}
-function toggleBackground(){showBackground.value=!showBackground.value;if(showBackground.value)positionBackground()}
+function positionBackground(){const b=backgroundButton.value;if(!b)return;const r=b.getBoundingClientRect(),width=Math.min(280,window.innerWidth-16),height=backgroundPopup.value?.offsetHeight??216;const top=r.bottom+height+15<=window.innerHeight?r.bottom+7:Math.max(8,r.top-height-7);backgroundPos.value={left:Math.max(8,Math.min(r.left,window.innerWidth-width-8)),top}}
+function toggleBackground(){showBackground.value=!showBackground.value;if(showBackground.value){positionBackground();void nextTick(positionBackground)}}
 function outsideBackground(e:PointerEvent){if(showBackground.value&&!backgroundButton.value?.contains(e.target as Node)&&!backgroundPopup.value?.contains(e.target as Node)&&!(e.target as HTMLElement)?.closest('.pill-select-menu'))showBackground.value=false}
 function closeBackgroundOnResize(){showBackground.value=false}
 const modeOptions=[{id:'select',label:'选择',icon:'cursor'},{id:'wall',label:'绘制墙体',icon:'wall'},{id:'pan',label:'平移',icon:'hand'},{id:'opening',label:'门窗',icon:'plan'}]
-function changeMode(id:string){if(id==='opening')openStructure('opening');else if(id==='select'||id==='wall'||id==='pan')setTool(id)}
+function changeMode(id:string){if(id==='opening')openStructure('opening');else if(id==='wall'){changeGroup('furnish');setTool('wall')}else if(id==='select'||id==='pan')setTool(id)}
 
 const compactTools=ref(true)
 const toolGroup=ref<'structure'|'furnish'>(window.matchMedia('(max-width:900px)').matches?'structure':'furnish')
@@ -247,7 +247,7 @@ function onKey(e:KeyboardEvent){
  if(e.key==='Escape'){stop();selected.value=undefined;selectedOpening.value=undefined;selectedFurniture.value=undefined}
  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}
  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}
- else if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&['v','w','h'].includes(e.key.toLowerCase())){e.preventDefault();if(e.key.toLowerCase()==='w')openStructure('wall');else setTool(e.key.toLowerCase()==='v'?'select':'pan')}
+ else if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&['v','w','h'].includes(e.key.toLowerCase())){e.preventDefault();if(e.key.toLowerCase()==='w')changeMode('wall');else setTool(e.key.toLowerCase()==='v'?'select':'pan')}
  else if(e.key.toLowerCase()==='r'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&(tool.value==='furniture'||chosenFurniture.value)){e.preventDefault();rotatePlacement(1)}
  else if(e.key==='Delete'&&(selected.value||selectedOpening.value||selectedFurniture.value)){e.preventDefault();selectedFurniture.value?deleteFurniture():selectedOpening.value?deleteOpening():remove()}
 }
@@ -355,7 +355,7 @@ const midpoint=(w:Wall)=>({x:(w.start.x+w.end.x)/2,y:(w.start.y+w.end.y)/2})
 @media(prefers-reduced-motion:reduce){.workspace-v4 .tool-section:not(.section-inactive){animation:none}}
 
 .workspace-v4 .tool-tab-list{width:min(300px,100%);grid-template-columns:repeat(2,minmax(0,1fr))}
-.mode-tabs{flex:none;width:max-content;min-width:0}.workspace-toolstrip .mode-tabs :deep(button){background:transparent!important;border:0;box-shadow:none;border-radius:999px;padding:6px 9px;min-height:30px;font-size:12px;gap:4px}.workspace-toolstrip .mode-tabs :deep(button[aria-pressed=true]){color:var(--accent)}.mode-tabs :deep(svg){width:15px;height:15px}.workspace-toolstrip .mode-tabs :deep(.liquid-pill){background:white}
+.mode-tabs{flex:none;width:max-content;min-width:0;grid-auto-columns:max-content}.workspace-toolstrip .mode-tabs :deep(button){background:transparent!important;border:0;box-shadow:none;border-radius:999px;padding:6px 9px;min-height:30px;font-size:12px;gap:4px}.workspace-toolstrip .mode-tabs :deep(button[aria-pressed=true]){color:var(--accent)}.workspace-toolstrip>button[aria-expanded=true]{background:#eaeaf0;border-color:transparent}.mode-tabs :deep(svg){width:15px;height:15px}.workspace-toolstrip .mode-tabs :deep(.liquid-pill){background:white}
 .workspace-v4 .furniture-actions .thickness-control{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px}.workspace-v4 .furniture-actions .thickness-control input{width:100%;min-height:29px;padding:4px 8px}
 .background-popover{position:fixed;z-index:1100;width:min(280px,calc(100vw - 16px));padding:14px;border-radius:20px;background:#fff;border:1px solid var(--line);box-shadow:0 12px 36px #0002;animation:background-in .18s var(--motion-ease) both;transform-origin:top center}.background-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:14px}.background-heading button{border:0;border-radius:50%;width:28px;height:28px;background:#f5f5f7;font-size:19px}.background-fields{display:grid;gap:10px}.background-fields label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}.background-fields select{flex:1;min-height:34px}.background-fields input[type=color]{width:48px;height:32px;border:0;background:none}.background-fields button{background:#f5f5f7;border:1px solid var(--line);min-height:34px;padding:6px;border-radius:999px}@keyframes background-in{from{opacity:0;transform:translateY(-5px) scale(.98)}to{opacity:1;transform:none}}
 .workspace-v4 .tool-section[data-tool-group=structure]:not(.section-inactive){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:start}.workspace-v4 .tool-section[data-tool-group=structure]>.structure-card{display:grid;grid-template-columns:minmax(0,1fr);padding:10px 12px;gap:6px;background:#f7f7f9;border:1px solid #e8e8ec;border-radius:16px;align-content:start;align-items:center}.structure-card strong{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--ink)}.workspace-v4 .structure-card label{min-width:0;display:grid;gap:4px}.workspace-v4 .structure-card button{border-radius:999px;min-height:31px;padding:4px 10px}
