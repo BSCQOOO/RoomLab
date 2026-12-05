@@ -52,7 +52,7 @@ let setController:AbortController|undefined
 const activeSet=computed(()=>sets.value.find(s=>s.id===setId.value))
 const setPreview=computed(()=>{if(!activeSet.value||!setCursor.value)return [];try{return instantiateSet(activeSet.value,resources.value,setCursor.value,setAngle.value)}catch{return []}})
 async function fetchSets(){setController?.abort();const ctrl=new AbortController();setController=ctrl;setLoading.value=true;setError.value='';try{sets.value=await loadFurnitureSets(ctrl.signal)}catch(e){if(!ctrl.signal.aborted)setError.value=e instanceof Error?e.message:'套装加载失败'}finally{if(setController===ctrl)setLoading.value=false}}
-function selectSet(id:string){setId.value=id;setAngle.value=0;setTool(id?'set':'select')}
+function selectSet(id:string){furnitureId.value='';setId.value=id;setAngle.value=0;setTool(id?'set':'select')}
 let furnitureController:AbortController|undefined
 const activeResource=computed(()=>resources.value.find(r=>r.id===furnitureId.value))
 const chosenFurniture=computed(()=>furniture.value.find(f=>f.id===selectedFurniture.value))
@@ -62,6 +62,7 @@ const regionCount=computed(()=>region.value.walls.length+region.value.furniture.
 const regionBox=computed(()=>selectionBounds(walls.value,furniture.value,region.value))
 const groupPreview=computed(()=>groupDelta.value?moveRegion(walls.value,furniture.value,region.value,groupDelta.value):undefined)
 const displayedWalls=computed(()=>groupPreview.value?.walls??walls.value)
+const displayedRooms=computed(()=>groupPreview.value?detectRooms(displayedWalls.value):rooms.value)
 const displayedOpenings=computed(()=>groupPreview.value?openings.value.map(o=>{const old=walls.value.find(w=>w.id===o.wallId)!,w=displayedWalls.value.find(w=>w.id===o.wallId)!;return {...o,offset:o.offset/distance(old.start,old.end)*distance(w.start,w.end)}}):openings.value)
 const displayedSelection=computed(()=>selectionBounds(displayedWalls.value,groupPreview.value?.furniture??furniture.value,region.value))
 let regionDrag:{id:number;start:Point;kind:'box'|'move'}|undefined
@@ -80,7 +81,7 @@ const furniturePreview=computed(()=>activeResource.value&&furnitureCursor.value?
 async function fetchFurniture(){furnitureController?.abort();const ctrl=new AbortController();furnitureController=ctrl;furnitureLoading.value=true;furnitureError.value='';try{resources.value=await loadFurniture(ctrl.signal)}catch(e){if(!ctrl.signal.aborted)furnitureError.value=e instanceof Error?e.message:'家具加载失败'}finally{if(furnitureController===ctrl)furnitureLoading.value=false}}
 const placementRotation=ref(0),shelfDragging=ref(false)
 const DRAG_TYPE='application/x-roomlab-furniture'
-function chooseFurniture(id:string){toolGroup.value='furnish';furnitureId.value=id;placementRotation.value=0;setTool(id?'furniture':'select')}
+function chooseFurniture(id:string){setId.value='';toolGroup.value='furnish';furnitureId.value=id;placementRotation.value=0;setTool(id?'furniture':'select')}
 function placeFurnitureAt(p:Point){if(!activeResource.value)return;safe(()=>{const item={...newPlacement(activeResource.value!,placementPoint(p)),rotation:placementRotation.value};validFurniture(item);history.applyFurniture([...furniture.value,item]);setTool('select');selectedFurniture.value=item.id})}
 function beginShelfDrag(id:string,e:DragEvent){chooseFurniture(id);shelfDragging.value=true;if(e.dataTransfer){e.dataTransfer.effectAllowed='copy';e.dataTransfer.setData(DRAG_TYPE,id);e.dataTransfer.setData('text/plain',id)}}
 function endShelfDrag(){if(shelfDragging.value){shelfDragging.value=false;furnitureCursor.value=undefined;if(tool.value==='furniture')setTool('select')}}
@@ -182,6 +183,7 @@ function onDown(e:PointerEvent){
  if(touches.size===1&&!suppressTouch&&(tool.value==='select'||tool.value==='pan'))handleDown(e)
 }
 function onMove(e:PointerEvent){
+ if(transformDrag?.id===e.pointerId){handleMove(e);return}
  if(e.pointerType!=='touch'){handleMove(e);return}
  const t=touches.get(e.pointerId);if(!t)return
  t.point={x:e.clientX,y:e.clientY}
@@ -194,6 +196,7 @@ function onMove(e:PointerEvent){
  if(!suppressTouch&&(tool.value==='select'||tool.value==='pan'))handleMove(e)
 }
 function endDrag(e:PointerEvent){
+ if(transformDrag?.id===e.pointerId){handleEnd(e);return}
  if(e.pointerType!=='touch'){handleEnd(e);return}
  const t=touches.get(e.pointerId);if(!t)return
  const suppressed=suppressTouch
@@ -287,9 +290,9 @@ const midpoint=(w:Wall)=>({x:(w.start.x+w.end.x)/2,y:(w.start.y+w.end.y)/2})
    <svg ref="svg" data-testid="plan-canvas" :viewBox="viewBox" :class="['drawing-canvas','tool-'+tool]" aria-label="二维户型绘图画布" @pointerdown="onDown" @pointermove="onMove" @pointerup="endDrag" @pointercancel="endDrag" @lostpointercapture="endDrag" @pointerleave="hover=undefined;templateCursor=undefined;openingPreview=undefined;furnitureCursor=undefined;setCursor=undefined" @contextmenu.prevent="openContext" @wheel.prevent="onWheel" @dragover="shelfDragOver" @dragleave="furnitureCursor=undefined" @drop="shelfDrop">
     <defs><pattern id="minor-grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#e5e5ea" stroke-width=".5"/></pattern><pattern id="major-grid" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#minor-grid)"/><path d="M100 0H0V100" fill="none" stroke="#d1d1d6" stroke-width="1"/></pattern><pattern id="dot-grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1.2" fill="#8e8e93" opacity=".45"/></pattern></defs>
     <rect :x="camera.x" :y="camera.y" :width="1000/camera.zoom" :height="700/camera.zoom" data-testid="canvas-background" :fill="canvasBackground.pattern==='grid'?'url(#major-grid)':canvasBackground.pattern==='dots'?'url(#dot-grid)':canvasBackground.color"/>
-    <g v-for="(r,i) in rooms" :key="r.id" pointer-events="none"><path data-testid="room-face" :d="roomPath(r)" fill-rule="evenodd" fill="#eceef1" fill-opacity=".88"/><text :x="r.label.x" :y="r.label.y-5" text-anchor="middle" class="room-label" :font-size="15/camera.zoom" data-testid="room-name">{{displayRoomName(r,i,roomNames)}}</text><text :x="r.label.x" :y="r.label.y+15/camera.zoom" text-anchor="middle" class="room-label" :font-size="12/camera.zoom">{{r.area.toFixed(2)}} m²</text></g>
+    <g v-for="(r,i) in displayedRooms" :key="r.id" pointer-events="none"><path data-testid="room-face" :d="roomPath(r)" fill-rule="evenodd" fill="#eceef1" fill-opacity=".88"/><text :x="r.label.x" :y="r.label.y-5" text-anchor="middle" class="room-label" :font-size="15/camera.zoom" data-testid="room-name">{{displayRoomName(r,i,roomNames)}}</text><text :x="r.label.x" :y="r.label.y+15/camera.zoom" text-anchor="middle" class="room-label" :font-size="12/camera.zoom">{{r.area.toFixed(2)}} m²</text></g>
     <g v-for="w in displayedWalls" :key="w.id" pointer-events="none"><line data-testid="wall-segment" :x1="w.start.x" :y1="w.start.y" :x2="w.end.x" :y2="w.end.y" :stroke="chosen?.id===w.id||region.walls.includes(w.id)?'#777780':'#45454b'" :stroke-width="w.thickness" stroke-linecap="square"/><text v-if="chosen?.id===w.id" :x="midpoint(w).x" :y="midpoint(w).y-12/camera.zoom" text-anchor="middle" :font-size="12/camera.zoom" class="room-label">{{(distance(w.start,w.end)/100).toFixed(2)}} m</text></g>
-    <ArchitecturalDimensions v-if="showDimensions" :walls="displayedWalls" :zoom="camera.zoom" :scale="screenScale()"/>
+    <ArchitecturalDimensions v-if="showDimensions&&!groupDelta" :walls="displayedWalls" :zoom="camera.zoom" :scale="screenScale()"/>
     <OpeningSymbol v-for="o in displayedOpenings" :key="o.id" :item="o" :wall="wallFor(o.wallId)" :selected="o.id===selectedOpening"/>
     <g v-if="openingPreview&&tool==='opening'" opacity=".55"><OpeningSymbol :item="openingPreview.item" :wall="openingPreview.wall"/></g>
     <g v-for="f in renderedFurniture" :key="f.id" :transform="furnitureTransform(f)" data-testid="furniture-placement" pointer-events="none"><FurnitureSymbol v-if="f.resource" :item="f.resource"/><rect v-else width="100" height="100" rx="5" fill="#d7cfbd"/><rect v-if="showCollisions&&conflicted.has(f.id)" data-testid="collision-mark" width="100" height="100" fill="#ff3b3030" stroke="#d82c28" stroke-width="2" vector-effect="non-scaling-stroke"/><rect v-if="(f.id===selectedFurniture||region.furniture.includes(f.id))&&!conflicted.has(f.id)" width="100" height="100" fill="none" stroke="#73737b" stroke-width="2" vector-effect="non-scaling-stroke" stroke-dasharray="5 3"/></g>
@@ -324,7 +327,7 @@ const midpoint=(w:Wall)=>({x:(w.start.x+w.end.x)/2,y:(w.start.y+w.end.y)/2})
   <div class="tool-section" :class="{'section-inactive':compactTools&&toolGroup!=='structure'}" data-tool-group="structure">
   <div class="plan-toolbar template-toolbar structure-card"><strong><UiIcon name="plan" :size="17"/>户型模块</strong><label>模块类型 <select aria-label="户型模块" :value="templateId" :disabled="templateLoading" @change="chooseTemplate"><option value="">{{templateLoading?'加载中…':'选择模块'}}</option><option v-for="t in templates" :key="t.id" :value="t.id">{{t.name}}</option></select></label><label v-if="templateId">旋转角度 <span class="structure-unit"><input v-model.number="templateAngle" type="number" min="-360" max="360" @change="templateAngle=Number.isFinite(Number(templateAngle))?Number(templateAngle)%360:0"><span>°</span></span></label><button v-if="templateId" :aria-pressed="tool==='template'" @click="setTool('template')">放置模块</button><span v-if="templateError" role="alert">{{templateError}} <button @click="fetchTemplates">重试</button></span></div>
   <div class="plan-toolbar template-toolbar structure-card"><strong><UiIcon name="wall" :size="17"/>门窗</strong><label>门窗类型 <select v-model="openingKind" aria-label="门窗类型" @change="chooseOpening"><option v-for="o in openingCatalog" :key="o.kind" :value="o.kind">{{o.name}}</option></select></label><label>门窗宽度 <span class="structure-unit"><input v-model.number="openingWidth" type="number" min="20" max="1000" aria-label="门窗宽度"><span>cm</span></span></label><button :aria-pressed="tool==='opening'" @click="setTool('opening')">放置门窗</button></div>
-  <form v-if="rooms.length" class="plan-toolbar template-toolbar structure-card" @submit.prevent="saveRoomName"><strong><UiIcon name="home" :size="17"/>房间命名</strong><button type="button" :aria-pressed="naming" @click="beginName">在画布选择房间</button><label class="room-select-legacy">命名房间 <select v-model="roomNameId" aria-label="命名房间" @change="changeRoomNameTarget"><option value="">选择房间</option><option v-for="(r,i) in rooms" :key="r.id" :value="r.id">{{displayRoomName(r,i,roomNames)}}</option></select></label><label v-if="roomNameId">房间名称 <input v-model="roomNameDraft" aria-label="房间名称" maxlength="60" placeholder="留空恢复默认"></label><button type="submit" :disabled="!roomNameId">保存房间名称</button></form>
+  <form v-if="rooms.length" class="plan-toolbar template-toolbar structure-card" @submit.prevent="saveRoomName"><strong class="room-naming-title"><UiIcon name="home" :size="17"/>房间命名<button type="button" :aria-pressed="naming" @click="beginName">在画布选择房间</button></strong><label class="room-select-legacy">命名房间 <select v-model="roomNameId" aria-label="命名房间" @change="changeRoomNameTarget"><option value="">选择房间</option><option v-for="(r,i) in rooms" :key="r.id" :value="r.id">{{displayRoomName(r,i,roomNames)}}</option></select></label><label v-if="roomNameId">房间名称 <input v-model="roomNameDraft" aria-label="房间名称" maxlength="60" placeholder="留空恢复默认"></label><button type="submit" :disabled="!roomNameId">保存房间名称</button></form>
   </div><div class="tool-section" :class="{'section-inactive':compactTools&&toolGroup!=='furnish'}" data-tool-group="furnish">
   <FurnitureShelf :items="resources" :selected="furnitureId" :loading="furnitureLoading" :error="furnitureError" :sets="sets" :set-id="setId" :set-loading="setLoading" :set-error="setError" @select="chooseFurniture" @dragstart="beginShelfDrag" @dragend="endShelfDrag" @retry="fetchFurniture" @select-set="selectSet" @retry-sets="fetchSets"/>
   <div class="plan-toolbar template-toolbar furniture-actions"><label class="thickness-control">墙厚 <input aria-label="新建墙体厚度" v-model.number="thickness" type="number" min="5" max="60" step="1" @change="thickness=Math.max(5,Math.min(60,Number(thickness)||12))"> cm</label><button v-if="tool==='furniture'" @click="rotatePlacement()">旋转 {{placementRotation}}°</button><template v-if="activeSet&&tool==='set'"><label>套装角度 <input v-model.number="setAngle" type="number" @change="setAngle=Number.isFinite(Number(setAngle))?Number(setAngle)%360:0">°</label><button @click="setTool('set')">放置套装</button></template></div>
@@ -411,4 +414,5 @@ const midpoint=(w:Wall)=>({x:(w.start.x+w.end.x)/2,y:(w.start.y+w.end.y)/2})
 
 .resize-handle{cursor:crosshair;pointer-events:all}.rotate-handle{cursor:grab;pointer-events:all}.rotate-handle:active{cursor:grabbing}.resize-handle:hover,.rotate-handle:hover{fill:#dedee4}
 .workspace-v4 .structure-card:has(.room-select-legacy){grid-template-rows:auto auto auto auto;gap:4px}
+.workspace-v4 .structure-card .room-naming-title{display:flex;align-items:center;gap:4px;min-width:0;white-space:nowrap}.workspace-v4 .room-naming-title button{margin-left:auto;height:24px;min-height:24px;padding:2px 5px;font-size:10px}.workspace-v4 .structure-card:has(.room-select-legacy){grid-template-rows:auto auto auto auto;gap:4px}@media(max-width:900px){.workspace-v4 .room-naming-title button{min-height:40px;font-size:12px}}
 </style>

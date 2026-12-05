@@ -33,7 +33,7 @@ test('发布验收：核心页面响应式、真实快速布局与手动放置�
  await page.getByRole('link',{name:'家具库',exact:true}).click();await expect(page.getByRole('link',{name:/亚麻三人沙发/})).toBeVisible()
  await page.screenshot({path:testInfo.outputPath('release-06-library.png'),animations:'disabled',fullPage:true})
  await page.getByRole('link',{name:/亚麻三人沙发/}).click();await expect(page.getByRole('heading',{name:'亚麻三人沙发'})).toBeVisible()
- await page.getByRole('link',{name:/设计指南/}).click();await expect(page.getByRole('heading',{name:'从空间到生活'})).toBeVisible()
+ await page.getByRole('button',{name:'使用帮助'}).click();await page.getByRole('link',{name:'完整设计指南'}).click();await expect(page.getByRole('heading',{name:'从空间到生活'})).toBeVisible()
  // On narrow screens visit every core route; explicit headings ensure that lazy-loaded views rendered.
  await page.setViewportSize({width:390,height:844})
  for(const [route,heading] of [['/','设计你的家'],['/#/projects','我的方案'],['/#/library','家具资源库'],['/#/library/sofa-linen','亚麻三人沙发'],['/#/analysis','空间分析'],['/#/compare','方案对比'],['/#/guide','从空间到生活'],['/#/editor','验收卧室']]){

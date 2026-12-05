@@ -19,7 +19,7 @@ test('墙长和墙厚来自同一真实墙段',()=>{
 test('1280×720 与 1440×900 门窗所有设置无内部滚动，墙厚可见',async({page},testInfo)=>{
  await page.setViewportSize({width:1280,height:720});await page.goto('/')
  await page.getByRole('button',{name:'体验示例'}).click()
- await expect(page.getByTestId('wall-thickness-dimension').first()).toHaveText('厚 120 mm')
+ await expect(page.getByTestId('wall-thickness-dimension').first()).toBeVisible();await expect(page.getByTestId('dimension-total')).toHaveCount(4)
  await page.getByRole('button',{name:'户型与门窗',exact:true}).click()
  await page.getByLabel('户型模块').selectOption('room-rect')
  await page.getByLabel('命名房间').selectOption({index:1})
