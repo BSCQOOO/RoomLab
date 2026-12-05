@@ -36,7 +36,7 @@ test('发布验收：核心页面响应式、真实布局建议、保存与分�
  await page.getByRole('link',{name:/设计指南/}).click();await expect(page.getByRole('heading',{name:'从空间到生活'})).toBeVisible()
  // On narrow screens visit every core route; explicit headings ensure that lazy-loaded views rendered.
  await page.setViewportSize({width:390,height:844})
- for(const [route,heading] of [['/','设计你的家'],['/#/projects','我的方案'],['/#/library','家具资源库'],['/#/library/sofa-linen','亚麻三人沙发'],['/#/analysis','空间分析'],['/#/compare','方案对比'],['/#/guide','从空间到生活'],['/#/editor','设计工作台']]){
+ for(const [route,heading] of [['/','设计你的家'],['/#/projects','我的方案'],['/#/library','家具资源库'],['/#/library/sofa-linen','亚麻三人沙发'],['/#/analysis','空间分析'],['/#/compare','方案对比'],['/#/guide','从空间到生活'],['/#/editor','验收卧室']]){
   await page.goto(route);await expect(page.getByRole('heading',{name:new RegExp(heading)}).first()).toBeVisible()
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
  }

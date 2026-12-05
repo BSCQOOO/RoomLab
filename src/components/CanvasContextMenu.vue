@@ -1,0 +1,16 @@
+<script setup lang="ts">
+import {ref,nextTick,onMounted,onUnmounted,watch} from 'vue'
+export interface MenuAction{id:string;label:string;shortcut?:string;danger?:boolean;divider?:boolean}
+const props=defineProps<{x:number;y:number;title:string;actions:MenuAction[]}>()
+const emit=defineEmits<{action:[id:string];close:[]}>()
+const panel=ref<HTMLElement>(),position=ref({x:props.x,y:props.y})
+async function place(){await nextTick();const el=panel.value;if(!el)return;position.value={x:Math.max(8,Math.min(props.x,window.innerWidth-el.offsetWidth-8)),y:Math.max(8,Math.min(props.y,window.innerHeight-el.offsetHeight-8))};el.querySelector<HTMLButtonElement>('button')?.focus({preventScroll:true})}
+function outside(e:PointerEvent){if(!panel.value?.contains(e.target as Node))emit('close')}
+function close(){emit('close')}
+function keyboard(e:KeyboardEvent){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();return}if(e.key==='Tab'){close();return}if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key)){e.stopPropagation();return}e.preventDefault();e.stopPropagation();const buttons=Array.from(panel.value?.querySelectorAll<HTMLButtonElement>('button')??[]);const index=buttons.indexOf(document.activeElement as HTMLButtonElement),n=buttons.length;if(n)buttons[e.key==='Home'?0:e.key==='End'?n-1:(index+(e.key==='ArrowDown'?1:-1)+n)%n].focus({preventScroll:true})}
+onMounted(()=>{void place();window.addEventListener('pointerdown',outside,true);window.addEventListener('resize',close);window.addEventListener('blur',close)})
+watch(()=>[props.x,props.y,props.title],place)
+onUnmounted(()=>{window.removeEventListener('pointerdown',outside,true);window.removeEventListener('resize',close);window.removeEventListener('blur',close)})
+</script>
+<template><Teleport to="body"><div ref="panel" class="canvas-menu" role="menu" :aria-label="title+'编辑菜单'" :style="{left:position.x+'px',top:position.y+'px'}" @keydown="keyboard" @contextmenu.prevent><div class="menu-caption">{{title}}</div><template v-for="a in actions" :key="a.id"><div v-if="a.divider" class="menu-divider" role="separator"></div><button type="button" role="menuitem" :class="{danger:a.danger}" @click="emit('action',a.id)"><span>{{a.label}}</span><span v-if="a.shortcut" class="menu-shortcut">{{a.shortcut}}</span></button></template></div></Teleport></template>
+<style scoped>.canvas-menu{position:fixed;z-index:1000;width:218px;max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);overflow:auto;padding:5px;background:#fff;border:1px solid #e0e0e5;border-radius:12px;box-shadow:0 12px 36px #00000024;color:var(--ink)}.menu-caption{font-size:12px;color:var(--muted);padding:7px 10px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.canvas-menu button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;background:transparent;border:0;border-radius:7px;min-height:35px;padding:8px 10px;text-align:left;font-size:13px}.canvas-menu button:hover,.canvas-menu button:focus-visible{background:var(--accent-soft);color:var(--accent);outline:none}.canvas-menu button.danger{color:var(--danger)}.canvas-menu button.danger:hover,.canvas-menu button.danger:focus-visible{background:#fff0ef}.menu-shortcut{font-size:11px;color:var(--muted);white-space:nowrap}.menu-divider{height:1px;background:var(--line);margin:4px}</style>

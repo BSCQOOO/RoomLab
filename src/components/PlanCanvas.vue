@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {newId} from '../services/ids'
-import {computed,ref,watch,onMounted,onUnmounted} from 'vue'
+import {computed,ref,watch,onMounted,onUnmounted,nextTick} from 'vue'
 import type {Point,Wall,Opening,OpeningKind,FurniturePlacement,Furniture,CanvasBackground} from '../models/project'
 import {canonical,distance,key,normalizeWalls,detectRooms,roomPath,nearestWall,projectPoint,snapPoint,type Snap} from '../editor/geometry'
 import {loadTemplates,placePreview,mergeTemplate,type RoomTemplate} from '../editor/templates'
@@ -18,6 +18,7 @@ import {containsFurniture,furnitureTransform,newPlacement,validFurniture,shapes,
 import FurnitureSymbol from './FurnitureSymbol.vue'
 import UiIcon from './UiIcon.vue'
 import FurnitureShelf from './FurnitureShelf.vue'
+import CanvasContextMenu,{type MenuAction} from './CanvasContextMenu.vue'
 import OpeningSymbol from './OpeningSymbol.vue'
 const props=defineProps<{walls:readonly Wall[];initialOpenings:readonly Opening[];initialRoomNames?:RoomNames;requestedFurniture?:string;autoFit?:boolean;initialFurniture:readonly FurniturePlacement[];save:(state:PlanState)=>void;background?:CanvasBackground;saveBackground:(background:CanvasBackground)=>void}>()
 const emit=defineEmits<{error:[message:string]}>()
@@ -200,7 +201,44 @@ function moveVertex(end:'start'|'end',axis:'x'|'y',e:Event){
  // 所有共享该端点的墙一起移动，保持连接关系。
  safe(()=>{history.apply(normalizeWalls(walls.value.map(s=>({...s,start:key(s.start)===key(old)?p:s.start,end:key(s.end)===key(old)?p:s.end}))));if(!walls.value.some(s=>s.id===selected.value))selected.value=undefined})
 }
+const contextMenu=ref<{x:number;y:number;point:Point;kind:'furniture'|'wall'|'opening'|'canvas';title:string;id?:string}>()
+const contextActions=computed<MenuAction[]>(()=>{
+ switch(contextMenu.value?.kind){
+ case 'furniture':return [{id:'edit',label:'编辑尺寸与角度'},{id:'rotate',label:'旋转 90°',shortcut:'R'},{id:'duplicate',label:'复制家具'},{id:'front',label:'移到同层最前'},{id:'back',label:'移到同层最后'},{id:'delete',label:'删除家具',danger:true,divider:true,shortcut:'Delete'}]
+ case 'wall':return [{id:'edit',label:'编辑墙长与厚度'},{id:'door',label:'在此添加门'},{id:'window',label:'在此添加窗'},{id:'delete',label:'删除墙体',danger:true,divider:true,shortcut:'Delete'}]
+ case 'opening':return [{id:'edit',label:'编辑门窗属性'},{id:'flip',label:'翻转方向'},{id:'delete',label:'删除门窗',danger:true,divider:true}]
+ default:return [{id:'fit',label:'适应视图'},{id:'dimension',label:showDimensions.value?'隐藏尺寸标注':'显示尺寸标注'},{id:'grid',label:canvasBackground.value.pattern==='grid'?'隐藏网格':'显示网格'},{id:'wall',label:'绘制墙体',shortcut:'W'},{id:'furniture',label:'放置上次家具'}].filter(a=>a.id!=='furniture'||!!activeResource.value)
+ }
+})
+function closeContext(){contextMenu.value=undefined}
+function openContext(e:MouseEvent){
+ const p=worldAt({x:e.clientX,y:e.clientY})
+ setTool('select')
+ const item=orderFurniture(furniture.value).reverse().find(f=>containsFurniture(f,p))
+ const opening=item?undefined:pickOpening(p)
+ const wall=item||opening?undefined:nearestWall(p,walls.value.filter(w=>distance(p,projectPoint(p,w.start,w.end).point)<=w.thickness/2+6/screenScale()),Math.max(30,12/screenScale()))
+ selectedFurniture.value=item?.id;selectedOpening.value=opening?.id;selected.value=wall?.id
+ contextMenu.value={x:e.clientX,y:e.clientY,point:p,kind:item?'furniture':opening?'opening':wall?'wall':'canvas',id:item?.id??opening?.id??wall?.id,title:item?.resource?.name??(item?'家具':opening?'门窗':wall?'墙体':'画布')}
+}
+async function contextAction(id:string){
+ const menu=contextMenu.value;if(!menu)return;closeContext()
+ if(id==='edit'){await nextTick();const el=document.querySelector<HTMLElement>('.workspace-inspector .wall-properties input');el?.focus({preventScroll:true});el?.scrollIntoView({block:'nearest'});return}
+ if(id==='rotate'&&chosenFurniture.value)rotatePlacement()
+ else if(id==='duplicate')duplicateFurniture()
+ else if((id==='front'||id==='back')&&chosenFurniture.value){const item=chosenFurniture.value;safe(()=>{const rest=furniture.value.filter(f=>f.id!==item.id);history.applyFurniture(id==='front'?[...rest,item]:[item,...rest])})}
+ else if(id==='delete'){if(menu.kind==='furniture')deleteFurniture();else if(menu.kind==='wall')remove();else if(menu.kind==='opening')deleteOpening()}
+ else if((id==='door'||id==='window')&&chosen.value){const w=chosen.value;safe(()=>{const kind:OpeningKind=id==='door'?'swing':'window';const width=id==='door'?90:120;const item=openingAt(menu.point,w,kind,width);validOpening(item,walls.value,openings.value);history.applyOpenings([...openings.value,item]);setTool('select');selectedOpening.value=item.id})}
+ else if(id==='flip'&&selectedDoor.value)editOpening({side:selectedDoor.value.side===1?-1:1})
+ else if(id==='fit')fit()
+ else if(id==='dimension')showDimensions.value=!showDimensions.value
+ else if(id==='grid')setBackground({pattern:canvasBackground.value.pattern==='grid'?'plain':'grid'})
+ else if(id==='wall')openStructure('wall')
+ else if(id==='furniture'&&activeResource.value)chooseFurniture(activeResource.value.id)
+}
+function changeWallThickness(e:Event){const w=chosen.value,n=Number((e.target as HTMLInputElement).value);if(!w||!Number.isFinite(n)||n<5||n>60){emit('error','墙厚须为 5–60 cm');return}safe(()=>history.apply(walls.value.map(x=>x.id===w.id?{...x,thickness:n}:x)))}
+function changeWallLength(e:Event){const w=chosen.value,n=Number((e.target as HTMLInputElement).value);if(!w||!Number.isFinite(n)||n<1||n>100000){emit('error','墙长须为 1–100000 cm');return}const old=w.end,l=distance(w.start,old);if(l<.01)return;const p=canonical({x:w.start.x+(old.x-w.start.x)*n/l,y:w.start.y+(old.y-w.start.y)*n/l});safe(()=>history.apply(normalizeWalls(walls.value.map(s=>({...s,start:key(s.start)===key(old)?p:s.start,end:key(s.end)===key(old)?p:s.end}))))}
 function onKey(e:KeyboardEvent){
+ if(contextMenu.value)return
  if((e.target as HTMLElement|null)?.closest('input,textarea,select,[contenteditable]'))return
  if(e.key==='Escape'){stop();selected.value=undefined;selectedOpening.value=undefined;selectedFurniture.value=undefined}
  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}
@@ -236,7 +274,7 @@ const midpoint=(w:Wall)=>({x:(w.start.x+w.end.x)/2,y:(w.start.y+w.end.y)/2})
   </div></div>
   </aside>
 <section class="workspace-canvas" data-testid="workspace-center"><div class="plan-viewport" :style="{backgroundColor:canvasBackground.color}">
-   <svg ref="svg" data-testid="plan-canvas" :viewBox="viewBox" :class="['drawing-canvas','tool-'+tool]" aria-label="二维户型绘图画布" @pointerdown="onDown" @pointermove="onMove" @pointerup="endDrag" @pointercancel="endDrag" @lostpointercapture="endDrag" @pointerleave="hover=undefined;templateCursor=undefined;openingPreview=undefined;furnitureCursor=undefined;setCursor=undefined" @contextmenu.prevent="stop" @wheel.prevent="onWheel" @dragover="shelfDragOver" @dragleave="furnitureCursor=undefined" @drop="shelfDrop">
+   <svg ref="svg" data-testid="plan-canvas" :viewBox="viewBox" :class="['drawing-canvas','tool-'+tool]" aria-label="二维户型绘图画布" @pointerdown="onDown" @pointermove="onMove" @pointerup="endDrag" @pointercancel="endDrag" @lostpointercapture="endDrag" @pointerleave="hover=undefined;templateCursor=undefined;openingPreview=undefined;furnitureCursor=undefined;setCursor=undefined" @contextmenu.prevent="openContext" @wheel.prevent="onWheel" @dragover="shelfDragOver" @dragleave="furnitureCursor=undefined" @drop="shelfDrop">
     <defs><pattern id="minor-grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#e5e5ea" stroke-width=".5"/></pattern><pattern id="major-grid" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#minor-grid)"/><path d="M100 0H0V100" fill="none" stroke="#d1d1d6" stroke-width="1"/></pattern><pattern id="dot-grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1.2" fill="#8e8e93" opacity=".45"/></pattern></defs>
     <rect :x="camera.x" :y="camera.y" :width="1000/camera.zoom" :height="700/camera.zoom" data-testid="canvas-background" :fill="canvasBackground.pattern==='grid'?'url(#major-grid)':canvasBackground.pattern==='dots'?'url(#dot-grid)':canvasBackground.color"/>
     <g v-for="(r,i) in rooms" :key="r.id" pointer-events="none"><path data-testid="room-face" :d="roomPath(r)" fill-rule="evenodd" fill="#eceef1" fill-opacity=".88"/><text :x="r.label.x" :y="r.label.y-5" text-anchor="middle" class="room-label" :font-size="15/camera.zoom" data-testid="room-name">{{displayRoomName(r,i,roomNames)}}</text><text :x="r.label.x" :y="r.label.y+15/camera.zoom" text-anchor="middle" class="room-label" :font-size="12/camera.zoom">{{r.area.toFixed(2)}} m²</text></g>
@@ -267,9 +305,10 @@ const midpoint=(w:Wall)=>({x:(w.start.x+w.end.x)/2,y:(w.start.y+w.end.y)/2})
   </section>
 <aside class="workspace-inspector" data-testid="workspace-inspector"><div class="workspace-panel-title">属性</div><div v-if="tool==='wall'" class="wall-properties"><strong>绘墙设置</strong><label class="thickness-control">墙厚 <input v-model.number="thickness" type="number" min="5" max="60" step="1" @change="thickness=Math.max(5,Math.min(60,Number(thickness)||12))"> cm</label></div><div v-if="chosenFurniture" class="wall-properties"><strong>{{chosenFurniture.resource?.name||'家具属性'}}</strong><label>家具宽度 <input aria-label="家具宽度" type="number" min="5" max="2000" :value="chosenFurniture.width" @change="furnitureNumber('width',$event)"> cm</label><label>家具进深 <input aria-label="家具进深" type="number" min="5" max="2000" :value="chosenFurniture.depth" @change="furnitureNumber('depth',$event)"> cm</label><label>家具旋转 <input aria-label="家具旋转" type="number" :value="chosenFurniture.rotation" @change="furnitureNumber('rotation',$event)">°</label><button class="button secondary" @click="editFurniture({rotation:(chosenFurniture.rotation+90)%360})">旋转 90°</button><button class="button secondary" @click="duplicateFurniture">复制家具</button><button class="button secondary" @click="deleteFurniture">删除家具</button></div>
   <div v-if="selectedDoor" class="wall-properties"><strong>门窗属性</strong><label>宽度 <input type="number" :value="selectedDoor.width" min="20" @change="changeDoorNumber('width',$event)"> cm</label><label>距墙起点 <input type="number" :value="Math.round(selectedDoor.offset*100)/100" @change="changeDoorNumber('offset',$event)"> cm</label><template v-if="['swing','double','sliding','window','floorWindow'].includes(selectedDoor.kind)"><label>开合比例 <input aria-label="开合比例" type="range" min="0" max="1" step=".05" :value="selectedDoor.open" @change="changeDoorNumber('open',$event)"></label><button class="button secondary" @click="editOpening({open:selectedDoor.open>0?0:1})">切换开合</button><button class="button secondary" @click="editOpening({side:selectedDoor.side===1?-1:1})">翻转方向</button></template><button class="button secondary" @click="deleteOpening">删除门窗</button></div>
-  <div v-if="chosen" class="wall-properties"><strong>墙体属性</strong><span>长度 {{(distance(chosen.start,chosen.end)/100).toFixed(2)}} m</span><span>厚度 {{chosen.thickness}} cm</span><label v-for="axis in (['x','y'] as const)" :key="'start'+axis">起点 {{axis}} <input type="number" :value="chosen.start[axis]" @change="moveVertex('start',axis,$event)"></label><label v-for="axis in (['x','y'] as const)" :key="'end'+axis">终点 {{axis}} <input type="number" :value="chosen.end[axis]" @change="moveVertex('end',axis,$event)"></label><button class="button secondary" @click="remove">删除墙体</button></div>
+  <div v-if="chosen" class="wall-properties"><strong>墙体属性</strong><label>墙长 <input aria-label="墙体长度" type="number" min="1" max="100000" :value="Math.round(distance(chosen.start,chosen.end)*100)/100" @change="changeWallLength"> cm</label><label>墙厚 <input aria-label="墙体厚度" type="number" min="5" max="60" :value="chosen.thickness" @change="changeWallThickness"> cm</label><label v-for="axis in (['x','y'] as const)" :key="'start'+axis">起点 {{axis}} <input type="number" :value="chosen.start[axis]" @change="moveVertex('start',axis,$event)"></label><label v-for="axis in (['x','y'] as const)" :key="'end'+axis">终点 {{axis}} <input type="number" :value="chosen.end[axis]" @change="moveVertex('end',axis,$event)"></label><button class="button secondary" @click="remove">删除墙体</button></div>
 <div v-if="showBackground" class="plan-toolbar template-toolbar"><label>背景颜色 <input aria-label="背景颜色" type="color" :value="canvasBackground.color" @change="backgroundColor"></label><label>背景样式 <select aria-label="背景样式" :value="canvasBackground.pattern" @change="backgroundPattern"><option value="grid">网格</option><option value="dots">点阵</option><option value="plain">纯色</option></select></label><button @click="setBackground({color:'#f7f7f9',pattern:'grid'})">恢复默认背景</button></div>
   <slot name="inspector"/></aside>
+<CanvasContextMenu v-if="contextMenu" :x="contextMenu.x" :y="contextMenu.y" :title="contextMenu.title" :actions="contextActions" @close="closeContext" @action="contextAction"/>
 </div></template>
 <style scoped>
 .workspace-v3{display:grid;grid-template-columns:248px minmax(0,1fr) 268px;grid-template-rows:52px minmax(0,1fr);width:100%;height:100%;min-width:0;min-height:0;gap:0;background:#fff;overflow:hidden}
