@@ -36,3 +36,26 @@ select:not([multiple]):not([size]):hover{background-color:#eeeeF1}select[data-pi
 .shelf-strip{scrollbar-width:none!important}
 .shelf-strip::-webkit-scrollbar{display:none!important}
 @media(prefers-reduced-motion:reduce){.shelf-track{transition:none}}
+
+/* Rounded controls, soft neutral focus instead of browser blue outlines.
+   Preserve visible keyboard focus and red collision/error states. */
+:root{--focus:#73737b;--radius-control:999px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid #73737b;outline-offset:2px}
+input:not([type=checkbox]):not([type=range]):not([type=color]),select{border-radius:999px!important}
+input:focus,select:focus{border-color:#a4a4ad!important;outline:0;box-shadow:0 0 0 3px #1d1d1f0a}
+input:focus-visible,select:focus-visible{outline:2px solid #73737b;outline-offset:2px}
+.button,.filter-chip,.plan-toolbar button,.wall-properties button,.project-actions button{border-radius:999px!important}
+.catalog-search,.shelf-search,.search-label{display:flex;align-items:center;flex-wrap:nowrap;gap:8px;min-width:0;border:1px solid #e4e4e9!important;border-radius:999px!important;background:#f2f2f5!important;padding:0 12px!important;color:var(--muted);transition:background .18s,border-color .18s,box-shadow .18s}
+.catalog-search:focus-within,.shelf-search:focus-within,.search-label:focus-within{background:#fff!important;border-color:#b7b7bf!important;box-shadow:0 2px 9px #0000000c}
+.catalog-search input,.shelf-search input,.search-label input{flex:1;min-width:0;width:100%;border:0!important;border-radius:0!important;outline:none!important;box-shadow:none!important;background:transparent!important;padding:7px 0!important}
+.catalog-search>svg,.shelf-search>svg,.search-label>svg{flex:none;color:var(--muted)}
+.resource-card:hover,.resource-card:focus-visible{border-color:#bcbcc4!important;box-shadow:0 4px 14px #0000000b}
+.filter-chip.active,.shelf-categories button[aria-pressed=true],.furniture-tile[aria-pressed=true],.home-template-grid button[aria-pressed=true],.compare-toggle:has(input:checked){border-color:#d2d2d9!important;box-shadow:none!important;background:#eaeaf0!important}
+.furniture-tile:hover,.home-template-grid button:hover{border-color:#c3c3cb!important}
+.furniture-tile,.room-item,.inspector-counts>div{border-radius:14px!important}
+.shelf-categories button{border-radius:14px!important}
+select[data-picker-open=true]{border-color:#a4a4ad!important;box-shadow:0 0 0 3px #1d1d1f0a!important}
+.zoom-panel{border-radius:999px!important}
+input[type=checkbox]:not(.snap-toggle input):not(.compare-toggle input){appearance:none;display:inline-grid;place-content:center;width:17px;height:17px;flex:none;margin:0;border:1px solid #b9b9c0;border-radius:50%;background:#fff;cursor:pointer}
+input[type=checkbox]:not(.snap-toggle input):not(.compare-toggle input):checked{background:var(--accent);border-color:var(--accent)}
+input[type=checkbox]:not(.snap-toggle input):not(.compare-toggle input):checked::after{content:'';width:7px;height:4px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg) translateY(-1px)}
