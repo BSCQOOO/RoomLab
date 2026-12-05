@@ -1,0 +1,14 @@
+<script setup lang="ts">
+import {ref,nextTick,onMounted,onUnmounted} from 'vue'
+import type {PreviewPlan} from '../editor/planBounds'
+import RenderedPlan from './RenderedPlan.vue'
+const props=defineProps<{plan:PreviewPlan}>()
+const emit=defineEmits<{close:[]}>()
+const dialog=ref<HTMLDialogElement>(),ready=ref(false),labels=ref(false)
+let frame=0
+onMounted(async()=>{dialog.value?.showModal();await nextTick();frame=requestAnimationFrame(()=>{frame=requestAnimationFrame(()=>{ready.value=true})})})
+onUnmounted(()=>cancelAnimationFrame(frame))
+function save(){const svg=dialog.value?.querySelector('svg.rendered-plan');if(!svg)return;const clone=svg.cloneNode(true) as SVGSVGElement;clone.setAttribute('xmlns','http://www.w3.org/2000/svg');const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)],{type:'image/svg+xml'}));const a=document.createElement('a');a.href=url;a.download='RoomLab-render.svg';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+</script>
+<template><dialog ref="dialog" class="render-dialog" aria-label="3D渲染预览" @close="emit('close')"><header><div><h2>空间渲染</h2><p>立体俯视 · 材质与光影</p></div><button class="close" aria-label="关闭渲染" @click="dialog?.close()"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 7L17 17M17 7L7 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></header><div class="render-stage"><RenderedPlan v-if="ready" :plan="props.plan" :labels="labels"/><p v-else role="status">正在生成立体场景…</p></div><footer><label><input v-model="labels" type="checkbox"> 房间名称</label><button class="button secondary" :disabled="!ready" @click="save">导出渲染图 SVG</button></footer></dialog></template>
+<style scoped>.render-dialog{width:min(940px,calc(100vw - 24px));height:min(820px,calc(100dvh - 24px));max-height:calc(100dvh - 24px);border:1px solid var(--line);border-radius:24px;background:white;color:var(--ink);padding:20px;overflow:hidden;box-shadow:0 24px 80px #0003}.render-dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px}.render-dialog::backdrop{background:#0005;backdrop-filter:blur(3px)}header,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}h2{font-size:22px}p{font-size:13px;color:var(--muted)}.close{width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:50%;background:#f5f5f7;color:#6e6e73;padding:0}.close:hover{box-shadow:0 2px 10px #0002;background:white}.render-stage{min-height:0;display:grid;place-items:center;background:#f4f1eb;border-radius:14px;overflow:hidden}footer label{font-size:13px}.render-stage :deep(svg){animation:reveal .2s ease-out both}@keyframes reveal{from{opacity:0}to{opacity:1}}@media(max-width:600px){.render-dialog{padding:12px}}@media(prefers-reduced-motion:reduce){.render-stage :deep(svg){animation:none}}</style>

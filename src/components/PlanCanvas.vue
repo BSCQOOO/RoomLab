@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {newId} from '../services/ids'
-import {computed,ref,watch,onMounted,onUnmounted,nextTick} from 'vue'
+import {computed,ref,watch,onMounted,onUnmounted,nextTick,defineAsyncComponent} from 'vue'
 import type {Point,Wall,Opening,OpeningKind,FurniturePlacement,Furniture,CanvasBackground} from '../models/project'
 import {canonical,distance,key,normalizeWalls,detectRooms,pointInRoom,roomPath,nearestWall,projectPoint,snapPoint,type Snap} from '../editor/geometry'
 import {loadTemplates,placePreview,mergeTemplate,type RoomTemplate} from '../editor/templates'
@@ -10,6 +10,8 @@ import {openingAt,openingCatalog,openingCenter,validOpening} from '../editor/ope
 import {loadFurnitureSets,instantiateSet,type FurnitureSet} from '../editor/furnitureSets'
 import {snapFurniture,type SnapResult} from '../editor/furnitureSnap'
 import ArchitecturalDimensions from './ArchitecturalDimensions.vue'
+const RenderDialog=defineAsyncComponent(()=>import('./RenderDialog.vue'))
+const renderOpen=ref(false)
 import {emptySelection,selectRegion,selectionRect,selectionBounds,moveRegion,commitRegion,snapRegionDelta,resizeHandles,handlePoint,resizeFurniture,rotateFurniture,type Selection,type Handle} from '../editor/selection'
 import {corners,findCollisions} from '../editor/spatialAnalysis'
 import {loadFurniture} from '../services/resources'
@@ -355,11 +357,11 @@ const midpoint=(w:Wall)=>({x:(w.start.x+w.end.x)/2,y:(w.start.y+w.end.y)/2})
   
   
   
-    </div></div><div class="plan-toolbar template-toolbar furniture-actions"><label class="thickness-control">墙厚 <input aria-label="新建墙体厚度" v-model.number="thickness" type="number" min="5" max="60" step="1" @change="thickness=Math.max(5,Math.min(60,Number(thickness)||12))"> cm</label><div class="dock-stats"><span data-testid="room-summary">房间 {{rooms.length}} · {{totalArea.toFixed(2)}} m²</span><span>墙段 {{walls.length}}</span></div><button v-if="tool==='furniture'" @click="rotatePlacement()">旋转 {{placementRotation}}°</button><template v-if="activeSet&&tool==='set'"><label>套装角度 <input v-model.number="setAngle" type="number" @change="setAngle=Number.isFinite(Number(setAngle))?Number(setAngle)%360:0">°</label><button @click="setTool('set')">放置套装</button></template></div></div>
+    </div></div><div class="plan-toolbar template-toolbar furniture-actions"><label class="thickness-control">墙厚 <input aria-label="新建墙体厚度" v-model.number="thickness" type="number" min="5" max="60" step="1" @change="thickness=Math.max(5,Math.min(60,Number(thickness)||12))"> cm</label><div class="dock-stats"><span data-testid="room-summary">房间 {{rooms.length}} · {{totalArea.toFixed(2)}} m²</span><span>墙段 {{walls.length}}</span></div><button class="render-launch" :disabled="!walls.length&&!furniture.length" @click="renderOpen=true"><UiIcon name="plan" :size="16"/>3D渲染</button><button v-if="tool==='furniture'" @click="rotatePlacement()">旋转 {{placementRotation}}°</button><template v-if="activeSet&&tool==='set'"><label>套装角度 <input v-model.number="setAngle" type="number" @change="setAngle=Number.isFinite(Number(setAngle))?Number(setAngle)%360:0">°</label><button @click="setTool('set')">放置套装</button></template></div></div>
   </aside>
 <Teleport to="body"><div v-if="showBackground" ref="backgroundPopup" class="background-popover" role="dialog" aria-label="画布背景设置" :style="{left:backgroundPos.left+'px',top:backgroundPos.top+'px'}"><div class="background-heading"><strong>画布背景</strong><button aria-label="关闭背景设置" @click="showBackground=false">×</button></div><div class="background-fields"><label>背景颜色 <input aria-label="背景颜色" type="color" :value="canvasBackground.color" @change="backgroundColor"></label><label>背景样式 <select aria-label="背景样式" :value="canvasBackground.pattern" @change="backgroundPattern"><option value="grid">网格</option><option value="dots">点阵</option><option value="plain">纯色</option></select></label><button @click="setBackground({color:'#f7f7f9',pattern:'grid'})">恢复默认背景</button></div></div></Teleport>
 <CanvasContextMenu v-if="contextMenu" :x="contextMenu.x" :y="contextMenu.y" :title="contextMenu.title" :actions="contextActions" @close="closeContext" @action="contextAction"/>
-</div></template>
+<RenderDialog v-if="renderOpen" :plan="{walls,openings,furniture,roomNames}" @close="renderOpen=false"/></div></template>
 <style scoped>
 .workspace-v3{display:grid;grid-template-columns:248px minmax(0,1fr) 268px;grid-template-rows:52px minmax(0,1fr);width:100%;height:100%;min-width:0;min-height:0;gap:0;background:#fff;overflow:hidden}
 .workspace-toolbar{grid-column:1/-1;display:flex;align-items:center;gap:10px;min-width:0;padding:0 12px;border-bottom:1px solid var(--line);background:#fff;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.workspace-toolbar::-webkit-scrollbar{display:none}
@@ -454,4 +456,5 @@ const midpoint=(w:Wall)=>({x:(w.start.x+w.end.x)/2,y:(w.start.y+w.end.y)/2})
 @media(min-width:901px){.workspace-v4{grid-template-rows:52px minmax(0,1fr) var(--dock-expanded-px,264px)}.workspace-v4.dock-collapsed{grid-template-rows:52px minmax(0,1fr) 0px}.workspace-v4 .workspace-tools{min-height:0}.dock-inner{min-height:0}.workspace-v4 .dock-inner>.tool-groups{min-height:0}.workspace-v4 .tool-section[data-tool-group=structure]:not(.section-inactive){grid-template-columns:repeat(3,minmax(0,1fr))}.workspace-v4 .room-naming-title{flex-wrap:wrap;white-space:normal}.workspace-v4 .room-naming-title button{margin-left:0}.workspace-v4 .structure-card .room-naming-title{font-size:12px}}
 @media(max-width:900px){.dock-collapsed .dock-inner{pointer-events:none}.workspace-v4 .workspace-tools{min-height:0}}
 .room-fill{transition:fill 100ms ease,stroke 100ms ease}.drawing-canvas:has([data-room-hover=true]){cursor:crosshair}
+.workspace-v4 .render-launch{border:0;background:#f0f0f3;border-radius:999px;min-height:32px;font-size:12px;padding:5px 9px;font-weight:600}.workspace-v4 .render-launch:hover:not(:disabled){background:white;box-shadow:0 2px 10px #0002}
 </style>
