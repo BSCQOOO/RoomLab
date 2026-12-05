@@ -7,4 +7,4 @@ import SiteHeader from './components/SiteHeader.vue'
 import WelcomeDialog from './components/WelcomeDialog.vue'
 function focusMain(){document.getElementById('main-content')?.focus()}
 </script>
-<template><div class="app-shell"><button class="skip-link" @click="focusMain">跳转至主要内容</button><SiteHeader/><main ref="main" id="main-content" class="main-content" tabindex="-1"><RouterView v-slot="{Component,route:currentRoute}"><Transition name="page"><component :is="Component" :key="currentRoute.name"/></Transition></RouterView></main><WelcomeDialog/></div></template>
+<template><div class="app-shell"><button class="skip-link" @click="focusMain">跳转至主要内容</button><SiteHeader/><main ref="main" id="main-content" class="main-content" tabindex="-1"><RouterView v-slot="{Component,route:currentRoute}"><component :is="Component" :key="currentRoute.name" class="page-arrival"/></RouterView></main><WelcomeDialog/></div></template>
