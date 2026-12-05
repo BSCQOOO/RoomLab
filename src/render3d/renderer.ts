@@ -54,11 +54,11 @@ export async function attachViewer(canvas:HTMLCanvasElement,plan:PreviewPlan,det
  let s:ReturnType<typeof setupScene>
  try{s=setupScene(renderer,plan,detail)}catch(e){renderer.dispose();renderer.forceContextLoss();throw new RenderInitError('scene',e)}
  const controls=new OrbitControls(s.camera,canvas)
- controls.target.copy(s.target);controls.enableDamping=false;controls.minZoom=.4;controls.maxZoom=5;controls.maxPolarAngle=Math.PI*.36;controls.minPolarAngle=.0001;controls.enablePan=true
+ controls.target.copy(s.target);controls.enableDamping=false;controls.minZoom=.4;controls.maxZoom=5;controls.maxPolarAngle=Math.PI*.30;controls.minPolarAngle=.0001;controls.enablePan=true
  let disposed=false,frame=0,first=true,photoToken=0,photoFrame=0,photo:ReturnType<typeof import('./photographic').startPhotographic>|undefined
  let photoStatus:(message:string)=>void=()=>{},photoStart=0
  function stopPhoto(){photoToken++;cancelAnimationFrame(photoFrame);photoFrame=0;photo?.dispose();photo=undefined}
- function photoLoop(){if(disposed||!photo)return;try{photo.sample();const samples=Math.floor(photo.samples());photoStatus('光线追踪 '+samples+' / 48 样本');if(samples<48&&performance.now()-photoStart<120000)photoFrame=requestAnimationFrame(photoLoop);else photoFrame=0}catch(e){stopPhoto();photoStatus('光线追踪失败，已回退实时预览：'+(e instanceof Error?e.message:String(e)));s.render()}}
+ function photoLoop(){if(disposed||!photo)return;try{photo.sample();const samples=Math.floor(photo.samples());photoStatus('光线追踪 '+samples+' / 48 样本');if(samples<48&&performance.now()-photoStart<120000)photoFrame=requestAnimationFrame(photoLoop);else{photoFrame=0;if(samples<48)photoStatus('光线追踪 '+samples+' / 48 样本（已停止累积，可旋转或返回实时预览）')}}catch(e){stopPhoto();photoStatus('光线追踪失败，已回退实时预览：'+(e instanceof Error?e.message:String(e)));s.render()}}
  function restartPhoto(){if(!photo)return;cancelAnimationFrame(photoFrame);photo.reset();photoStart=performance.now();photoFrame=requestAnimationFrame(photoLoop)}
  async function photographic(status:(message:string)=>void){stopPhoto();const token=photoToken;photoStatus=status;status('正在建立光线追踪场景…');try{const m=await import('./photographic');if(disposed||token!==photoToken)return;photo=m.startPhotographic(renderer,s.scene,s.camera);restartPhoto()}catch(e){if(!disposed&&token===photoToken){stopPhoto();status(e instanceof Error?e.message:String(e));s.render()}}}
  function realtime(){stopPhoto();s.render()}
