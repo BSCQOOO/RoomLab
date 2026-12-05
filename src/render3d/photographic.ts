@@ -5,8 +5,8 @@ export function createStudioEnvironment(){
  const direction=new T.Vector3(),key=new T.Vector3(-.65,.76,-.35).normalize(),fill=new T.Vector3(.72,.55,.48).normalize()
  sky.generationCallback=(polar,_uv,_coord,color)=>{
   direction.setFromSpherical(polar)
-  const upper=Math.max(0,direction.y),a=Math.pow(Math.max(0,direction.dot(key)),28)*5,b=Math.pow(Math.max(0,direction.dot(fill)),16)*1.8
-  color.setRGB(.16+upper*.26+a+b*.84,.15+upper*.27+a*.93+b*.92,.14+upper*.30+a*.83+b)
+  const upper=Math.max(0,direction.y),a=Math.pow(Math.max(0,direction.dot(key)),28)*5,b=Math.pow(Math.max(0,direction.dot(fill)),16)*.65
+  color.setRGB(.10+upper*.17+a+b*.84,.10+upper*.18+a*.93+b*.92,.11+upper*.20+a*.83+b)
  }
  sky.update();return sky
 }
@@ -29,7 +29,7 @@ export function startPhotographic(renderer:T.WebGLRenderer,scene:T.Scene,camera:
   if(updated.some((mat:T.Material,i:number)=>mat!==list[i])){swaps.push({mesh:o,original});o.material=Array.isArray(original)?updated:updated[0]}
  })
  scene.environment=environment
- const originalIntensity=scene.environmentIntensity;scene.environmentIntensity=.75
+ const originalIntensity=scene.environmentIntensity;scene.environmentIntensity=.52
  let tracer:WebGLPathTracer|undefined
  function restore(){scene.environment=previous;scene.environmentIntensity=originalIntensity;hidden.forEach(o=>o.visible=true);for(const {mesh,original} of swaps)mesh.material=original;for(const mat of clones.values())mat.dispose();environment.dispose()}
  try{

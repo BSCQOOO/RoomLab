@@ -13,9 +13,9 @@ export function buildModel(plan:PreviewPlan,detail:Detail='high',textured=true,w
  const materials=createMaterials(textured),model=new T.Group(),rooms=detectRooms(plan.walls)
  let contactTexture:T.CanvasTexture|undefined,contactMaterial:T.MeshBasicMaterial|undefined
  if(textured&&typeof document!=='undefined'){
-  const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d');if(ctx){const gradient=ctx.createRadialGradient(64,64,15,64,64,64);gradient.addColorStop(0,'rgba(40,30,20,.35)');gradient.addColorStop(.6,'rgba(40,30,20,.15)');gradient.addColorStop(1,'rgba(40,30,20,0)');ctx.fillStyle=gradient;ctx.fillRect(0,0,128,128);contactTexture=new T.CanvasTexture(c);contactMaterial=new T.MeshBasicMaterial({map:contactTexture,transparent:true,depthWrite:false,opacity:.65})}
+  const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d');if(ctx){const gradient=ctx.createRadialGradient(64,64,15,64,64,64);gradient.addColorStop(0,'rgba(34,27,21,.64)');gradient.addColorStop(.6,'rgba(34,27,21,.24)');gradient.addColorStop(1,'rgba(40,30,20,0)');ctx.fillStyle=gradient;ctx.fillRect(0,0,128,128);contactTexture=new T.CanvasTexture(c);contactMaterial=new T.MeshBasicMaterial({map:contactTexture,transparent:true,depthWrite:false,opacity:.78})}
  }
- const white=materials.mat('wall','#f4f1ec'),cap=materials.mat('cap','#b3aca2'),trim=materials.mat('trim','#faf8f4'),skirting=materials.mat('trim','#ded8ce'),frame=materials.mat('metal','#c5c4c0'),glass=materials.mat('glass','#c5dce0'),door=materials.mat('wood','#c8ac91')
+ const white=materials.mat('wall','#e8e3da'),cap=materials.mat('cap','#96928b'),trim=materials.mat('trim','#eee9e0'),skirting=materials.mat('trim','#ded8ce'),frame=materials.mat('metal','#c5c4c0'),glass=materials.mat('glass','#c5dce0'),door=materials.mat('wood','#bfa58c')
  const mesh=(parent:T.Group,geo:T.BufferGeometry,mat:T.Material|T.Material[],x:number,y:number,z:number,kind:string,id?:string)=>{
   const o=new T.Mesh(geo,mat);o.position.set(x,y,z);o.castShadow=kind!=='glass'&&kind!=='floor';o.receiveShadow=true;o.userData={kind,id};parent.add(o);return o
  }
@@ -30,7 +30,7 @@ export function buildModel(plan:PreviewPlan,detail:Detail='high',textured=true,w
   const floor=new T.ShapeGeometry(shape);floor.rotateX(-Math.PI/2)
   const uv=floor.getAttribute('uv'),pos=floor.getAttribute('position')
   for(let j=0;j<uv.count;j++)uv.setXY(j,pos.getX(j)/(tile?1.68:1.7),pos.getZ(j)/(tile?1.68:1.7))
-  mesh(model,floor,materials.mat(tile?'tile':'floor',tile?'#f5f3ef':'#f5e5cf'),0,.006,0,'floor',r.id)
+  mesh(model,floor,materials.mat(tile?'tile':'floor',tile?'#e7e3dc':'#d5b89a'),0,.006,0,'floor',r.id)
   const slab=new T.ExtrudeGeometry(shape,{depth:.12,bevelEnabled:false});slab.rotateX(-Math.PI/2)
   mesh(model,slab,trim,0,-.12,0,'slab',r.id)
  }
@@ -106,7 +106,7 @@ export function buildModel(plan:PreviewPlan,detail:Detail='high',textured=true,w
   }
   // Rugs sit just above flooring, other furniture stands on the finished floor.
   g.position.y+=.008;model.add(g)
-  if(contactMaterial&&g.position.y<.02&&!['rug','roundrug','mat'].includes(s)&&rooms.some(r=>pointInRoom(f.position,r))){const shadow=new T.Mesh(new T.PlaneGeometry(f.width/100*1.18,f.depth/100*1.18),contactMaterial);shadow.rotation.set(-Math.PI/2,0,0);shadow.rotateZ(-g.rotation.y);shadow.position.set(g.position.x,.012,g.position.z);shadow.userData.kind='contact-shadow';model.add(shadow)}
+  if(contactMaterial&&g.position.y<.02&&!['rug','roundrug','mat'].includes(s)&&rooms.some(r=>pointInRoom(f.position,r))){const shadow=new T.Mesh(new T.PlaneGeometry(f.width/100*1.32,f.depth/100*1.32),contactMaterial);shadow.rotation.set(-Math.PI/2,0,0);shadow.rotateZ(-g.rotation.y);shadow.position.set(g.position.x,.012,g.position.z);shadow.userData.kind='contact-shadow';model.add(shadow)}
  }
  model.updateMatrixWorld(true)
  const bounds=new T.Box3().setFromObject(model);if(bounds.isEmpty())bounds.set(new T.Vector3(-2,0,-2),new T.Vector3(2,1,2))

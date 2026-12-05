@@ -46,9 +46,13 @@ export function createWallMesh(volumes:WallVolume[],wallMaterial:T.Material,capM
   const o=new T.Mesh(boundaryGeometry(area,bottom,top),material);o.castShadow=true;o.receiveShadow=true;o.userData.kind=kind;group.add(o)
  }
  function horizontal(area:MultiPolygon,height:number,material:T.Material,kind:string,down=false){
-  for(const shape of shapes(area)){const geo=new T.ShapeGeometry(shape);geo.rotateX(down?Math.PI/2:-Math.PI/2)
-   // Down-facing surfaces use the same x/z coordinates, not a mirrored footprint.
-   if(down){geo.scale(1,1,-1);const normal=geo.getAttribute('normal');for(let j=0;j<normal.count;j++)normal.setXYZ(j,0,-1,0);const ix=geo.index;if(ix)for(let j=0;j<ix.count;j+=3){const a=ix.getX(j+1);ix.setX(j+1,ix.getX(j+2));ix.setX(j+2,a)}}
+  for(const shape of shapes(area)){
+   const geo=new T.ShapeGeometry(shape);geo.rotateX(-Math.PI/2)
+   const pos=geo.getAttribute('position'),uv=geo.getAttribute('uv'),normal=geo.getAttribute('normal'),ix=geo.index
+   for(let j=0;j<pos.count;j++){uv.setXY(j,pos.getX(j),pos.getZ(j));normal.setXYZ(j,0,down?-1:1,0)}
+   // Reverse only triangle order for underside; never reflect vertex positions.
+   if(down&&ix)for(let j=0;j<ix.count;j+=3){const a=ix.getX(j+1);ix.setX(j+1,ix.getX(j+2));ix.setX(j+2,a)}
+   geo.computeBoundingBox();geo.computeBoundingSphere()
    const o=new T.Mesh(geo,material);o.position.y=height;o.castShadow=true;o.receiveShadow=true;o.userData.kind=kind;group.add(o)
   }
  }
