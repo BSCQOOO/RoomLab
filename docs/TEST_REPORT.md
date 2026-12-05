@@ -184,3 +184,5 @@
 ## RC15 验收
 - RC14 [47518655007](https://github.com/BSCQOOO/RoomLab/actions/runs/47518655007)：Windows/Ubuntu生产构建成功，72项完整回归全部通过。
 - RC15 新增真实坐标投影、门窗与窗光、家具旋转、画布房间高亮、渲染对话框、项目独立预览切换、可视区 SVG 挂载和蝴蝶图条长比例测试。待 CI。窗光为几何近似，不是物理光照模拟。
+
+- RC15 初始 [47521329952](https://github.com/BSCQOOO/RoomLab/actions/runs/47521329952)：Windows/Ubuntu 生产构建成功，74/75 回归通过。对比图行定位错误已修复；新增窗框、打开门扇、靠背体积、目录缓存往返测试。待完整 CI。
