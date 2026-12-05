@@ -2,8 +2,11 @@ import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import type {FurniturePlacement} from '../models/project'
 import type {Materials,Finish} from './materials'
+import {createCatalogModel} from './catalogModels'
 export function modelHeight(f:FurniturePlacement){
  const s=f.resource?.shape??''
+ if(f.resourceId==='stool-bar')return .77
+ if(f.resourceId==='tv-oak'||f.resourceId==='tv-walnut')return .432
  if(['rug','roundrug','mat'].includes(s))return .018
  if(['books','tray','laptop','speaker','towel','robot'].includes(s))return .12
  if(s==='lamp')return /floor|black/.test(f.resourceId)?1.35:.38
@@ -23,6 +26,7 @@ export function modelHeight(f:FurniturePlacement){
  return .8
 }
 export function createFurniture(f:FurniturePlacement,m:Materials,quality=true){
+ const specific=createCatalogModel(f,m,quality);if(specific)return specific
  const g=new T.Group();g.name='furniture:'+f.id;g.userData={kind:'furniture',id:f.id,shape:f.resource?.shape??'unknown'}
  const w=f.width/100,d=f.depth/100,s=f.resource?.shape??'',color=f.resource?.color??'#c7bba9'
  const wood=m.mat('wood',/walnut|dark/.test(f.resourceId)?'#9d806a':'#f1dfc8'),darkWood=m.mat('wood','#9e8068'),fabric=m.mat('fabric',color),cream=m.mat('fabric','#f1e8db'),white=m.mat('ceramic','#f7f5ef'),metal=m.mat('metal','#a5a6a3'),dark=m.mat('paint','#363638'),glass=m.mat('glass','#d4e8e9'),paint=m.mat('paint',color)
