@@ -23,5 +23,9 @@ export function prepareTextures():Promise<void>{
 }
 export function assetTexture(kind:string,slot:Slot){
  const img=images.get(kind)?.[slot];if(!img)return undefined
- const t=new T.Texture(img);t.colorSpace=slot==='color'?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;t.needsUpdate=true;return t
+ let source:HTMLImageElement|HTMLCanvasElement=img
+ // Neutralize the photographed textile's original dye; preserve the user's
+ // selected furniture color while retaining real weave detail.
+ if(kind==='fabric'&&slot==='color'){const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const ctx=c.getContext('2d');if(ctx){ctx.filter='grayscale(1) brightness(1.25)';ctx.drawImage(img,0,0);source=c}}
+ const t=new T.Texture(source);t.colorSpace=slot==='color'?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;t.needsUpdate=true;return t
 }

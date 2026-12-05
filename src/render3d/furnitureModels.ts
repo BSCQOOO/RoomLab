@@ -5,12 +5,15 @@ import type {Materials,Finish} from './materials'
 export function modelHeight(f:FurniturePlacement){
  const s=f.resource?.shape??''
  if(['rug','roundrug','mat'].includes(s))return .018
- if(['vase','books','tray','laptop','speaker','towel','robot'].includes(s))return .12
- if(s==='lamp')return f.resourceId.includes('floor')?1.35:.38
+ if(['books','tray','laptop','speaker','towel','robot'].includes(s))return .12
+ if(s==='lamp')return /floor|black/.test(f.resourceId)?1.35:.38
  if(['wardrobe','bookshelf','fridge','bunkbed','hanger','mirror'].includes(s))return 1.65
  if(['plant','monstera','palm','cactus'].includes(s))return Math.max(.22,Math.min(1.35,f.width*.015))
  if(['sofa','sectional','armchair','chair','deskchair'].includes(s))return .84
  if(['bed','singlebed'].includes(s))return .65
+ if(s==='coffeeMachine')return .38
+ if(s==='microwave')return .29
+ if(s==='vase')return .26
  if(s==='coffee')return .43
  if(s==='nightstand')return .52
  if(s==='cabinet'||s==='counter')return .86
@@ -82,13 +85,13 @@ export function createFurniture(f:FurniturePlacement,m:Materials,quality=true){
  }else if(['cabinet','wardrobe','bookshelf','counter','nightstand','fridge','washer','piano','tv'].includes(s)){
   let h=s==='wardrobe'||s==='bookshelf'||s==='fridge'?1.62:s==='nightstand'?.52:s==='tv'?.48:s==='piano'?1.03:.84
   if(s==='cabinet'&&/wardrobe|tall/.test(id))h=1.62
-  const body=s==='fridge'||s==='washer'?white:wood
+  const body=s==='fridge'||s==='washer'?(id.includes('steel')||id.includes('grey')?m.mat('metal',color):white):wood
   if(s!=='tv')box(0,h/2,0,w*.98,h,d*.98,body,.018)
   if(s==='bookshelf'){for(let i=0;i<4;i++){const y=.22+i*h*.21;box(0,y,d*.495,w*.92,.045,.035,darkWood);for(let j=0;j<5;j++)box((j-2)*w*.14,y+.10,d*.49,w*.095,.15,.055,j%2?cream:paint,.006)}}
   else if(s==='washer'){const o=cylinder(0,h*.56,d*.51,Math.min(w,h)*.32,Math.min(w,h)*.32,.035,metal);o.rotation.x=Math.PI/2;const q=cylinder(0,h*.56,d*.535,Math.min(w,h)*.25,Math.min(w,h)*.25,.025,dark);q.rotation.x=Math.PI/2;box(0,h*.9,d*.51,w*.74,.07,.025,dark)}
   else if(s==='tv'){box(0,h*.65,0,w*.96,h*.70,.06,dark);box(0,h*.65,.035,w*.91,h*.62,.015,m.mat('paint','#171c22'));box(0,.045,0,w*.54,.09,d*.76,dark)}
   else if(s==='piano'){box(0,.67,d*.33,w*.94,.07,d*.28,white);for(let i=0;i<24;i++)box((i-11.5)*w*.037,.716,d*.36,w*.034,.015,d*.23,i%3===0?dark:white,.002)}
-  else{const n=Math.max(1,Math.min(5,Math.round(w/.52)));for(let i=0;i<n;i++){const x=(i-(n-1)/2)*w/n;box(x,h*.52,d*.495,w/n-.009,h*.87,.035,body,.008);box(x+w/n*.31,h*.63,d*.525,.016,.12,.025,metal,.004)}if(s==='counter')box(0,h+.02,0,w,.05,d,m.mat('stone','#f8f5ee'),.012)}
+  else{const n=Math.max(1,Math.min(5,Math.round(w/.52)));for(let i=0;i<n;i++){const x=(i-(n-1)/2)*w/n;box(x,h*.52,d*.495,w/n-.009,h*.87,.035,body,.008);box(x+w/n*.31,h*.63,d*.525,.016,.12,.025,metal,.004)}if(s==='counter'){box(0,h+.02,0,w,.05,d,m.mat('stone','#f8f5ee'),.012);if(id.includes('sink')){basin(0,h+.057,0,w*.30,d*.36,.105);tube([new T.Vector3(0,h+.05,-d*.36),new T.Vector3(0,h+.29,-d*.36),new T.Vector3(0,h+.32,-d*.10),new T.Vector3(0,h+.24,-d*.02)],.014,metal)}}}
  }else if(['bath','tubcorner','sink','toilet','shower','stove'].includes(s)){
   if(s==='bath'||s==='tubcorner'){basin(0,.55,0,w*.49,d*.49,.44);tube([new T.Vector3(0,.55,-d*.43),new T.Vector3(0,.68,-d*.43),new T.Vector3(0,.70,-d*.30),new T.Vector3(0,.64,-d*.26)],.018,metal)}
   else if(s==='toilet'){ellipsoid(0,.22,d*.12,w*.40,.23,d*.31,white);basin(0,.46,d*.12,w*.44,d*.34,.16);box(0,.53,-d*.32,w*.88,.30,d*.26,white,.04);box(0,.69,-d*.32,.05,.015,.04,metal)}

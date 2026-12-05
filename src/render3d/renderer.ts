@@ -1,6 +1,10 @@
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js'
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js'
+import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js'
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js'
 import type {PreviewPlan} from '../editor/planBounds'
 import {buildModel,type Detail} from './scene'
 import {prepareTextures} from './textureAssets'
@@ -18,7 +22,8 @@ export function setupScene(renderer:T.WebGLRenderer,plan:PreviewPlan,detail:Deta
  const env=new RoomEnvironment(),pmrem=new T.PMREMGenerator(renderer),envMap=pmrem.fromScene(env,.06);scene.environment=envMap.texture;scene.environmentIntensity=.78;env.dispose();pmrem.dispose()
  const hemi=new T.HemisphereLight('#fffaf0','#a79e92',.63);scene.add(hemi)
  const sun=new T.DirectionalLight('#fff3e2',2.8);sun.position.copy(center).add(new T.Vector3(-span*.9,span*1.6,-span*.75));sun.target.position.copy(center);sun.castShadow=true
- const mapSize=Math.min(renderer.capabilities.maxTextureSize,detail==='high'?4096:1024);sun.shadow.mapSize.set(mapSize,mapSize)
+ const gl=renderer.getContext(),debug=gl.getExtension('WEBGL_debug_renderer_info'),software=debug?/swiftshader|llvmpipe|software/i.test(String(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))):false
+ const mapSize=Math.min(renderer.capabilities.maxTextureSize,detail==='high'&&!software?4096:1024);sun.shadow.mapSize.set(mapSize,mapSize)
  const extent=span*1.2;Object.assign(sun.shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent,near:.05,far:span*5})
  sun.shadow.bias=-.00008;sun.shadow.normalBias=.005;sun.shadow.radius=3;scene.add(sun,sun.target)
  const fill=new T.DirectionalLight('#e7efff',.36);fill.position.copy(center).add(new T.Vector3(span,span*.8,span));scene.add(fill)
@@ -26,6 +31,17 @@ export function setupScene(renderer:T.WebGLRenderer,plan:PreviewPlan,detail:Deta
  const camera=new T.OrthographicCamera(-1,1,1,-1,.05,span*20)
  const target=new T.Vector3(center.x,Math.min(.5,built.size.y*.25),center.z)
  let aspect=1,zoomScale=1,angle:ViewAngle='iso'
+ // High quality uses real screen-space ambient occlusion, but avoids software
+ // rasterizer overload during CI and on unsupported devices.
+ const composer=detail==='high'&&!software?new EffectComposer(renderer):undefined
+ const renderPass=composer?new RenderPass(scene,camera):undefined
+ const ao=composer?new GTAOPass(scene,camera,512,512):undefined
+ const output=composer?new OutputPass():undefined
+ if(composer&&renderPass&&ao&&output){
+  ao.blendIntensity=.7;ao.updateGtaoMaterial({radius:.28,samples:12})
+  composer.addPass(renderPass);composer.addPass(ao);composer.addPass(output)
+ }
+ 
  function fit(view:ViewAngle=angle){
   angle=view;zoomScale=1;camera.zoom=1
   const v=view==='top'?new T.Vector3(0,1,.0001):new T.Vector3(.65,1.5,1.08);camera.position.copy(target).add(v.normalize().multiplyScalar(span*3.5));camera.lookAt(target);camera.updateMatrixWorld(true)
@@ -35,10 +51,10 @@ export function setupScene(renderer:T.WebGLRenderer,plan:PreviewPlan,detail:Deta
   zoomScale=Math.max(height,width/aspect,.5)*.62
   camera.left=-zoomScale*aspect;camera.right=zoomScale*aspect;camera.top=zoomScale;camera.bottom=-zoomScale;camera.updateProjectionMatrix()
  }
- function resize(w:number,h:number){const next=Math.max(.01,w/Math.max(1,h));renderer.setSize(Math.max(1,w),Math.max(1,h),false);aspect=next;camera.left=-zoomScale*aspect;camera.right=zoomScale*aspect;camera.top=zoomScale;camera.bottom=-zoomScale;camera.updateProjectionMatrix()}
+ function resize(w:number,h:number){const next=Math.max(.01,w/Math.max(1,h));renderer.setSize(Math.max(1,w),Math.max(1,h),false);if(composer){composer.setPixelRatio(Math.min(1.5,renderer.getPixelRatio()));composer.setSize(w,h)}aspect=next;camera.left=-zoomScale*aspect;camera.right=zoomScale*aspect;camera.top=zoomScale;camera.bottom=-zoomScale;camera.updateProjectionMatrix()}
  let shadowDirty=true
- function render(){if(shadowDirty){renderer.shadowMap.needsUpdate=true;shadowDirty=false}renderer.render(scene,camera)}
- function dispose(){built.dispose();base.geometry.dispose();base.material.dispose();sun.shadow.dispose();envMap.dispose();scene.clear()}
+ function render(){if(shadowDirty){renderer.shadowMap.needsUpdate=true;shadowDirty=false}if(composer)composer.render();else renderer.render(scene,camera)}
+ function dispose(){ao?.dispose();renderPass?.dispose();output?.dispose();composer?.dispose();built.dispose();base.geometry.dispose();base.material.dispose();sun.shadow.dispose();envMap.dispose();scene.clear()}
  return {scene,camera,target,built,resize,fit,render,dispose}
 }
 export async function attachViewer(canvas:HTMLCanvasElement,plan:PreviewPlan,detail:Detail='high'){
