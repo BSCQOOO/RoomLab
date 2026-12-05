@@ -68,5 +68,8 @@ test('家具库往返保留目录 DOM 与成功资源缓存',async({page})=>{
  await nav.getByRole('link',{name:'家具库',exact:true}).click()
  await expect(cards.first()).toHaveAttribute('data-retained-probe','yes')
  await expect(cards.first().locator('svg.furniture-art')).toBeVisible()
+ await page.getByRole('button',{name:'卧室',exact:true}).click();await expect(cards.first()).toHaveClass(/row-visible/)
+ await page.getByRole('button',{name:'全部',exact:true}).click();await expect(cards.first()).toHaveClass(/row-visible/)
+ await expect.poll(()=>cards.first().evaluate(el=>getComputedStyle(el).opacity)).toBe('1')
  expect(requests).toBe(1)
 })
