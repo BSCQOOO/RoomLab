@@ -6,6 +6,7 @@ import {displayRoomName} from '../editor/roomNames'
 import {containsFurniture} from '../editor/furniture'
 import {createMaterials} from './materials'
 import {createFurniture,modelHeight} from './furnitureModels'
+import {addLeverHandles} from './doorHardware'
 import {wallVolume,createWallMesh,type WallVolume} from './wallMesh'
 export type Detail='preview'|'high'
 export function buildModel(plan:PreviewPlan,detail:Detail='high',textured=true,wallHeight=1.35){
@@ -64,10 +65,10 @@ export function buildModel(plan:PreviewPlan,detail:Detail='high',textured=true,w
      block(a+t,a+t+width,sill+t,top-t,glass,'glass',o.id,-.018,.012)
      block(b-t-width-shift,b-t-shift,sill+t,top-t,glass,'glass',o.id,.018,.012)
     }else block(a+t,b-t,sill+t,top-t,glass,'glass',o.id,0,.012)
-    const panes=Math.max(2,Math.ceil((b-a)/.95));for(let j=1;j<panes;j++){const p=a+(b-a)*j/panes;block(p-.015,p+.015,sill,top,frame,'frame',o.id,0,.045)}
+    const panes=o.kind==='window'&&o.open>.01?1:Math.max(2,Math.ceil((b-a)/.95));for(let j=1;j<panes;j++){const p=a+(b-a)*j/panes;block(p-.015,p+.015,sill,top,frame,'frame',o.id,0,.045)}
     if(o.kind!=='floorWindow')block(a-.015,b+.015,sill-.02,sill+.018,trim,'sill',o.id,0,thick+.07)
    }else if(o.kind!=='opening'){
-    const hh=Math.min(h-.035,1.98),j=Math.min(.035,(b-a)*.06),clearA=a+j,clearB=b-j
+    const hh=Math.min(h-.035,2.04),j=Math.min(.035,(b-a)*.06),clearA=a+j,clearB=b-j
     block(a,clearA,0,hh,door,'frame',o.id,0,thick+.012);block(clearB,b,0,hh,door,'frame',o.id,0,thick+.012)
     // Cutaway doorway has no floating oversized lintel; two slim jamb casings.
     for(const side of [-1,1]){block(a-.012,clearA+.009,0,hh,door,'casing',o.id,side*(thick/2+.007),.014);block(clearB-.009,b+.012,0,hh,door,'casing',o.id,side*(thick/2+.007),.014)}
@@ -76,15 +77,15 @@ export function buildModel(plan:PreviewPlan,detail:Detail='high',textured=true,w
      const mid=(clearA+clearB)/2,shift=(clearB-clearA)*.5*o.open
      block(clearA,mid,.018,hh-.008,door,'door',o.id,-thick*.18,.032)
      block(mid-shift,clearB-shift,.018,hh-.008,door,'door',o.id,thick*.18,.032)
+     for(const [x,z] of [[mid-.055,-thick*.18],[clearB-shift-.055,thick*.18]]){block(x-.012,x+.012,.91,Math.min(1.04,hh-.02),frame,'handle',o.id,z+.022,.012)}
      block(clearA,clearB,.002,.012,frame,'door-track',o.id,0,thick*.7)
     }else{
      const n=o.kind==='double'?2:1,l=(clearB-clearA)/n
      for(let i=0;i<n;i++){
       const pivot=new T.Group();pivot.name='door:'+o.id;pivot.position.set(i?clearB:clearA,0,o.side*thick*.34);pivot.rotation.y=-(i?-1:1)*o.side*o.open*Math.PI/2;wall.add(pivot)
-      const dir=i?-1:1,leaf=l-.008
+      const dir:1|-1=i?-1:1,leaf=l-.008
       box(pivot,dir*l/2,hh/2+.005,0,leaf,hh-.028,.038,door,'door',o.id)
-      const handleY=Math.min(.98,hh*.72),handleX=dir*(l-.085)
-      for(const sign of [-1,1]){box(pivot,handleX,handleY,sign*.027,.045,.09,.012,frame,'handle-plate',o.id);box(pivot,handleX-dir*.037,handleY,sign*.045,.105,.018,.027,frame,'handle',o.id)}
+      addLeverHandles(pivot,l,hh,dir,frame,o.id)
       for(const y of [.20,hh-.16]){const hinge=mesh(pivot,new T.CylinderGeometry(.011,.011,.075,12),frame,0,y,0,'hinge',o.id);hinge.castShadow=true}
       
      }

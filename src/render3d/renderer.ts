@@ -1,10 +1,6 @@
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
-import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js'
-import {RenderPass} from 'three/addons/postprocessing/RenderPass.js'
-import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js'
-import {OutputPass} from 'three/addons/postprocessing/OutputPass.js'
 import type {PreviewPlan} from '../editor/planBounds'
 import {buildModel,type Detail} from './scene'
 import {prepareTextures} from './textureAssets'
@@ -28,36 +24,27 @@ export function setupScene(renderer:T.WebGLRenderer,plan:PreviewPlan,detail:Deta
  const gl=renderer.getContext(),debug=gl.getExtension('WEBGL_debug_renderer_info'),software=debug?/swiftshader|llvmpipe|software/i.test(String(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))):false
  const mapSize=Math.min(renderer.capabilities.maxTextureSize,detail==='high'&&!software?4096:1024);sun.shadow.mapSize.set(mapSize,mapSize)
  const extent=span*1.2;Object.assign(sun.shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent,near:.05,far:span*5});sun.shadow.camera.updateProjectionMatrix()
- sun.shadow.bias=-.00008;sun.shadow.normalBias=.012;sun.shadow.radius=2;scene.add(sun,sun.target)
+ sun.shadow.bias=-.00008;sun.shadow.normalBias=.018;sun.shadow.radius=2;scene.add(sun,sun.target)
  const fill=new T.DirectionalLight('#e7efff',.36);fill.position.copy(center).add(new T.Vector3(span,span*.8,span));scene.add(fill)
  const base=new T.Mesh(new T.PlaneGeometry(span*12,span*12),new T.MeshStandardMaterial({color:'#e7e3dd',roughness:.95}));base.rotation.x=-Math.PI/2;base.position.set(center.x,-.145,center.z);base.receiveShadow=true;scene.add(base)
  const camera=new T.OrthographicCamera(-1,1,1,-1,.05,span*20)
  const target=new T.Vector3(center.x,Math.min(.5,built.size.y*.25),center.z)
  let aspect=1,zoomScale=1,angle:ViewAngle='iso'
- // High quality uses real screen-space ambient occlusion, but avoids software
- // rasterizer overload during CI and on unsupported devices.
- const composer=detail==='high'&&!software?new EffectComposer(renderer):undefined
- const renderPass=composer?new RenderPass(scene,camera):undefined
- const ao=composer?new GTAOPass(scene,camera,512,512):undefined
- const output=composer?new OutputPass():undefined
- if(composer&&renderPass&&ao&&output){
-  ao.blendIntensity=.35;ao.updateGtaoMaterial({radius:.16,samples:12})
-  composer.addPass(renderPass);composer.addPass(ao);composer.addPass(output)
- }
- 
+
+ // Raster preview uses stable world-space shadows, without screen-space depth overrides.
  function fit(view:ViewAngle=angle){
   angle=view;zoomScale=1;camera.zoom=1
-  const v=view==='top'?new T.Vector3(0,1,.0001):new T.Vector3(.65,1.5,1.08);camera.position.copy(target).add(v.normalize().multiplyScalar(span*3.5));camera.lookAt(target);camera.updateMatrixWorld(true)
+  const v=view==='top'?new T.Vector3(0,1,.0001):new T.Vector3(.65,2.0,1.08);camera.position.copy(target).add(v.normalize().multiplyScalar(span*3.5));camera.lookAt(target);camera.updateMatrixWorld(true)
   const b=built.bounds,points:T.Vector3[]=[]
   for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z])points.push(new T.Vector3(x,y,z).applyMatrix4(camera.matrixWorldInverse))
   const width=2*Math.max(...points.map(p=>Math.abs(p.x))),height=2*Math.max(...points.map(p=>Math.abs(p.y)))
   zoomScale=Math.max(height,width/aspect,.5)*.62
   camera.left=-zoomScale*aspect;camera.right=zoomScale*aspect;camera.top=zoomScale;camera.bottom=-zoomScale;camera.updateProjectionMatrix()
  }
- function resize(w:number,h:number){const next=Math.max(.01,w/Math.max(1,h));renderer.setSize(Math.max(1,w),Math.max(1,h),false);if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h)}aspect=next;camera.left=-zoomScale*aspect;camera.right=zoomScale*aspect;camera.top=zoomScale;camera.bottom=-zoomScale;camera.updateProjectionMatrix()}
- let shadowDirty=true,aoFailed=false
- function render(){if(shadowDirty){renderer.shadowMap.needsUpdate=true;shadowDirty=false}if(composer&&!aoFailed){try{composer.render()}catch(e){aoFailed=true;console.warn('RoomLab AO fallback:',e);renderer.setRenderTarget(null);renderer.render(scene,camera)}}else renderer.render(scene,camera)}
- function dispose(){ao?.dispose();renderPass?.dispose();output?.dispose();composer?.dispose();built.dispose();base.geometry.dispose();base.material.dispose();sun.shadow.dispose();envMap.dispose();scene.clear()}
+ function resize(w:number,h:number){const next=Math.max(.01,w/Math.max(1,h));renderer.setSize(Math.max(1,w),Math.max(1,h),false);aspect=next;camera.left=-zoomScale*aspect;camera.right=zoomScale*aspect;camera.top=zoomScale;camera.bottom=-zoomScale;camera.updateProjectionMatrix()}
+ let shadowDirty=true
+ function render(){if(shadowDirty){renderer.shadowMap.needsUpdate=true;shadowDirty=false}renderer.setRenderTarget(null);renderer.render(scene,camera)}
+ function dispose(){built.dispose();base.geometry.dispose();base.material.dispose();sun.shadow.dispose();envMap.dispose();scene.clear()}
  return {scene,camera,target,built,resize,fit,render,dispose}
 }
 export async function attachViewer(canvas:HTMLCanvasElement,plan:PreviewPlan,detail:Detail='high'){
@@ -67,7 +54,7 @@ export async function attachViewer(canvas:HTMLCanvasElement,plan:PreviewPlan,det
  let s:ReturnType<typeof setupScene>
  try{s=setupScene(renderer,plan,detail)}catch(e){renderer.dispose();renderer.forceContextLoss();throw new RenderInitError('scene',e)}
  const controls=new OrbitControls(s.camera,canvas)
- controls.target.copy(s.target);controls.enableDamping=false;controls.minZoom=.4;controls.maxZoom=5;controls.maxPolarAngle=Math.PI/3;controls.minPolarAngle=.0001;controls.enablePan=true
+ controls.target.copy(s.target);controls.enableDamping=false;controls.minZoom=.4;controls.maxZoom=5;controls.maxPolarAngle=Math.PI*.36;controls.minPolarAngle=.0001;controls.enablePan=true
  let disposed=false,frame=0,first=true
  const draw=()=>{if(disposed||frame)return;frame=requestAnimationFrame(()=>{frame=0;if(!disposed)s.render()})}
  controls.addEventListener('change',draw)
