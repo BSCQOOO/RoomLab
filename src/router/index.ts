@@ -2,6 +2,7 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
 import {useProjects} from '../stores/projects'
 import {lastWorkspace,rememberWorkspace,forgetWorkspace} from '../services/workspaceSession'
+import {loadFurniture} from '../services/resources'
 const libraryView=()=>import('../views/LibraryView.vue')
 const router = createRouter({history:createWebHashHistory(),routes:[
  {path:'/',name:'home',component:HomeView,meta:{title:'首页'}},
@@ -26,5 +27,5 @@ router.afterEach((to,_,failure)=>{
  document.title=String(to.meta.title||'空间设计')+' · RoomLab 筑间'})
 export default router
 
-// Warm only the code, not the data or the SVG scene. No navigation is blocked.
-if(typeof window!=='undefined'){const warm=()=>{void libraryView().catch(()=>{})};if('requestIdleCallback' in window)window.requestIdleCallback(warm,{timeout:2500});else setTimeout(warm,600)}
+// Preload the route and shared JSON during idle time; never block navigation.
+if(typeof window!=='undefined'){const warm=()=>{void libraryView().catch(()=>{});void loadFurniture().catch(()=>{})};if('requestIdleCallback' in window)window.requestIdleCallback(warm,{timeout:2500});else setTimeout(warm,600)}
