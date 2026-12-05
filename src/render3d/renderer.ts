@@ -9,6 +9,9 @@ import type {PreviewPlan} from '../editor/planBounds'
 import {buildModel,type Detail} from './scene'
 import {prepareTextures} from './textureAssets'
 export type ViewAngle='iso'|'top'
+export class RenderInitError extends Error {
+ constructor(readonly stage:'webgl'|'scene'|'draw',cause:unknown){super(cause instanceof Error?cause.message:String(cause),{cause});this.name='RenderInitError'}
+}
 export function createRenderer(canvas?:HTMLCanvasElement,detail:Detail='high'){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:true})
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0
@@ -59,15 +62,19 @@ export function setupScene(renderer:T.WebGLRenderer,plan:PreviewPlan,detail:Deta
 }
 export async function attachViewer(canvas:HTMLCanvasElement,plan:PreviewPlan,detail:Detail='high'){
  await prepareTextures()
- const renderer=createRenderer(canvas,detail),s=setupScene(renderer,plan,detail),controls=new OrbitControls(s.camera,canvas)
+ let renderer:T.WebGLRenderer
+ try{renderer=createRenderer(canvas,detail)}catch(e){throw new RenderInitError('webgl',e)}
+ let s:ReturnType<typeof setupScene>
+ try{s=setupScene(renderer,plan,detail)}catch(e){renderer.dispose();renderer.forceContextLoss();throw new RenderInitError('scene',e)}
+ const controls=new OrbitControls(s.camera,canvas)
  controls.target.copy(s.target);controls.enableDamping=false;controls.minZoom=.4;controls.maxZoom=5;controls.maxPolarAngle=Math.PI/2-.08;controls.enablePan=true
  let disposed=false,frame=0,first=true
  const draw=()=>{if(disposed||frame)return;frame=requestAnimationFrame(()=>{frame=0;if(!disposed)s.render()})}
  controls.addEventListener('change',draw)
- function resize(w:number,h:number){renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,detail==='high'?2:1.25));s.resize(w,h);if(first){first=false;s.fit('iso');controls.target.copy(s.target);controls.update();s.render()}else draw()}
+ function resize(w:number,h:number){renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,detail==='high'?2:1.25));s.resize(w,h);if(first){first=false;s.fit('iso');controls.target.copy(s.target);controls.update();try{s.render()}catch(e){throw new RenderInitError('draw',e)}}else draw()}
  function view(angle:ViewAngle){s.fit(angle);controls.target.copy(s.target);controls.update();draw()}
  function capture(){s.render();return canvas.toDataURL('image/png')}
- function dispose(){disposed=true;cancelAnimationFrame(frame);controls.dispose();s.dispose();renderer.dispose();renderer.forceContextLoss()}
+ function dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(frame);controls.dispose();s.dispose();renderer.dispose();renderer.forceContextLoss()}
  return {resize,view,capture,dispose,counts:{meshes:renderer.info.render.calls,rooms:s.built.roomLabels.length}}
 }
 export type Viewer=Awaited<ReturnType<typeof attachViewer>>

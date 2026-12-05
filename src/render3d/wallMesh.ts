@@ -1,5 +1,5 @@
 import * as T from 'three'
-import * as clipping from 'polygon-clipping'
+import clipping from 'polygon-clipping'
 import type {Wall} from '../models/project'
 type Pair=[number,number]
 type Polygon=Pair[][]

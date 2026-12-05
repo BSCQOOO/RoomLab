@@ -26,7 +26,7 @@ test('三维网格真实保留墙体、门洞、窗框与家具旋转',()=>{
  a.dispose();b.dispose()
 })
 test('房间悬停高亮、真实渲染与方案卡片独立切换',async({page},testInfo)=>{
- test.setTimeout(90000)
+ test.setTimeout(120000)
  await page.setViewportSize({width:1440,height:900})
  await page.addInitScript(p=>{localStorage.setItem('roomlab.welcome.v1','1');localStorage.setItem('roomlab.projects.v1',JSON.stringify({schemaVersion:1,projects:[{...p,id:'render-a',name:'渲染验证',updatedAt:'2026-12-05T00:00:00Z',snapshots:[]}]}))},plan)
  await page.goto('/#/editor/render-a')
@@ -43,6 +43,8 @@ test('房间悬停高亮、真实渲染与方案卡片独立切换',async({page}
  const rendered=dialog.getByTestId('rendered-plan');await expect(rendered).toHaveJSProperty('tagName','CANVAS')
  const pixels=await rendered.evaluate(el=>{const c=el as HTMLCanvasElement,gl=c.getContext('webgl2')!;const data=new Uint8Array(c.width*c.height*4);gl.readPixels(0,0,c.width,c.height,gl.RGBA,gl.UNSIGNED_BYTE,data);const colors=new Set<string>();for(let i=0;i<data.length;i+=128)colors.add(data.slice(i,i+3).join(','));return colors.size})
  expect(pixels).toBeGreaterThan(10)
+ await dialog.getByRole('button',{name:'流畅',exact:true}).click()
+ await expect(dialog.getByTestId('rendered-plan')).toBeVisible({timeout:30000})
  await dialog.getByRole('button',{name:'正俯视',exact:true}).click()
  const download=page.waitForEvent('download');await dialog.getByRole('button',{name:'导出 PNG',exact:true}).click();expect((await download).suggestedFilename()).toMatch(/\.png$/)
  await page.screenshot({path:testInfo.outputPath('rc15-render.png'),animations:'disabled'})
