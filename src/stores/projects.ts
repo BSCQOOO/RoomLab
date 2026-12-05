@@ -1,4 +1,5 @@
 import {newId} from '../services/ids'
+import {lastWorkspace,forgetWorkspace} from '../services/workspaceSession'
 import { readonly, ref } from 'vue'
 import type { Project, ProjectDocument, CanvasBackground } from '../models/project'
 import type {PlanState} from '../editor/history'
@@ -23,7 +24,7 @@ function create(name: string) {
   commit([...projects.value,project])
   return project
 }
-function remove(id:string) { commit(projects.value.filter(p=>p.id!==id)) }
+function remove(id:string) { commit(projects.value.filter(p=>p.id!==id));if(lastWorkspace()===id)forgetWorkspace() }
 function rename(id:string,name:string) {
   const clean=name.trim()
   if(!clean || clean.length>60) throw new Error('方案名称须为 1–60 个字符')

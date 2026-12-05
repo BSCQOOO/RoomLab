@@ -1,5 +1,7 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
+import {useProjects} from '../stores/projects'
+import {lastWorkspace,rememberWorkspace,forgetWorkspace} from '../services/workspaceSession'
 const router = createRouter({history:createWebHashHistory(),routes:[
  {path:'/',name:'home',component:HomeView,meta:{title:'首页'}},
  {path:'/projects',name:'projects',component:()=>import('../views/ProjectsView.vue'),meta:{title:'我的方案'}},
@@ -11,5 +13,14 @@ const router = createRouter({history:createWebHashHistory(),routes:[
  {path:'/guide',name:'guide',component:()=>import('../views/GuideView.vue'),meta:{title:'设计指南'}},
  {path:'/:pathMatch(.*)*',redirect:'/'}
 ],scrollBehavior:()=>({top:0})})
-router.afterEach(to=>{document.title=String(to.meta.title||'空间设计')+' · RoomLab 筑间'})
+router.beforeEach(to=>{
+ if(to.name!=='editor'||to.params.id)return
+ const store=useProjects(),id=lastWorkspace()
+ if(id&&store.projects.value.some(p=>p.id===id))return {name:'editor',params:{id},query:to.query,hash:to.hash,replace:true}
+ if(id&&!store.error.value)forgetWorkspace()
+})
+router.afterEach((to,_,failure)=>{
+ if(failure)return
+ if(to.name==='editor'&&typeof to.params.id==='string'&&useProjects().projects.value.some(p=>p.id===to.params.id))rememberWorkspace(to.params.id)
+ document.title=String(to.meta.title||'空间设计')+' · RoomLab 筑间'})
 export default router
