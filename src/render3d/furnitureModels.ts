@@ -107,7 +107,7 @@ export function createFurniture(f:FurniturePlacement,m:Materials,quality=true){
   else{const n=Math.max(1,Math.min(5,Math.round(w/.52)));const reveal=m.mat('paint','#51483e')
    box(0,.038,d*.40,w*.96,.076,.035,reveal,.004)
    for(let i=0;i<n;i++){const x=(i-(n-1)/2)*w/n,front=w/n-.009;box(x,h*.52,d*.492,w/n-.002,h*.87,.012,reveal,.002);box(x,h*.52,d*.507,front,h*.85,.026,body,.005);box(x+w/n*.31,h*.63,d*.53,.016,.12,.025,metal,.004)}
-   if(s!=='counter')box(0,h+.008,0,w,.025,d,wood,.007)if(s==='counter'){box(0,h+.02,0,w,.05,d,m.mat('stone','#f8f5ee'),.012);if(id.includes('sink')){basin(0,h+.057,0,w*.30,d*.36,.105);tube([new T.Vector3(0,h+.05,-d*.36),new T.Vector3(0,h+.29,-d*.36),new T.Vector3(0,h+.32,-d*.10),new T.Vector3(0,h+.24,-d*.02)],.014,metal)}}}
+   if(s!=='counter')box(0,h+.008,0,w,.025,d,wood,.007);if(s==='counter'){box(0,h+.02,0,w,.05,d,m.mat('stone','#f8f5ee'),.012);if(id.includes('sink')){basin(0,h+.057,0,w*.30,d*.36,.105);tube([new T.Vector3(0,h+.05,-d*.36),new T.Vector3(0,h+.29,-d*.36),new T.Vector3(0,h+.32,-d*.10),new T.Vector3(0,h+.24,-d*.02)],.014,metal)}}}
  }else if(['bath','tubcorner','sink','toilet','shower','stove'].includes(s)){
   if(s==='bath'||s==='tubcorner'){basin(0,.55,0,w*.49,d*.49,.44);tube([new T.Vector3(0,.55,-d*.43),new T.Vector3(0,.68,-d*.43),new T.Vector3(0,.70,-d*.30),new T.Vector3(0,.64,-d*.26)],.018,metal)}
   else if(s==='toilet'){ellipsoid(0,.22,d*.12,w*.40,.23,d*.31,white);basin(0,.46,d*.12,w*.44,d*.34,.16);box(0,.53,-d*.32,w*.88,.30,d*.26,white,.04);box(0,.69,-d*.32,.05,.015,.04,metal)}
