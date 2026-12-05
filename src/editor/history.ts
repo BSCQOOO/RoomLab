@@ -16,5 +16,5 @@ export function usePlanHistory(initial:PlanState,save:(state:PlanState)=>void){
  function applyRoomNames(roomNames:RoomNames){change({...state.value,roomNames})}
  function undo(){if(!canUndo.value)return;const next=past.value.at(-1)!;save(next);future.value=[state.value,...future.value];past.value=past.value.slice(0,-1);state.value=next}
  function redo(){if(!canRedo.value)return;const next=future.value[0];save(next);past.value=[...past.value,state.value];future.value=future.value.slice(1);state.value=next}
- return {current,openings,furniture,roomNames,applyRoomNames,canUndo,canRedo,apply,applyOpenings,applyFurniture,undo,redo}
+ return {current,openings,furniture,roomNames,applyState:change,applyRoomNames,canUndo,canRedo,apply,applyOpenings,applyFurniture,undo,redo}
 }
