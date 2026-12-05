@@ -5,7 +5,7 @@ test('工具分组与移动端基础编辑',async({page})=>{
  const canvas=page.getByTestId('plan-canvas');await expect(canvas).toBeVisible()
  await expect(page.getByTestId('furniture-shelf')).toBeHidden()
  await page.getByRole('button',{name:'家具与套装',exact:true}).click();await expect(page.getByTestId('furniture-shelf')).toBeVisible()
- await page.getByRole('button',{name:'收起工具'}).click();await expect(page.getByTestId('furniture-shelf')).toBeHidden()
+ await page.getByRole('button',{name:'收起资源栏'}).click();await expect(page.getByTestId('furniture-shelf')).toBeHidden()
  await page.getByRole('button',{name:'绘制墙体',exact:true}).click()
  await canvas.scrollIntoViewIfNeeded()
  for(const [x,y] of [[0,0],[400,0],[400,300],[0,300],[0,0]]){
