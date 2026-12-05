@@ -17,7 +17,7 @@ async function start(){
  if(!alive||version!==token||!canvas.value)return
  try{const {attachViewer}=await import('../render3d/renderer')
   if(!alive||version!==token||!canvas.value)return
-  viewer=attachViewer(canvas.value,props.plan,quality.value);resize();viewer.view(angle.value);busy.value=false
+  const next=await attachViewer(canvas.value,props.plan,quality.value);if(!alive||version!==token){next.dispose();return}viewer=next;resize();viewer.view(angle.value);busy.value=false
  }catch(e){if(alive&&version===token){error.value='无法启动 WebGL 2 三维渲染。请检查浏览器图形加速设置或尝试其他浏览器。';busy.value=false;console.warn('RoomLab 3D:',e)}}
 }
 onMounted(async()=>{dialog.value?.showModal();await nextTick();if(typeof ResizeObserver!=='undefined'&&stage.value){observer=new ResizeObserver(resize);observer.observe(stage.value)}void start()})

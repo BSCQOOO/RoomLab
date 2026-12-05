@@ -1,9 +1,13 @@
 import * as T from 'three'
-export type Finish='wood'|'tile'|'fabric'|'paint'|'ceramic'|'metal'|'glass'|'stone'
+import {assetTexture} from './textureAssets'
+export type Finish='floor'|'wood'|'tile'|'fabric'|'paint'|'ceramic'|'metal'|'glass'|'stone'
 export function createMaterials(textured=true){
- const materials=new Map<string,T.MeshStandardMaterial>(),textures=new Map<string,T.Texture>()
+ const materials=new Map<string,T.MeshPhysicalMaterial>(),textures=new Map<string,T.Texture>()
  let seed=317;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
  function texture(kind:Finish){
+  if(textures.has(kind))return textures.get(kind)
+  if(textured){const real=assetTexture(kind,'color');if(real){textures.set(kind,real);return real}}
+  if(kind==='floor')kind='wood'
   if(!textured||typeof document==='undefined'||!['wood','tile','fabric','stone'].includes(kind))return undefined
   if(textures.has(kind))return textures.get(kind)
   const canvas=document.createElement('canvas');canvas.width=canvas.height=512
@@ -28,9 +32,14 @@ export function createMaterials(textured=true){
  }
  function mat(kind:Finish,color:string|number='#ffffff'){
   const key=kind+':'+color;if(materials.has(key))return materials.get(key)!
-  const map=texture(kind),roughness=kind==='metal'?.27:kind==='ceramic'?.24:kind==='glass'?.12:kind==='fabric'?.94:kind==='stone'?.48:.75
-  const m=new T.MeshStandardMaterial({color,roughness,metalness:kind==='metal'?.65:0,map:map??null,transparent:kind==='glass',opacity:kind==='glass'?.28:1,depthWrite:kind!=='glass',side:kind==='glass'?T.DoubleSide:T.FrontSide})
-  if(kind==='fabric'&&map){m.bumpMap=map;m.bumpScale=.006}
+  const map=texture(kind),roughness=kind==='metal'?.24:kind==='ceramic'?.19:kind==='glass'?.10:kind==='fabric'?.93:kind==='stone'?.36:kind==='floor'?.55:.74
+  const m=new T.MeshPhysicalMaterial({color,roughness,metalness:kind==='metal'?.88:0,map:map??null,transparent:kind==='glass',opacity:kind==='glass'?.20:1,depthWrite:kind!=='glass',side:kind==='glass'?T.DoubleSide:T.FrontSide,clearcoat:kind==='ceramic'?.28:kind==='stone'?.18:kind==='floor'?.12:0,clearcoatRoughness:.35,sheen:kind==='fabric'?.42:0,sheenRoughness:.85,sheenColor:new T.Color('#d4c7b6'),envMapIntensity:kind==='metal'?1.2:kind==='glass'?1.1:.75})
+  if(textured)for(const slot of ['normal','roughness'] as const){
+   const key=kind+':'+slot;let t=textures.get(key)
+   if(!t){t=assetTexture(kind,slot);if(t)textures.set(key,t)}
+   if(t){if(slot==='normal'){m.normalMap=t;m.normalScale.setScalar(kind==='paint'?.24:kind==='fabric'?.6:.75)}else{m.roughnessMap=t;m.roughness=1}}
+  }
+  if(kind==='fabric'&&map&&!m.normalMap){m.bumpMap=map;m.bumpScale=.006}
   materials.set(key,m);return m
  }
  function dispose(){for(const m of materials.values())m.dispose();for(const t of textures.values())t.dispose();materials.clear();textures.clear()}

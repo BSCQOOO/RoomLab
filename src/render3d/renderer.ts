@@ -3,6 +3,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 import type {PreviewPlan} from '../editor/planBounds'
 import {buildModel,type Detail} from './scene'
+import {prepareTextures} from './textureAssets'
 export type ViewAngle='iso'|'top'
 export function createRenderer(canvas?:HTMLCanvasElement,detail:Detail='high'){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:true})
@@ -40,7 +41,8 @@ export function setupScene(renderer:T.WebGLRenderer,plan:PreviewPlan,detail:Deta
  function dispose(){built.dispose();base.geometry.dispose();base.material.dispose();sun.shadow.dispose();envMap.dispose();scene.clear()}
  return {scene,camera,target,built,resize,fit,render,dispose}
 }
-export function attachViewer(canvas:HTMLCanvasElement,plan:PreviewPlan,detail:Detail='high'){
+export async function attachViewer(canvas:HTMLCanvasElement,plan:PreviewPlan,detail:Detail='high'){
+ await prepareTextures()
  const renderer=createRenderer(canvas,detail),s=setupScene(renderer,plan,detail),controls=new OrbitControls(s.camera,canvas)
  controls.target.copy(s.target);controls.enableDamping=false;controls.minZoom=.4;controls.maxZoom=5;controls.maxPolarAngle=Math.PI/2-.08;controls.enablePan=true
  let disposed=false,frame=0,first=true
@@ -52,12 +54,13 @@ export function attachViewer(canvas:HTMLCanvasElement,plan:PreviewPlan,detail:De
  function dispose(){disposed=true;cancelAnimationFrame(frame);controls.dispose();s.dispose();renderer.dispose();renderer.forceContextLoss()}
  return {resize,view,capture,dispose,counts:{meshes:renderer.info.render.calls,rooms:s.built.roomLabels.length}}
 }
-export type Viewer=ReturnType<typeof attachViewer>
+export type Viewer=Awaited<ReturnType<typeof attachViewer>>
 // One queued offscreen renderer for all card thumbnails, so cards never exhaust WebGL contexts.
 const thumbnails=new Map<string,string>();let queue=Promise.resolve(),thumbRenderer:T.WebGLRenderer|undefined,timer=0
 export function thumbnail(plan:PreviewPlan):Promise<string>{
  const key=JSON.stringify([plan.walls,plan.openings,plan.furniture,plan.roomNames]);const cached=thumbnails.get(key);if(cached)return Promise.resolve(cached)
- const result=queue.then(()=>{
+ const result=queue.then(async()=>{
+  await prepareTextures()
   const hit=thumbnails.get(key);if(hit)return hit
   window.clearTimeout(timer)
   const renderer=thumbRenderer??(thumbRenderer=createRenderer(undefined,'preview')),s=setupScene(renderer,plan,'preview')

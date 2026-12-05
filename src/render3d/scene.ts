@@ -28,8 +28,8 @@ export function buildModel(plan:PreviewPlan,detail:Detail='high',textured=true,w
   const name=displayRoomName(r,i,plan.roomNames),tile=/厨|卫|浴|阳台|玄关|洗衣/.test(name),shape=shapeOf(r.points,r.holes)
   const floor=new T.ShapeGeometry(shape);floor.rotateX(-Math.PI/2)
   const uv=floor.getAttribute('uv'),pos=floor.getAttribute('position')
-  for(let j=0;j<uv.count;j++)uv.setXY(j,pos.getX(j)/(tile?1.68:2.4),pos.getZ(j)/(tile?1.68:1.15))
-  mesh(model,floor,materials.mat(tile?'tile':'wood',tile?'#f5f3ef':'#f5e5cf'),0,.006,0,'floor',r.id)
+  for(let j=0;j<uv.count;j++)uv.setXY(j,pos.getX(j)/(tile?1.68:1.7),pos.getZ(j)/(tile?1.68:1.7))
+  mesh(model,floor,materials.mat(tile?'tile':'floor',tile?'#f5f3ef':'#f5e5cf'),0,.006,0,'floor',r.id)
   const slab=new T.ExtrudeGeometry(shape,{depth:.12,bevelEnabled:false});slab.rotateX(-Math.PI/2)
   mesh(model,slab,trim,0,-.12,0,'slab',r.id)
  }
