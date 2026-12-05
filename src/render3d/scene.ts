@@ -14,7 +14,7 @@ export function buildModel(plan:PreviewPlan,detail:Detail='high',textured=true,w
  if(textured&&typeof document!=='undefined'){
   const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d');if(ctx){const gradient=ctx.createRadialGradient(64,64,15,64,64,64);gradient.addColorStop(0,'rgba(40,30,20,.35)');gradient.addColorStop(.6,'rgba(40,30,20,.15)');gradient.addColorStop(1,'rgba(40,30,20,0)');ctx.fillStyle=gradient;ctx.fillRect(0,0,128,128);contactTexture=new T.CanvasTexture(c);contactMaterial=new T.MeshBasicMaterial({map:contactTexture,transparent:true,depthWrite:false,opacity:.65})}
  }
- const white=materials.mat('paint','#e9e5dc'),cap=materials.mat('paint','#77736e'),trim=materials.mat('paint','#f4f1eb'),frame=materials.mat('metal','#bab8b1'),glass=materials.mat('glass','#c5dce0'),door=materials.mat('wood','#c8ac91')
+ const white=materials.mat('paint','#f1ede7'),cap=materials.mat('paint','#77736e'),trim=materials.mat('paint','#f4f1eb'),frame=materials.mat('metal','#bab8b1'),glass=materials.mat('glass','#c5dce0'),door=materials.mat('wood','#c8ac91')
  const mesh=(parent:T.Group,geo:T.BufferGeometry,mat:T.Material|T.Material[],x:number,y:number,z:number,kind:string,id?:string)=>{
   const o=new T.Mesh(geo,mat);o.position.set(x,y,z);o.castShadow=kind!=='glass'&&kind!=='floor';o.receiveShadow=true;o.userData={kind,id};parent.add(o);return o
  }
