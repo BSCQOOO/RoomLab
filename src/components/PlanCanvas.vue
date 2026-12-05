@@ -57,7 +57,7 @@ let furnitureController:AbortController|undefined
 const activeResource=computed(()=>resources.value.find(r=>r.id===furnitureId.value))
 const chosenFurniture=computed(()=>furniture.value.find(f=>f.id===selectedFurniture.value))
 const moving=ref<FurniturePlacement>()
-const region=ref<Selection>(emptySelection()),marquee=ref<{start:Point;end:Point}>(),groupDelta=ref<Point>(),naming=ref(false)
+const region=ref<Selection>(emptySelection()),marquee=ref<{start:Point;end:Point}>(),groupDelta=ref<Point>(),naming=ref(false),hoverRoom=ref('')
 const regionCount=computed(()=>region.value.walls.length+region.value.furniture.length)
 const regionBox=computed(()=>selectionBounds(walls.value,furniture.value,region.value))
 const groupPreview=computed(()=>groupDelta.value?moveRegion(walls.value,furniture.value,region.value,groupDelta.value):undefined)
@@ -68,7 +68,7 @@ const displayedSelection=computed(()=>selectionBounds(displayedWalls.value,group
 let regionDrag:{id:number;start:Point;kind:'box'|'move'}|undefined
 let transformDrag:{id:number;item:FurniturePlacement;start:Point;handle?:Handle}|undefined
 function clearRegion(){region.value=emptySelection();marquee.value=undefined;groupDelta.value=undefined;regionDrag=undefined}
-function beginName(){setTool('select');naming.value=true;changeGroup('structure');roomNameId.value='';roomNameDraft.value=''}
+function beginName(){setTool('select');hoverRoom.value='';naming.value=true;changeGroup('structure');roomNameId.value='';roomNameDraft.value=''}
 function startTransform(e:PointerEvent,h?:Handle){if(tool.value!=='select'||!chosenFurniture.value||e.button!==0)return;e.stopPropagation();e.preventDefault();transformDrag={id:e.pointerId,item:chosenFurniture.value,start:world(e),handle:h};svg.value?.setPointerCapture(e.pointerId)}
 const transformItem=computed(()=>moving.value??chosenFurniture.value)
 function groupMove(delta:Point){const next=commitRegion({walls:walls.value,openings:openings.value,furniture:furniture.value,roomNames:roomNames.value},region.value,delta);history.applyState(next);clearRegion()}
@@ -176,6 +176,7 @@ function handleDown(e:PointerEvent){
  safe(()=>{history.apply(normalizeWalls([...walls.value,{id:newId(),start:from,end:q,thickness:thickness.value}]));anchor.value=q;hover.value={point:q,kind:'endpoint'}})
 }
 function handleMove(e:PointerEvent){
+ if(naming.value){const r=rooms.value.find(r=>pointInRoom(world(e),r));hoverRoom.value=r?.id??'';return}
  if(transformDrag?.id===e.pointerId){const t=transformDrag,p=world(e);moving.value=t.handle?resizeFurniture(t.item,t.handle,p):rotateFurniture(t.item,t.start,p,!e.altKey);return}
  if(regionDrag?.id===e.pointerId){const p=world(e),r=regionDrag;if(r.kind==='box')marquee.value={start:r.start,end:p};else{const delta={x:p.x-r.start.x,y:p.y-r.start.y};groupDelta.value=snapEnabled.value?snapRegionDelta(walls.value,region.value,delta,12/screenScale()):delta}return}
  if(furnitureDrag&&furnitureDrag.id===e.pointerId){const p=world(e),{start,item}=furnitureDrag;moving.value={...item,position:magneticPoint(item,{x:item.position.x+p.x-start.x,y:item.position.y+p.y-start.y})};return}
@@ -306,10 +307,10 @@ const midpoint=(w:Wall)=>({x:(w.start.x+w.end.x)/2,y:(w.start.y+w.end.y)/2})
 
   <slot name="inspector"/></aside>
 <section class="workspace-canvas" data-testid="workspace-center"><div ref="viewport" class="plan-viewport" :style="{backgroundColor:canvasBackground.color}">
-   <svg ref="svg" data-testid="plan-canvas" :viewBox="viewBox" :class="['drawing-canvas','tool-'+tool]" aria-label="二维户型绘图画布" @pointerdown="onDown" @pointermove="onMove" @pointerup="endDrag" @pointercancel="endDrag" @lostpointercapture="endDrag" @pointerleave="hover=undefined;templateCursor=undefined;openingPreview=undefined;furnitureCursor=undefined;setCursor=undefined" @contextmenu.prevent="openContext" @wheel.prevent="onWheel" @dragover="shelfDragOver" @dragleave="furnitureCursor=undefined" @drop="shelfDrop">
+   <svg ref="svg" data-testid="plan-canvas" :viewBox="viewBox" :class="['drawing-canvas','tool-'+tool]" aria-label="二维户型绘图画布" @pointerdown="onDown" @pointermove="onMove" @pointerup="endDrag" @pointercancel="endDrag" @lostpointercapture="endDrag" @pointerleave="hoverRoom='';hover=undefined;templateCursor=undefined;openingPreview=undefined;furnitureCursor=undefined;setCursor=undefined" @contextmenu.prevent="openContext" @wheel.prevent="onWheel" @dragover="shelfDragOver" @dragleave="furnitureCursor=undefined" @drop="shelfDrop">
     <defs><pattern id="minor-grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#e5e5ea" stroke-width=".5"/></pattern><pattern id="major-grid" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#minor-grid)"/><path d="M100 0H0V100" fill="none" stroke="#d1d1d6" stroke-width="1"/></pattern><pattern id="dot-grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1.2" fill="#8e8e93" opacity=".45"/></pattern></defs>
     <rect :x="visibleWorld.x" :y="visibleWorld.y" :width="visibleWorld.width" :height="visibleWorld.height" data-testid="canvas-background" :fill="canvasBackground.pattern==='grid'?'url(#major-grid)':canvasBackground.pattern==='dots'?'url(#dot-grid)':canvasBackground.color"/>
-    <g v-for="(r,i) in displayedRooms" :key="r.id" pointer-events="none"><path data-testid="room-face" :d="roomPath(r)" fill-rule="evenodd" fill="#eceef1" fill-opacity=".88"/><text :x="r.label.x" :y="r.label.y-5" text-anchor="middle" class="room-label" :font-size="15/camera.zoom" data-testid="room-name">{{displayRoomName(r,i,roomNames)}}</text><text :x="r.label.x" :y="r.label.y+15/camera.zoom" text-anchor="middle" class="room-label" :font-size="12/camera.zoom">{{r.area.toFixed(2)}} m²</text></g>
+    <g v-for="(r,i) in displayedRooms" :key="r.id" pointer-events="none"><path data-testid="room-face" :d="roomPath(r)" fill-rule="evenodd" :fill="naming&&hoverRoom===r.id?'#cfe9d3':'#eceef1'" :stroke="naming&&hoverRoom===r.id?'#8bb79a':'none'" :stroke-width="1.5/camera.zoom" :data-room-hover="naming&&hoverRoom===r.id?'true':undefined" fill-opacity=".88" class="room-fill"/><text :x="r.label.x" :y="r.label.y-5" text-anchor="middle" class="room-label" :font-size="15/camera.zoom" data-testid="room-name">{{displayRoomName(r,i,roomNames)}}</text><text :x="r.label.x" :y="r.label.y+15/camera.zoom" text-anchor="middle" class="room-label" :font-size="12/camera.zoom">{{r.area.toFixed(2)}} m²</text></g>
     <g v-for="w in displayedWalls" :key="w.id" pointer-events="none"><line data-testid="wall-segment" :x1="w.start.x" :y1="w.start.y" :x2="w.end.x" :y2="w.end.y" :stroke="chosen?.id===w.id||region.walls.includes(w.id)?'#777780':'#45454b'" :stroke-width="w.thickness" stroke-linecap="square"/><text v-if="chosen?.id===w.id" :x="midpoint(w).x" :y="midpoint(w).y-12/camera.zoom" text-anchor="middle" :font-size="12/camera.zoom" class="room-label">{{(distance(w.start,w.end)/100).toFixed(2)}} m</text></g>
     <ArchitecturalDimensions v-if="showDimensions&&!groupDelta" :walls="displayedWalls" :zoom="camera.zoom" :scale="screenScale()"/>
     <OpeningSymbol v-for="o in displayedOpenings" :key="o.id" :item="o" :wall="wallFor(o.wallId)" :selected="o.id===selectedOpening"/>
@@ -452,4 +453,5 @@ const midpoint=(w:Wall)=>({x:(w.start.x+w.end.x)/2,y:(w.start.y+w.end.y)/2})
 
 @media(min-width:901px){.workspace-v4{grid-template-rows:52px minmax(0,1fr) var(--dock-expanded-px,264px)}.workspace-v4.dock-collapsed{grid-template-rows:52px minmax(0,1fr) 0px}.workspace-v4 .workspace-tools{min-height:0}.dock-inner{min-height:0}.workspace-v4 .dock-inner>.tool-groups{min-height:0}.workspace-v4 .tool-section[data-tool-group=structure]:not(.section-inactive){grid-template-columns:repeat(3,minmax(0,1fr))}.workspace-v4 .room-naming-title{flex-wrap:wrap;white-space:normal}.workspace-v4 .room-naming-title button{margin-left:0}.workspace-v4 .structure-card .room-naming-title{font-size:12px}}
 @media(max-width:900px){.dock-collapsed .dock-inner{pointer-events:none}.workspace-v4 .workspace-tools{min-height:0}}
+.room-fill{transition:fill 100ms ease,stroke 100ms ease}.drawing-canvas:has([data-room-hover=true]){cursor:crosshair}
 </style>
