@@ -236,7 +236,7 @@ async function contextAction(id:string){
  else if(id==='furniture'&&activeResource.value)chooseFurniture(activeResource.value.id)
 }
 function changeWallThickness(e:Event){const w=chosen.value,n=Number((e.target as HTMLInputElement).value);if(!w||!Number.isFinite(n)||n<5||n>60){emit('error','墙厚须为 5–60 cm');return}safe(()=>history.apply(walls.value.map(x=>x.id===w.id?{...x,thickness:n}:x)))}
-function changeWallLength(e:Event){const w=chosen.value,n=Number((e.target as HTMLInputElement).value);if(!w||!Number.isFinite(n)||n<1||n>100000){emit('error','墙长须为 1–100000 cm');return}const old=w.end,l=distance(w.start,old);if(l<.01)return;const p=canonical({x:w.start.x+(old.x-w.start.x)*n/l,y:w.start.y+(old.y-w.start.y)*n/l});safe(()=>history.apply(normalizeWalls(walls.value.map(s=>({...s,start:key(s.start)===key(old)?p:s.start,end:key(s.end)===key(old)?p:s.end}))))}
+function changeWallLength(e:Event){const w=chosen.value,n=Number((e.target as HTMLInputElement).value);if(!w||!Number.isFinite(n)||n<1||n>100000){emit('error','墙长须为 1–100000 cm');return}const old=w.end,l=distance(w.start,old);if(l<.01)return;const p=canonical({x:w.start.x+(old.x-w.start.x)*n/l,y:w.start.y+(old.y-w.start.y)*n/l});safe(()=>history.apply(normalizeWalls(walls.value.map(s=>({...s,start:key(s.start)===key(old)?p:s.start,end:key(s.end)===key(old)?p:s.end})))))}
 function onKey(e:KeyboardEvent){
  if(contextMenu.value)return
  if((e.target as HTMLElement|null)?.closest('input,textarea,select,[contenteditable]'))return
