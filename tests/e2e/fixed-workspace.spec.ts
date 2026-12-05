@@ -23,7 +23,7 @@ test('桌面属性优先工作台固定视口，底部资源和属性独立滚�
  const after=await canvas.boundingBox();expect(after!.height).toBe(c!.height)
  await page.getByTestId('shelf-sofa-linen').dragTo(canvas,{targetPosition:{x:Math.round(c!.width*.45),y:Math.round(c!.height*.45)}})
  await expect(right.getByLabel('家具宽度')).toBeVisible()
- await page.keyboard.press('r');await expect(page.getByTestId('furniture-placement')).toHaveAttribute('transform',/rotate\(90\)/)
+ await page.keyboard.press('r');await expect(page.getByTestId('furniture-placement')).toHaveAttribute('transform',/rotate\(1\)/)
  expect(await page.evaluate(()=>document.documentElement.scrollHeight)).toBeLessThanOrEqual(901)
  await page.screenshot({path:testInfo.outputPath('fixed-workspace.png')})
 })

@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test'
-test('发布验收：核心页面响应式、真实布局建议、保存与分享证据',async({page},testInfo)=>{
+test('发布验收：核心页面响应式、真实快速布局与手动放置、保存与分享证据',async({page},testInfo)=>{
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message))
  await page.setViewportSize({width:1440,height:900});await page.goto('/')
  await expect(page.getByRole('heading',{name:/设计你的家/})).toBeVisible()
@@ -10,14 +10,13 @@ test('发布验收：核心页面响应式、真实布局建议、保存与分�
  await expect(page.getByTestId('room-face')).toHaveCount(1)
  const count=await page.getByTestId('furniture-placement').count()
  expect(count).toBeGreaterThan(0)
- await page.getByRole('button',{name:'布局建议',exact:true}).click()
- await page.getByLabel('目标房间').selectOption({index:1});await page.getByLabel('布局用途').selectOption('study')
- await page.getByRole('button',{name:'生成建议'}).click()
- const preview=page.getByTestId('suggested-furniture');await expect(preview.first()).toBeVisible()
- const added=await preview.count();await expect(page.getByTestId('furniture-placement')).toHaveCount(count)
- await page.getByRole('button',{name:'应用布局'}).click();await expect(page.getByTestId('furniture-placement')).toHaveCount(count+added)
+ await expect(page.getByRole('button',{name:'布局建议',exact:true})).toHaveCount(0)
+ await page.getByRole('button',{name:'家具与套装',exact:true}).click()
+ const canvas=page.getByTestId('plan-canvas'),bounds=await canvas.boundingBox()
+ await page.getByTestId('shelf-sofa-linen').dragTo(canvas,{targetPosition:{x:Math.round(bounds!.width*.4),y:Math.round(bounds!.height*.4)}})
+ await expect(page.getByTestId('furniture-placement')).toHaveCount(count+1)
  await page.getByRole('button',{name:'撤销',exact:true}).click();await expect(page.getByTestId('furniture-placement')).toHaveCount(count)
- await page.getByRole('button',{name:'重做',exact:true}).click();await expect(page.getByTestId('furniture-placement')).toHaveCount(count+added)
+ await page.getByRole('button',{name:'重做',exact:true}).click();await expect(page.getByTestId('furniture-placement')).toHaveCount(count+1)
  await page.getByRole('button',{name:'适应视图'}).click()
  await page.screenshot({path:testInfo.outputPath('release-02-workspace-desktop.png'),animations:'disabled'})
  await page.getByRole('link',{name:'← 我的方案'}).click()
