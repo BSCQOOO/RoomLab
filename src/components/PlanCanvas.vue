@@ -18,6 +18,7 @@ import {containsFurniture,furnitureTransform,newPlacement,validFurniture,shapes,
 import FurnitureSymbol from './FurnitureSymbol.vue'
 import UiIcon from './UiIcon.vue'
 import FurnitureShelf from './FurnitureShelf.vue'
+import LiquidTabs from './LiquidTabs.vue'
 import CanvasContextMenu,{type MenuAction} from './CanvasContextMenu.vue'
 import OpeningSymbol from './OpeningSymbol.vue'
 const props=defineProps<{walls:readonly Wall[];initialOpenings:readonly Opening[];initialRoomNames?:RoomNames;requestedFurniture?:string;autoFit?:boolean;initialFurniture:readonly FurniturePlacement[];save:(state:PlanState)=>void;background?:CanvasBackground;saveBackground:(background:CanvasBackground)=>void}>()
@@ -89,15 +90,15 @@ function deleteFurniture(){safe(()=>{history.applyFurniture(furniture.value.filt
 function duplicateFurniture(){const item=chosenFurniture.value;if(!item)return;safe(()=>{const next={...item,id:newId(),position:{x:item.position.x+20,y:item.position.y+20}};history.applyFurniture([...furniture.value,next]);selectedFurniture.value=next.id})}
 function magneticPoint(item:FurniturePlacement,p:Point){if(!snapEnabled.value){magnet.value=undefined;return canonical(p)}const result=snapFurniture({...item,position:p},walls.value,furniture.value,Math.min(30,12/screenScale()));magnet.value=result;return result.position}
 function placementPoint(p:Point){const r=activeResource.value;return r?magneticPoint({id:'preview',resourceId:r.id,resource:r,position:p,width:r.width,depth:r.depth,rotation:placementRotation.value},p):furniturePoint(p)}
-const dimensions=computed(()=>wallDimensions(walls.value,Math.max(25,22/camera.value.zoom)))
+const dimensions=computed(()=>wallDimensions(walls.value,Math.max(48,36/camera.value.zoom)))
 function furniturePoint(p:Point){return snapEnabled.value?{x:Math.round(p.x/5)*5,y:Math.round(p.y/5)*5}:canonical(p)}
 const canvasBackground=computed(()=>props.background??{color:'#f7f7f9',pattern:'grid' as const})
 const showBackground=ref(false)
 const compactTools=ref(true)
 const toolGroup=ref<'structure'|'furnish'|'layout'>(window.matchMedia('(max-width:900px)').matches?'structure':'furnish')
 const mobilePanel=ref(true)
-const groupTitles={furnish:'家具与套装',structure:'户型与门窗',layout:'布局建议'} as const
-function changeGroup(g:typeof toolGroup.value){toolGroup.value=g;mobilePanel.value=true;if(g!=='furnish'&&tool.value==='furniture')setTool('select');cancelSuggestion()}
+const groupTitles=[{id:'furnish',label:'家具与套装'},{id:'structure',label:'户型与门窗'},{id:'layout',label:'布局建议'}]
+function changeGroup(g:string){if(g!=='furnish'&&g!=='structure'&&g!=='layout')return;toolGroup.value=g;mobilePanel.value=true;if(g!=='furnish'&&tool.value==='furniture')setTool('select');cancelSuggestion()}
 function openStructure(t:'opening'|'wall'){toolGroup.value='structure';mobilePanel.value=true;setTool(t)}
 
 function setBackground(patch:Partial<CanvasBackground>){safe(()=>props.saveBackground({...canvasBackground.value,...patch}))}
@@ -293,7 +294,7 @@ const midpoint=(w:Wall)=>({x:(w.start.x+w.end.x)/2,y:(w.start.y+w.end.y)/2})
   </div>
   <div class="plan-status"><span>{{tool==='wall'?(anchor?'继续绘制 / Esc 结束':'点击设置墙体起点'):tool==='pan'?'拖动画布 · 双指缩放':tool==='template'?'点击画布放置模块 / Esc 结束':tool==='opening'?'点击墙体放置门窗':tool==='furniture'?'拖放或点击画布 · R 旋转':tool==='set'?'点击画布放置套装':'点击物件查看属性或拖动家具'}}</span><span v-if="hover">{{names[hover.kind]}}</span><span data-testid="room-summary">房间 {{rooms.length}} · {{totalArea.toFixed(2)}} m²</span><span>墙段 {{walls.length}}</span><span v-if="showCollisions&&collisions.length" data-testid="collision-summary" class="collision-note">{{collisions.length}} 处可能碰撞{{furniturePreview||moving?' · 当前拖动':''}}</span></div>
   </section>
-<aside class="workspace-tools" data-testid="workspace-tools"><div class="tool-tabs"><div class="tool-tab-list" role="group" aria-label="设计工具分类"><button v-for="(label,g) in groupTitles" :key="g" :aria-pressed="toolGroup===g" @click="changeGroup(g)">{{label}}</button></div><button class="mobile-tools-toggle" :aria-expanded="mobilePanel" @click="mobilePanel=!mobilePanel">{{mobilePanel?'收起工具':'展开工具'}}</button></div>
+<aside class="workspace-tools" data-testid="workspace-tools"><div class="tool-tabs"><LiquidTabs class="tool-tab-list" :options="groupTitles" :model-value="toolGroup" label="设计工具分类" @change="changeGroup"/><button class="mobile-tools-toggle" :aria-expanded="mobilePanel" @click="mobilePanel=!mobilePanel">{{mobilePanel?'收起工具':'展开工具'}}</button></div>
   <div :class="['tool-groups',{'mobile-open':mobilePanel}]">
   <div class="tool-section" :class="{'section-inactive':compactTools&&toolGroup!=='structure'}" data-tool-group="structure">
   <div class="plan-toolbar template-toolbar"><label>户型模块 <select aria-label="户型模块" :value="templateId" :disabled="templateLoading" @change="chooseTemplate"><option value="">{{templateLoading?'加载中…':'选择模块'}}</option><option v-for="t in templates" :key="t.id" :value="t.id">{{t.name}}</option></select></label><label v-if="templateId">旋转角度 <input v-model.number="templateAngle" type="number" min="-360" max="360" @change="templateAngle=Number.isFinite(Number(templateAngle))?Number(templateAngle)%360:0">°</label><button v-if="templateId" :aria-pressed="tool==='template'" @click="setTool('template')">放置模块</button><span v-if="templateError" role="alert">{{templateError}} <button @click="fetchTemplates">重试</button></span></div>
@@ -347,4 +348,9 @@ const midpoint=(w:Wall)=>({x:(w.start.x+w.end.x)/2,y:(w.start.y+w.end.y)/2})
 }
 @media(min-width:901px) and (max-width:1100px){.workspace-v4{--inspector-width:224px}.workspace-v4 .workspace-options{gap:4px;padding:0 4px}.workspace-v4 .tool-section[data-tool-group=furnish]{grid-template-columns:minmax(0,1fr) 126px}}
 @media(max-width:900px){.workspace-v4 .workspace-inspector{order:1;padding:8px 12px}.workspace-v4 .workspace-toolbar{order:0}.workspace-v4 .workspace-canvas{order:2}.workspace-v4 .workspace-tools{order:3;border-top:1px solid var(--line)}.workspace-v4 .tool-tab-list{border-radius:999px}.workspace-v4 .tool-tab-list button{border-radius:999px}.workspace-v4 .workspace-inspector>.workspace-panel-title{font-size:14px}.workspace-v4 .workspace-inspector .wall-properties{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace-v4 .workspace-inspector .wall-properties label{grid-column:auto}.workspace-v4 .workspace-inspector .wall-properties strong{grid-column:1/-1}}
+
+.workspace-v4 .tool-tab-list{display:grid;gap:0;padding:4px;width:min(390px,100%)}.workspace-v4 .tool-tab-list :deep(button){border-radius:999px;padding:5px 9px;background:transparent!important;border:0;box-shadow:none;min-height:30px;font-weight:500}.workspace-v4 .tool-tab-list :deep(button[aria-pressed=true]){color:var(--accent);background:transparent!important;box-shadow:none}.workspace-v4 .tool-section:not(.section-inactive){animation:dock-arrive .22s var(--motion-ease) both}@keyframes dock-arrive{from{opacity:.65;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@media(min-width:901px){.workspace-v4 .workspace-tools{overflow:hidden}.workspace-v4 .tool-tabs{flex:none;position:static}.workspace-v4 .tool-groups{flex:1;min-height:0;overflow:hidden}.workspace-v4 .tool-section{height:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain}.workspace-v4 .tool-section[data-tool-group=furnish]:not(.section-inactive){display:grid;grid-template-columns:minmax(0,1fr) 150px;grid-template-rows:auto minmax(0,1fr);overflow:hidden}.workspace-v4 .tool-section[data-tool-group=furnish]>.furniture-shelf{grid-row:1/-1;min-height:0}.workspace-v4 .tool-section[data-tool-group=furnish]>.template-toolbar:not(.furniture-actions){min-height:0;max-height:100%;overflow-y:auto}.workspace-v4 .tool-section[data-tool-group=furnish]:has(form){overflow-y:auto;grid-template-rows:auto auto auto}.workspace-v4 .tool-section[data-tool-group=furnish]:has(form)>.furniture-shelf{grid-row:1/4;min-height:180px}}
+@media(max-width:900px){.workspace-v4 .tool-tab-list{flex:1;min-width:0}.workspace-v4 .tool-tab-list :deep(button){min-height:44px;font-size:12px}}
+@media(prefers-reduced-motion:reduce){.workspace-v4 .tool-section:not(.section-inactive){animation:none}}
 </style>

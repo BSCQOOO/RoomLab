@@ -14,7 +14,7 @@ async function moveBubble(animate:boolean){
  if(token!==version)return
  const n=nav.value,b=bubble.value,link=n?.querySelector<HTMLElement>('a.active:not(.mobile-guide)')
  if(!n||!b)return
- if(!link||n.clientWidth===0||(window.innerWidth<=900&&!open.value)){motion?.cancel();motion=undefined;b.style.opacity='0';ready=false;return}
+ if(!link||n.clientWidth===0||window.innerWidth<=900){motion?.cancel();motion=undefined;b.style.opacity='0';ready=false;return}
  const ns=n.getBoundingClientRect(),ls=link.getBoundingClientRect(),target={left:ls.left-ns.left-n.clientLeft,top:ls.top-ns.top-n.clientTop,width:ls.width,height:ls.height}
  const old=b.getBoundingClientRect(),from={left:old.left-ns.left-n.clientLeft,top:old.top-ns.top-n.clientTop,width:old.width,height:old.height}
  motion?.cancel();motion=undefined
@@ -42,4 +42,7 @@ function help(){window.dispatchEvent(new Event('roomlab:help'))}
 .site-header nav{position:relative;isolation:isolate}.nav-bubble{position:absolute;display:block;pointer-events:none;z-index:0;opacity:0;background:#fff;border:1px solid #e4e4e9;border-radius:999px;box-shadow:0 2px 7px #00000012;transform-origin:center;will-change:left,width,transform}.site-header nav a{z-index:1}.site-header nav a>span,.site-header nav a>svg{transition:transform 140ms cubic-bezier(.2,.8,.2,1)}.site-header nav a:active>span,.site-header nav a:active>svg{transform:scale(.94)}
 @media(min-width:901px){.site-header nav a.active,.site-header nav a.active:hover{background:transparent;border-color:transparent;box-shadow:none;color:var(--accent)}.site-header nav a:not(.active):hover{background:#ffffff88}}
 @media(max-width:900px){.site-header nav{position:absolute}.nav-bubble{display:block}.site-header nav.expanded{animation:mobileNavIn .18s ease-out}.site-header nav.expanded a.active{background:transparent;border-color:transparent;box-shadow:none;color:var(--accent)}@keyframes mobileNavIn{from{opacity:.5;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}}
+
+@media(max-width:900px){.site-header nav{left:0;right:0;top:100%;margin:0;border:0;border-bottom:1px solid var(--line);border-radius:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:10px 12px;background:var(--panel);visibility:hidden;pointer-events:none;opacity:0;clip-path:inset(0 0 100% 0);transform:translateY(-5px);transition:clip-path .24s var(--motion-ease),transform .24s var(--motion-ease),opacity .18s,visibility 0s linear .24s}.site-header nav.expanded{display:grid;visibility:visible;pointer-events:auto;opacity:1;clip-path:inset(0);transform:translateY(0);transition-delay:0s;animation:none}.site-header nav a{min-width:0;min-height:44px;justify-content:flex-start;border-radius:6px;padding:9px 12px}.site-header nav.expanded a.active{background:#eef4ff;color:var(--accent);border-color:transparent}.nav-bubble{display:none!important}}
+@media(max-width:900px) and (prefers-reduced-motion:reduce){.site-header nav{transition:none;transform:none}}
 </style>
