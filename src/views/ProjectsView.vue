@@ -19,17 +19,24 @@ const createTitle=computed(()=>({blank:'新建空白方案',room:'单间快速�
 function openCreate(mode:typeof createMode.value){if(store.error.value)return;message.value='';createMode.value=mode;createDialog.value?.showModal()}
 let resizeMotion:Animation|undefined,resizeToken=0
 const modes=[{id:'blank',label:'空白方案'},{id:'room',label:'单间快速设计'},{id:'whole',label:'整屋快速生成'}]
+function resetResize(){resizeToken++;resizeMotion?.cancel();resizeMotion=undefined;createDialog.value?.removeAttribute('data-resizing')}
 async function switchMode(mode:string){
  if(mode!=='blank'&&mode!=='room'&&mode!=='whole'||mode===createMode.value)return
- const el=createDialog.value;if(!el)return;const token=++resizeToken,old=el.getBoundingClientRect()
- resizeMotion?.cancel();resizeMotion=undefined;createMode.value=mode
+ const el=createDialog.value;if(!el)return;const old=el.getBoundingClientRect(),token=++resizeToken
+ resizeMotion?.cancel();resizeMotion=undefined;el.removeAttribute('data-resizing')
+ createMode.value=mode
  await nextTick();if(token!==resizeToken||!el.open)return
  const dest=el.getBoundingClientRect()
  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return
- resizeMotion=el.animate([{width:old.width+'px',height:old.height+'px'},{width:dest.width+'px',height:dest.height+'px'}],{duration:360,easing:'cubic-bezier(.22,.75,.25,1)'})
+ // Only animate the frame; the form is already laid out at its final width.
+ el.dataset.resizing='true'
+ const motion=el.animate([{width:old.width+'px',height:old.height+'px'},{width:dest.width+'px',height:dest.height+'px'}],{duration:330,easing:'cubic-bezier(.22,.75,.25,1)'})
+ resizeMotion=motion
+ void motion.finished.then(()=>{if(token===resizeToken){el.removeAttribute('data-resizing');resizeMotion=undefined}},()=>{})
 }
-function closeCreate(){resizeToken++;resizeMotion?.cancel();createDialog.value?.close()}
-onUnmounted(()=>{resizeToken++;resizeMotion?.cancel()})
+function closeCreate(){resetResize();createDialog.value?.close()}
+function onCreateClosed(){resetResize();createMode.value='blank'}
+onUnmounted(resetResize)
 const versionProject=computed(()=>store.projects.value.find(p=>p.id===versionId.value))
 function act(fn:()=>void){message.value='';notice.value='';try{fn()}catch(e){message.value=e instanceof Error?e.message:'操作失败'}}
 function create(){act(()=>{const p=store.create(name.value);name.value='';closeCreate();void router.push({name:'editor',params:{id:p.id}})})}
@@ -44,7 +51,7 @@ function deleteSnapshot(sid:string){if(!versionId.value||!window.confirm('删除
 <template><section class="content-page projects-page">
 <SectionHeading title="我的方案"/><input ref="fileInput" data-testid="project-import" type="file" accept=".json,application/json" hidden @change="importFile">
 <button class="project-fab" aria-label="新增方案" title="新增方案" :disabled="!!store.error.value" @click="openCreate('blank')"><UiIcon name="plus" :size="27"/><span>新增方案</span></button>
-<dialog ref="createDialog" class="create-dialog" aria-labelledby="create-dialog-title" @close="createMode='blank'"><header class="create-dialog-header"><h2 id="create-dialog-title">{{createTitle}}</h2><button type="button" aria-label="关闭新增弹窗" @click="closeCreate">×</button></header><LiquidTabs class="create-dialog-tabs" :model-value="createMode" :options="modes" label="创建类型" @change="switchMode"/><div :key="createMode" class="create-mode-content"><form v-if="createMode==='blank'" class="create-form" @submit.prevent="create"><label for="project-name">方案名称</label><input id="project-name" v-model="name" maxlength="60" required placeholder="例如：南向公寓"><button class="button primary" :disabled="!!store.error.value">创建方案</button><p v-if="message" role="alert" class="error-text">{{message}}</p></form><QuickDesign v-else-if="createMode==='room'"/><WholeHomeDesign v-else/></div><button class="button secondary import-dialog" :disabled="importing||!!store.error.value" @click="closeCreate();fileInput?.click()"><UiIcon name="upload"/>导入方案 JSON</button></dialog>
+<dialog ref="createDialog" class="create-dialog" :data-mode="createMode" aria-labelledby="create-dialog-title" @close="onCreateClosed"><header class="create-dialog-header"><h2 id="create-dialog-title">{{createTitle}}</h2><button type="button" aria-label="关闭新增弹窗" @click="closeCreate">×</button></header><LiquidTabs class="create-dialog-tabs" :model-value="createMode" :options="modes" label="创建类型" @change="switchMode"/><div :key="createMode" class="create-mode-content"><form v-if="createMode==='blank'" class="create-form" @submit.prevent="create"><label for="project-name">方案名称</label><input id="project-name" v-model="name" maxlength="60" required placeholder="例如：南向公寓"><button class="button primary" :disabled="!!store.error.value">创建方案</button><p v-if="message" role="alert" class="error-text">{{message}}</p></form><QuickDesign v-else-if="createMode==='room'"/><WholeHomeDesign v-else/></div><button class="button secondary import-dialog" :disabled="importing||!!store.error.value" @click="closeCreate();fileInput?.click()"><UiIcon name="upload"/>导入方案 JSON</button></dialog>
 <p v-if="message&&!createDialog?.open" role="alert" class="error-text">{{message}}</p><p v-if="notice" role="status" class="project-notice">{{notice}}</p>
 <div class="project-list-heading"><h2>全部方案 <span>{{list.length}}</span></h2><label class="search-label"><UiIcon name="search"/><span class="sr-only">查找方案</span><input v-model="query" placeholder="输入方案名称" aria-label="查找方案"></label></div>
 <ResourceState :error="store.error.value" :empty="!list.length" empty-text="没有符合条件的方案，创建一个新方案开始设计。" @retry="store.reload"><div class="project-grid"><article v-for="p in list" :key="p.id" class="surface project-card"><RouterLink class="project-image" :to="{name:'editor',params:{id:p.id}}" :aria-label="'预览 '+p.name"><PlanPreview v-if="p.walls.length||p.furniture.length" :plan="p"/><span v-else class="empty-plan"><UiIcon name="plan" :size="48"/></span></RouterLink><div class="project-card-body"><h2>{{p.name}}</h2><p>{{p.walls.length}} 墙段 · {{p.openings.length}} 门窗 · {{p.furniture.length}} 家具</p><time :datetime="p.updatedAt">{{new Date(p.updatedAt).toLocaleDateString('zh-CN')}}</time><RouterLink class="button primary project-open" :to="{name:'editor',params:{id:p.id}}">打开方案<UiIcon name="arrow" :size="17"/></RouterLink><div class="project-actions"><button @click="duplicate(p.id)" title="复制方案"><UiIcon name="copy" :size="17"/>复制方案</button><button @click="versionId=versionId===p.id?'':p.id"><UiIcon name="clock" :size="17"/>历史版本 ({{p.snapshots.length}})</button><button @click="download(p)"><UiIcon name="download" :size="17"/>导出 JSON</button><button class="delete-action" @click="remove(p.id,p.name)"><UiIcon name="trash" :size="17"/>删除</button></div></div></article></div></ResourceState>
@@ -54,4 +61,14 @@ function deleteSnapshot(sid:string){if(!versionId.value||!window.confirm('删除
 @media(max-width:600px){.quick-entry-row{grid-template-columns:1fr;gap:8px}.quick-entry{min-height:58px;padding:8px 12px}.project-fab{right:16px;bottom:16px}.create-dialog{padding:16px}.create-dialog-header h2{font-size:20px}}
 .import-dialog{width:100%;margin-top:16px}.create-dialog:has(.whole-home){width:min(940px,calc(100% - 24px))}.project-list-heading{margin-top:0}.create-dialog-tabs button{white-space:normal}
 .create-dialog{animation:none!important;margin:auto}.create-dialog-tabs{margin-bottom:20px;display:grid;padding:4px;border-radius:999px}.create-dialog-tabs :deep(button){border:0;border-radius:999px;background:transparent!important;box-shadow:none}.create-dialog-tabs :deep(button[aria-pressed=true]){color:var(--accent);background:transparent!important}.create-mode-content{animation:mode-in 240ms var(--motion-ease) both;min-width:0}.create-mode-content :deep(.button){border-radius:999px}.create-dialog .import-dialog{border-radius:999px}@keyframes mode-in{from{opacity:.45}to{opacity:1}}@media(prefers-reduced-motion:reduce){.create-mode-content{animation:none}}
+
+/* The mode body is measured at its destination width, not repeatedly reflowed
+   through every intermediate frame. The shell clips only while resizing. */
+.create-dialog{--create-width:min(620px,calc(100dvw - 24px));--create-pad:24px;width:var(--create-width);padding:var(--create-pad);overflow-x:hidden;overflow-y:auto;scrollbar-gutter:stable}
+.create-dialog[data-mode=whole]{--create-width:min(940px,calc(100dvw - 24px));width:var(--create-width)}
+.create-dialog[data-resizing]{overflow:hidden;scrollbar-gutter:stable}
+.create-mode-content{width:calc(var(--create-width) - var(--create-pad) - var(--create-pad) - 8px);max-width:none;animation:mode-in 280ms var(--motion-ease) both}
+.create-dialog .create-dialog-tabs,.create-dialog .import-dialog{min-width:0}
+@media(max-width:600px){.create-dialog{--create-pad:16px}}
+@media(prefers-reduced-motion:reduce){.create-mode-content{animation:none}}
 </style>
