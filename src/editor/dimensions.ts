@@ -12,3 +12,9 @@ export function wallDimensions(walls:readonly Wall[],offset=48){
  return [{id:w.id,a,b,from:w.start,to:w.end,text,angle,outer,length:l}]
  })
 }
+
+// Detached I-shaped dimension: perpendicular end caps, no extension into the wall.
+export function dimensionPath(d:ReturnType<typeof wallDimensions>[number],halfTick=6){
+ const dx=d.b.x-d.a.x,dy=d.b.y-d.a.y,len=Math.hypot(dx,dy)||1,nx=-dy/len*halfTick,ny=dx/len*halfTick
+ return `M${d.a.x} ${d.a.y}L${d.b.x} ${d.b.y}M${d.a.x-nx} ${d.a.y-ny}L${d.a.x+nx} ${d.a.y+ny}M${d.b.x-nx} ${d.b.y-ny}L${d.b.x+nx} ${d.b.y+ny}`
+}
