@@ -1,0 +1,13 @@
+<script setup lang="ts">
+import {ref,computed,watch,nextTick,onUnmounted} from 'vue'
+const props=defineProps<{modelValue:string;options:{id:string;label:string}[];label:string}>()
+const emit=defineEmits<{change:[id:string]}>()
+const bubble=ref<HTMLElement>(),index=computed(()=>Math.max(0,props.options.findIndex(o=>o.id===props.modelValue)))
+let animation:Animation|undefined,sequence=0
+watch(index,async(next,prev)=>{const token=++sequence,b=bubble.value;if(!b)return;const old=b.getBoundingClientRect(),track=b.parentElement!.getBoundingClientRect(),unit=b.offsetWidth||1;const from=(old.left-track.left-4)/unit*100;animation?.cancel();await nextTick();if(token!==sequence||!bubble.value||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;const to=next*100,dir=Math.sign(next-prev),mid=from+(to-from)*.58
+ animation=b.animate([{transform:'translateX('+from+'%) scale(1)'},{transform:'translateX('+mid+'%) scale(1.12,.86)',offset:.55},{transform:'translateX('+(to+dir*3)+'%) scale(.99,1.025)',offset:.84},{transform:'translateX('+to+'%) scale(1)'}],{duration:390,easing:'cubic-bezier(.22,.72,.24,1)'})
+},{flush:'pre'})
+onUnmounted(()=>{sequence++;animation?.cancel()})
+</script>
+<template><div class="liquid-tabs" role="group" :aria-label="label" :style="{'--tab-count':options.length}"><span ref="bubble" class="liquid-pill" data-testid="liquid-pill" aria-hidden="true" :style="{transform:'translateX('+index*100+'%)'}"></span><button v-for="o in options" :key="o.id" type="button" :aria-pressed="modelValue===o.id" @click="emit('change',o.id)">{{o.label}}</button></div></template>
+<style scoped>.liquid-tabs{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(var(--tab-count),minmax(0,1fr));padding:4px;background:#f5f5f7;border-radius:999px}.liquid-pill{position:absolute;z-index:0;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/var(--tab-count));border-radius:999px;background:white;border:1px solid #e4e4e9;box-shadow:0 2px 7px #00000012;pointer-events:none}.liquid-tabs button{position:relative;z-index:1;border:0;background:transparent;min-height:40px;padding:8px 4px;border-radius:999px;font-size:14px;color:var(--muted);font-weight:500;transition:color var(--motion-fast)}.liquid-tabs button[aria-pressed=true]{color:var(--accent)}.liquid-tabs button:active{opacity:.65}@media(max-width:600px){.liquid-tabs button{font-size:12px;min-height:44px}}</style>
