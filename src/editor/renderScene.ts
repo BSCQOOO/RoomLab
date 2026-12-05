@@ -59,7 +59,7 @@ function footprint(f:FurniturePlacement){
 }
 export function buildRenderScene(plan:PreviewPlan){
  const rooms=detectRooms(plan.walls)
- const floors=rooms.map((room,i)=>{const name=displayRoomName(room,i,plan.roomNames),tile=/厨|卫|浴|阳台|玄关|洗衣/.test(name);return {id:room.id,name,tile,path:polygonPath([room.points,...room.holes].map(r=>r.map(p=>projectPoint3(p)))),label:projectPoint3(room.label)}})
+ const floors=rooms.map((room,i)=>{const name=displayRoomName(room,i,plan.roomNames),tile=/厨|卫|浴|阳台|玄关|洗衣/.test(name);return {id:room.id,name,tile,path:polygonPath([room.points,...room.holes].map(r=>r.map(p=>projectPoint3(p)))),label:projectPoint3(room.label),light:[] as Point[][]}})
  const solids:Solid[]=[],floorItems:Solid[]=[]
  for(const w of plan.walls){
   const l=distance(w.start,w.end);if(l<.01)continue
@@ -78,6 +78,14 @@ export function buildRenderScene(plan:PreviewPlan){
     const sill=o.kind==='floorWindow'?0:Math.min(20,h*.27)
     add(a,b,0,sill,'wall','#746b60','sill-'+o.id)
     add(a,b,sill,h,'glass','#b7cdd0','window-'+o.id)
+    const ux=(w.end.x-w.start.x)/l,uy=(w.end.y-w.start.y)/l,center={x:w.start.x+(a+b)/2*ux,y:w.start.y+(a+b)/2*uy}
+    for(const sign of [-1,1]){
+     const room=rooms.find(r=>pointInRoom({x:center.x+nx*sign*(w.thickness/2+3),y:center.y+ny*sign*(w.thickness/2+3)},r))
+     if(!room)continue
+     const start={x:w.start.x+a*ux+nx*sign*w.thickness/2,y:w.start.y+a*uy+ny*sign*w.thickness/2},end={x:w.start.x+b*ux+nx*sign*w.thickness/2,y:w.start.y+b*uy+ny*sign*w.thickness/2}
+     const reach=Math.min(230,Math.max(95,(b-a)*1.45)),dx=nx*sign*reach+ux*reach*.25,dy=ny*sign*reach+uy*reach*.25
+     floors.find(f=>f.id===room.id)?.light.push([start,end,{x:end.x+dx,y:end.y+dy},{x:start.x+dx,y:start.y+dy}].map(p=>projectPoint3(p)))
+    }
    }else if(o.kind!=='opening'&&o.open<.1){add(a,b,0,Math.min(h,42),'door','#ae8d68','door-'+o.id)}
    cursor=b
   }
