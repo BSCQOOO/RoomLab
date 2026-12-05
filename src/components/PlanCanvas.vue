@@ -7,13 +7,12 @@ import {loadTemplates,placePreview,mergeTemplate,type RoomTemplate} from '../edi
 import {displayRoomName,type RoomNames} from '../editor/roomNames'
 import {usePlanHistory,type PlanState} from '../editor/history'
 import {openingAt,openingCatalog,openingCenter,validOpening} from '../editor/openings'
-import {saveCustomFurniture,removeCustomFurniture} from '../services/customFurniture'
 import {loadFurnitureSets,instantiateSet,type FurnitureSet} from '../editor/furnitureSets'
 import {snapFurniture,type SnapResult} from '../editor/furnitureSnap'
-import {wallDimensions,dimensionPath} from '../editor/dimensions'
+import ArchitecturalDimensions from './ArchitecturalDimensions.vue'
 import {corners,findCollisions} from '../editor/spatialAnalysis'
 import {loadFurniture} from '../services/resources'
-import {containsFurniture,furnitureTransform,newPlacement,validFurniture,shapes,orderFurniture} from '../editor/furniture'
+import {containsFurniture,furnitureTransform,newPlacement,validFurniture,orderFurniture} from '../editor/furniture'
 import FurnitureSymbol from './FurnitureSymbol.vue'
 import UiIcon from './UiIcon.vue'
 import FurnitureShelf from './FurnitureShelf.vue'
@@ -52,10 +51,7 @@ let setController:AbortController|undefined
 const activeSet=computed(()=>sets.value.find(s=>s.id===setId.value))
 const setPreview=computed(()=>{if(!activeSet.value||!setCursor.value)return [];try{return instantiateSet(activeSet.value,resources.value,setCursor.value,setAngle.value)}catch{return []}})
 async function fetchSets(){setController?.abort();const ctrl=new AbortController();setController=ctrl;setLoading.value=true;setError.value='';try{sets.value=await loadFurnitureSets(ctrl.signal)}catch(e){if(!ctrl.signal.aborted)setError.value=e instanceof Error?e.message:'套装加载失败'}finally{if(setController===ctrl)setLoading.value=false}}
-function chooseSet(){setTool(setId.value?'set':'select')}
-const shapeLabels:Record<Furniture['shape'],string>={sofa:'沙发',bed:'床',table:'圆桌',plant:'绿植',cabinet:'柜体',chair:'椅子',desk:'书桌',rug:'地毯',toilet:'坐便器',bath:'浴缸',sink:'洗手台',sectional:'转角沙发',dining:'餐桌',coffee:'茶几',fridge:'冰箱',stove:'灶台',washer:'洗衣机',shower:'淋浴房',tv:'电视柜',bookshelf:'书架',counter:'厨房台面',bench:'长凳',singlebed:'单人床',piano:'钢琴',tubcorner:'转角浴缸'}
-function removeResource(){const r=activeResource.value;if(r?.category!=='自定义')return;if(!window.confirm('删除此自定义资源？已放置实例将保留。'))return;safe(()=>{removeCustomFurniture(r.id);resources.value=resources.value.filter(x=>x.id!==r.id);furnitureId.value='';setTool('select')})}
-const custom=ref(false),customName=ref(''),customWidth=ref(100),customDepth=ref(60),customColor=ref('#b4aa94'),customShape=ref<Furniture['shape']>('cabinet')
+function selectSet(id:string){setId.value=id;setAngle.value=0;setTool(id?'set':'select')}
 let furnitureController:AbortController|undefined
 const activeResource=computed(()=>resources.value.find(r=>r.id===furnitureId.value))
 const chosenFurniture=computed(()=>furniture.value.find(f=>f.id===selectedFurniture.value))
@@ -77,14 +73,12 @@ function rotatePlacement(step=90){if(tool.value==='furniture'){placementRotation
 let handledFurnitureId:string|undefined
 function selectRequestedFurniture(){const id=props.requestedFurniture;if(!id){handledFurnitureId=undefined;return}if(id===handledFurnitureId||furnitureLoading.value||!resources.value.length)return;const item=resources.value.find(r=>r.id===id);if(item){handledFurnitureId=id;changeGroup('furnish');chooseFurniture(id);emit('error','')}else if(!furnitureError.value)emit('error','所选家具资源已不存在')}
 watch(()=>[props.requestedFurniture,furnitureLoading.value,resources.value],selectRequestedFurniture)
-function addCustom(){safe(()=>{const r:Furniture={id:newId(),name:customName.value.trim(),category:'自定义',width:Number(customWidth.value),depth:Number(customDepth.value),color:customColor.value,shape:customShape.value};validFurniture(newPlacement(r,{x:0,y:0}));saveCustomFurniture(r);resources.value=[...resources.value,r];chooseFurniture(r.id);custom.value=false})}
 function editFurniture(patch:Partial<FurniturePlacement>){const item=chosenFurniture.value;if(!item)return;safe(()=>{const next={...item,...patch};validFurniture(next);history.applyFurniture(furniture.value.map(f=>f.id===item.id?next:f))})}
 function furnitureNumber(field:'width'|'depth'|'rotation',e:Event){editFurniture({[field]:Number((e.target as HTMLInputElement).value)})}
 function deleteFurniture(){safe(()=>{history.applyFurniture(furniture.value.filter(f=>f.id!==selectedFurniture.value));selectedFurniture.value=undefined})}
 function duplicateFurniture(){const item=chosenFurniture.value;if(!item)return;safe(()=>{const next={...item,id:newId(),position:{x:item.position.x+20,y:item.position.y+20}};history.applyFurniture([...furniture.value,next]);selectedFurniture.value=next.id})}
 function magneticPoint(item:FurniturePlacement,p:Point){if(!snapEnabled.value){magnet.value=undefined;return canonical(p)}const result=snapFurniture({...item,position:p},walls.value,furniture.value,Math.min(30,12/screenScale()));magnet.value=result;return result.position}
 function placementPoint(p:Point){const r=activeResource.value;return r?magneticPoint({id:'preview',resourceId:r.id,resource:r,position:p,width:r.width,depth:r.depth,rotation:placementRotation.value},p):furniturePoint(p)}
-const dimensions=computed(()=>wallDimensions(walls.value,Math.max(48,36/camera.value.zoom)))
 function furniturePoint(p:Point){return snapEnabled.value?{x:Math.round(p.x/5)*5,y:Math.round(p.y/5)*5}:canonical(p)}
 const canvasBackground=computed(()=>props.background??{color:'#f7f7f9',pattern:'grid' as const})
 const showBackground=ref(false),backgroundButton=ref<HTMLButtonElement>(),backgroundPopup=ref<HTMLElement>(),backgroundPos=ref({left:0,top:0})
@@ -97,10 +91,10 @@ function changeMode(id:string){if(id==='opening')openStructure('opening');else i
 
 const compactTools=ref(true)
 const toolGroup=ref<'structure'|'furnish'>(window.matchMedia('(max-width:900px)').matches?'structure':'furnish')
-const mobilePanel=ref(true)
+const mobilePanel=ref(true),dockCollapsed=ref(false)
 const groupTitles=[{id:'furnish',label:'家具与套装'},{id:'structure',label:'户型与门窗'}]
-function changeGroup(g:string){if(g!=='furnish'&&g!=='structure')return;toolGroup.value=g;mobilePanel.value=true;if(g!=='furnish'&&tool.value==='furniture')setTool('select')}
-function openStructure(t:'opening'|'wall'){toolGroup.value='structure';mobilePanel.value=true;setTool(t)}
+function changeGroup(g:string){if(g!=='furnish'&&g!=='structure')return;toolGroup.value=g;mobilePanel.value=true;dockCollapsed.value=false;if(g!=='furnish'&&tool.value==='furniture')setTool('select')}
+function openStructure(t:'opening'|'wall'){toolGroup.value='structure';mobilePanel.value=true;dockCollapsed.value=false;setTool(t)}
 
 function setBackground(patch:Partial<CanvasBackground>){safe(()=>props.saveBackground({...canvasBackground.value,...patch}))}
 function backgroundColor(e:Event){setBackground({color:(e.target as HTMLInputElement).value})}
@@ -191,7 +185,7 @@ function endDrag(e:PointerEvent){
 }
 function zoomBy(factor:number,center?:Point){const old=camera.value,z=Math.max(.25,Math.min(5,old.zoom*factor)),p=center??{x:old.x+500/old.zoom,y:old.y+350/old.zoom};camera.value={zoom:z,x:p.x-(p.x-old.x)*old.zoom/z,y:p.y-(p.y-old.y)*old.zoom/z}}
 function onWheel(e:WheelEvent){zoomBy(Math.exp(-e.deltaY*.0015),world(e))}
-function fit(){const points=[...vertices.value,...furniture.value.flatMap(corners)];if(!points.length){camera.value={x:-100,y:-100,zoom:1};return}const xs=points.map(p=>p.x),ys=points.map(p=>p.y),a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...ys),d=Math.max(...ys),z=Math.max(.25,Math.min(5,820/Math.max(b-a,1),520/Math.max(d-c,1)));camera.value={zoom:z,x:(a+b)/2-500/z,y:(c+d)/2-350/z}}
+function fit(){const points=[...vertices.value,...furniture.value.flatMap(corners)];if(!points.length){camera.value={x:-100,y:-100,zoom:1};return}const xs=points.map(p=>p.x),ys=points.map(p=>p.y),a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...ys),d=Math.max(...ys),z=Math.max(.25,Math.min(5,760/Math.max(b-a,1),460/Math.max(d-c,1)));camera.value={zoom:z,x:(a+b)/2-500/z,y:(c+d)/2-350/z}}
 function stop(){setCursor.value=undefined;furnitureCursor.value=undefined;openingPreview.value=undefined;anchor.value=undefined;hover.value=undefined;templateCursor.value=undefined;if(tool.value==='template'||tool.value==='opening'||tool.value==='furniture'||tool.value==='set')tool.value='wall'}
 function undo(){stop();selected.value=undefined;selectedOpening.value=undefined;selectedFurniture.value=undefined;safe(history.undo)}
 function redo(){stop();selected.value=undefined;selectedOpening.value=undefined;selectedFurniture.value=undefined;safe(history.redo)}
@@ -255,7 +249,7 @@ onMounted(()=>{window.addEventListener('keydown',onKey);window.addEventListener(
 const polygon=(p:Point[])=>p.map(q=>q.x+','+q.y).join(' ')
 const midpoint=(w:Wall)=>({x:(w.start.x+w.end.x)/2,y:(w.start.y+w.end.y)/2})
 </script>
-<template><div class="plan-workbench workspace-grid workspace-v3 workspace-v4">
+<template><div class="plan-workbench workspace-grid workspace-v3 workspace-v4" :class="{'dock-collapsed':dockCollapsed}">
 <div class="plan-toolbar workspace-toolbar" role="toolbar" aria-label="绘图工具"><slot name="title"/><div class="workspace-toolstrip">
    <LiquidTabs class="mode-tabs" label="画布模式" :options="modeOptions" :model-value="tool" @change="changeMode"/><span class="tool-separator"></span><button :disabled="!history.canUndo.value" @click="undo"><UiIcon name="undo" :size="18"/>撤销</button><button :disabled="!history.canRedo.value" @click="redo"><UiIcon name="redo" :size="18"/>重做</button><button v-show="tool==='wall'" :disabled="!anchor" @click="stop">结束绘制</button><button ref="backgroundButton" :aria-expanded="showBackground" @click="toggleBackground"><UiIcon name="settings" :size="18"/>画布背景</button>
    </div><div class="workspace-options"><label class="snap-toggle"><input v-model="snapEnabled" type="checkbox">智能吸附</label><label class="snap-toggle"><input v-model="showCollisions" type="checkbox">碰撞提醒</label>
@@ -272,7 +266,7 @@ const midpoint=(w:Wall)=>({x:(w.start.x+w.end.x)/2,y:(w.start.y+w.end.y)/2})
     <rect :x="camera.x" :y="camera.y" :width="1000/camera.zoom" :height="700/camera.zoom" data-testid="canvas-background" :fill="canvasBackground.pattern==='grid'?'url(#major-grid)':canvasBackground.pattern==='dots'?'url(#dot-grid)':canvasBackground.color"/>
     <g v-for="(r,i) in rooms" :key="r.id" pointer-events="none"><path data-testid="room-face" :d="roomPath(r)" fill-rule="evenodd" fill="#eceef1" fill-opacity=".88"/><text :x="r.label.x" :y="r.label.y-5" text-anchor="middle" class="room-label" :font-size="15/camera.zoom" data-testid="room-name">{{displayRoomName(r,i,roomNames)}}</text><text :x="r.label.x" :y="r.label.y+15/camera.zoom" text-anchor="middle" class="room-label" :font-size="12/camera.zoom">{{r.area.toFixed(2)}} m²</text></g>
     <g v-for="w in walls" :key="w.id" pointer-events="none"><line data-testid="wall-segment" :x1="w.start.x" :y1="w.start.y" :x2="w.end.x" :y2="w.end.y" :stroke="chosen?.id===w.id?'#777780':'#45454b'" :stroke-width="w.thickness" stroke-linecap="square"/><text v-if="chosen?.id===w.id" :x="midpoint(w).x" :y="midpoint(w).y-12/camera.zoom" text-anchor="middle" :font-size="12/camera.zoom" class="room-label">{{(distance(w.start,w.end)/100).toFixed(2)}} m</text></g>
-    <g v-if="showDimensions" pointer-events="none" class="wall-dimensions"><g v-for="d in dimensions" :key="d.id" data-testid="wall-dimension"><path :d="dimensionPath(d,Math.min(10,5/screenScale()))" fill="none" stroke="#74747b" stroke-width=".8" vector-effect="non-scaling-stroke"/><text :x="d.text.x" :y="d.text.y" :transform="'rotate('+d.angle+' '+d.text.x+' '+d.text.y+')'" :font-size="13/camera.zoom" fill="#515154" stroke="#f7f7f9" stroke-width="2" paint-order="stroke" text-anchor="middle">{{Math.round(d.length*10)}} mm</text><text data-testid="wall-thickness-dimension" :data-thickness="Math.round(d.thickness*10)" :x="d.text.x" :y="d.text.y" :transform="'rotate('+d.angle+' '+d.text.x+' '+d.text.y+')'" :dy="-14/camera.zoom" :font-size="10/camera.zoom" fill="#6e6e73" stroke="#f7f7f9" stroke-width="2" paint-order="stroke" text-anchor="middle">厚 {{Math.round(d.thickness*10)}} mm</text></g></g>
+    <ArchitecturalDimensions v-if="showDimensions" :walls="walls" :zoom="camera.zoom" :scale="screenScale()"/>
     <OpeningSymbol v-for="o in openings" :key="o.id" :item="o" :wall="wallFor(o.wallId)" :selected="o.id===selectedOpening"/>
     <g v-if="openingPreview&&tool==='opening'" opacity=".55"><OpeningSymbol :item="openingPreview.item" :wall="openingPreview.wall"/></g>
     <g v-for="f in renderedFurniture" :key="f.id" :transform="furnitureTransform(f)" data-testid="furniture-placement" pointer-events="none"><FurnitureSymbol v-if="f.resource" :item="f.resource"/><rect v-else width="100" height="100" rx="5" fill="#d7cfbd"/><rect v-if="showCollisions&&conflicted.has(f.id)" data-testid="collision-mark" width="100" height="100" fill="#ff3b3030" stroke="#d82c28" stroke-width="2" vector-effect="non-scaling-stroke"/><rect v-if="f.id===selectedFurniture&&!conflicted.has(f.id)" width="100" height="100" fill="none" stroke="#73737b" stroke-width="2" vector-effect="non-scaling-stroke" stroke-dasharray="5 3"/></g>
@@ -295,17 +289,17 @@ const midpoint=(w:Wall)=>({x:(w.start.x+w.end.x)/2,y:(w.start.y+w.end.y)/2})
   </div>
   <div class="plan-status"><span>{{tool==='wall'?(anchor?'继续绘制 / Esc 结束':'点击设置墙体起点'):tool==='pan'?'拖动画布 · 双指缩放':tool==='template'?'点击画布放置模块 / Esc 结束':tool==='opening'?'点击墙体放置门窗':tool==='furniture'?'拖放或点击画布 · R 旋转 1°':tool==='set'?'点击画布放置套装':'点击物件查看属性或拖动家具'}}</span><span v-if="hover">{{names[hover.kind]}}</span><span data-testid="room-summary">房间 {{rooms.length}} · {{totalArea.toFixed(2)}} m²</span><span>墙段 {{walls.length}}</span><span v-if="showCollisions&&collisions.length" data-testid="collision-summary" class="collision-note">{{collisions.length}} 处可能碰撞{{furniturePreview||moving?' · 当前拖动':''}}</span></div>
   </section>
-<aside class="workspace-tools" data-testid="workspace-tools"><div class="tool-tabs"><LiquidTabs class="tool-tab-list" :options="groupTitles" :model-value="toolGroup" label="设计工具分类" @change="changeGroup"/><button class="mobile-tools-toggle" :aria-expanded="mobilePanel" @click="mobilePanel=!mobilePanel">{{mobilePanel?'收起工具':'展开工具'}}</button></div>
-  <div :class="['tool-groups',{'mobile-open':mobilePanel}]">
+<aside class="workspace-tools" data-testid="workspace-tools"><div class="tool-tabs"><LiquidTabs class="tool-tab-list" :options="groupTitles" :model-value="toolGroup" label="设计工具分类" @change="changeGroup"/><button class="dock-toggle" :aria-expanded="!dockCollapsed" @click="dockCollapsed=!dockCollapsed;mobilePanel=!dockCollapsed">{{dockCollapsed?'展开资源栏':'收起资源栏'}} <span aria-hidden="true">{{dockCollapsed?'⌃':'⌄'}}</span></button></div>
+  <div v-show="!dockCollapsed" :class="['tool-groups',{'mobile-open':mobilePanel}]">
   <div class="tool-section" :class="{'section-inactive':compactTools&&toolGroup!=='structure'}" data-tool-group="structure">
   <div class="plan-toolbar template-toolbar structure-card"><strong><UiIcon name="plan" :size="17"/>户型模块</strong><label>模块类型 <select aria-label="户型模块" :value="templateId" :disabled="templateLoading" @change="chooseTemplate"><option value="">{{templateLoading?'加载中…':'选择模块'}}</option><option v-for="t in templates" :key="t.id" :value="t.id">{{t.name}}</option></select></label><label v-if="templateId">旋转角度 <span class="structure-unit"><input v-model.number="templateAngle" type="number" min="-360" max="360" @change="templateAngle=Number.isFinite(Number(templateAngle))?Number(templateAngle)%360:0"><span>°</span></span></label><button v-if="templateId" :aria-pressed="tool==='template'" @click="setTool('template')">放置模块</button><span v-if="templateError" role="alert">{{templateError}} <button @click="fetchTemplates">重试</button></span></div>
   <div class="plan-toolbar template-toolbar structure-card"><strong><UiIcon name="wall" :size="17"/>门窗</strong><label>门窗类型 <select v-model="openingKind" aria-label="门窗类型" @change="chooseOpening"><option v-for="o in openingCatalog" :key="o.kind" :value="o.kind">{{o.name}}</option></select></label><label>门窗宽度 <span class="structure-unit"><input v-model.number="openingWidth" type="number" min="20" max="1000" aria-label="门窗宽度"><span>cm</span></span></label><button :aria-pressed="tool==='opening'" @click="setTool('opening')">放置门窗</button></div>
   <form v-if="rooms.length" class="plan-toolbar template-toolbar structure-card" @submit.prevent="saveRoomName"><strong><UiIcon name="home" :size="17"/>房间命名</strong><label>命名房间 <select v-model="roomNameId" aria-label="命名房间" @change="changeRoomNameTarget"><option value="">选择房间</option><option v-for="(r,i) in rooms" :key="r.id" :value="r.id">{{displayRoomName(r,i,roomNames)}}</option></select></label><label v-if="roomNameId">房间名称 <input v-model="roomNameDraft" aria-label="房间名称" maxlength="60" placeholder="留空恢复默认"></label><button type="submit" :disabled="!roomNameId">保存房间名称</button></form>
   </div><div class="tool-section" :class="{'section-inactive':compactTools&&toolGroup!=='furnish'}" data-tool-group="furnish">
-  <FurnitureShelf :items="resources" :selected="furnitureId" :loading="furnitureLoading" :error="furnitureError" @select="chooseFurniture" @dragstart="beginShelfDrag" @dragend="endShelfDrag" @retry="fetchFurniture"/>
-  <div class="plan-toolbar template-toolbar furniture-actions"><label class="thickness-control">墙厚 <input aria-label="新建墙体厚度" v-model.number="thickness" type="number" min="5" max="60" step="1" @change="thickness=Math.max(5,Math.min(60,Number(thickness)||12))"> cm</label><button v-if="tool==='furniture'" @click="rotatePlacement()">旋转 {{placementRotation}}°</button><button @click="custom=!custom">自定义家具</button><button v-if="activeResource?.category==='自定义'" @click="removeResource">删除自定义资源</button></div>
-  <form v-if="custom" class="plan-toolbar template-toolbar" @submit.prevent="addCustom"><label>名称 <input v-model="customName" required maxlength="60" style="width:110px"></label><label>宽 <input v-model.number="customWidth" type="number" min="5" max="2000" required></label><label>深 <input v-model.number="customDepth" type="number" min="5" max="2000" required></label><label>颜色 <input v-model="customColor" type="color"></label><label>外形 <select v-model="customShape"><option v-for="s in shapes" :key="s" :value="s">{{shapeLabels[s]}}</option></select></label><button type="submit">创建并放置</button></form>
-  <div class="plan-toolbar template-toolbar"><label>家具套装 <select v-model="setId" aria-label="家具套装" :disabled="setLoading||furnitureLoading" @change="chooseSet"><option value="">{{setLoading?'加载中…':'选择套装'}}</option><option v-for="s in sets" :key="s.id" :value="s.id">{{s.name}}</option></select></label><label v-if="activeSet">套装角度 <input v-model.number="setAngle" type="number" @change="setAngle=Number.isFinite(Number(setAngle))?Number(setAngle)%360:0">°</label><button v-if="activeSet" :aria-pressed="tool==='set'" @click="setTool('set')">放置套装</button><span v-if="setError" role="alert">{{setError}} <button @click="fetchSets">重试</button></span></div>
+  <FurnitureShelf :items="resources" :selected="furnitureId" :loading="furnitureLoading" :error="furnitureError" :sets="sets" :set-id="setId" :set-loading="setLoading" :set-error="setError" @select="chooseFurniture" @dragstart="beginShelfDrag" @dragend="endShelfDrag" @retry="fetchFurniture" @select-set="selectSet" @retry-sets="fetchSets"/>
+  <div class="plan-toolbar template-toolbar furniture-actions"><label class="thickness-control">墙厚 <input aria-label="新建墙体厚度" v-model.number="thickness" type="number" min="5" max="60" step="1" @change="thickness=Math.max(5,Math.min(60,Number(thickness)||12))"> cm</label><button v-if="tool==='furniture'" @click="rotatePlacement()">旋转 {{placementRotation}}°</button><template v-if="activeSet&&tool==='set'"><label>套装角度 <input v-model.number="setAngle" type="number" @change="setAngle=Number.isFinite(Number(setAngle))?Number(setAngle)%360:0">°</label><button @click="setTool('set')">放置套装</button></template></div>
+  
+  
     </div></div>
   </aside>
 <Teleport to="body"><div v-if="showBackground" ref="backgroundPopup" class="background-popover" role="dialog" aria-label="画布背景设置" :style="{left:backgroundPos.left+'px',top:backgroundPos.top+'px'}"><div class="background-heading"><strong>画布背景</strong><button aria-label="关闭背景设置" @click="showBackground=false">×</button></div><div class="background-fields"><label>背景颜色 <input aria-label="背景颜色" type="color" :value="canvasBackground.color" @change="backgroundColor"></label><label>背景样式 <select aria-label="背景样式" :value="canvasBackground.pattern" @change="backgroundPattern"><option value="grid">网格</option><option value="dots">点阵</option><option value="plain">纯色</option></select></label><button @click="setBackground({color:'#f7f7f9',pattern:'grid'})">恢复默认背景</button></div></div></Teleport>
@@ -380,4 +374,8 @@ const midpoint=(w:Wall)=>({x:(w.start.x+w.end.x)/2,y:(w.start.y+w.end.y)/2})
 @media(min-width:901px){.workspace-v4 .tool-section[data-tool-group=structure]:not(.section-inactive){height:100%;min-height:0;overflow:hidden}.workspace-v4 .tool-section[data-tool-group=structure]>.structure-card{overflow:visible}}
 @media(min-width:901px) and (max-width:1100px){.workspace-v4 .tool-section[data-tool-group=structure]>.structure-card{padding:6px;gap:4px}.workspace-v4 .tool-section[data-tool-group=structure] .structure-card label{grid-template-columns:54px minmax(0,1fr);font-size:11px}}
 @media(max-width:900px){.workspace-v4 .tool-section[data-tool-group=structure]:not(.section-inactive){grid-template-columns:1fr;height:auto}.workspace-v4 .tool-section[data-tool-group=structure]>.structure-card{height:auto;padding:10px;gap:7px}.workspace-v4 .structure-card select,.workspace-v4 .structure-card input:not([type=color]),.workspace-v4 .structure-card button{min-height:40px;height:40px;font-size:14px}.workspace-v4 .tool-section[data-tool-group=structure] .structure-card label{grid-template-columns:85px minmax(0,1fr);font-size:13px}}
+
+.workspace-v4 .tool-tabs{justify-content:space-between}.dock-toggle{border:0;background:#f5f5f7!important;border-radius:999px;padding:4px 12px!important;min-height:30px!important;margin-left:auto;white-space:nowrap!important}.dock-toggle:hover{box-shadow:0 2px 9px #00000012}
+@media(min-width:901px){.workspace-v4.dock-collapsed{--dock-height:44px}.workspace-v4.dock-collapsed .workspace-tools{padding-bottom:0}.workspace-v4 .tool-section[data-tool-group=furnish]:not(.section-inactive){grid-template-columns:minmax(0,1fr) 142px}.workspace-v4 .tool-section[data-tool-group=furnish]>.furniture-actions{grid-row:1/-1;align-content:start}}
+@media(max-width:900px){.dock-toggle{min-height:40px!important}}
 </style>
