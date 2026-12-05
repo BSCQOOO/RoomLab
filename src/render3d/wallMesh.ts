@@ -22,21 +22,44 @@ export function wallLayers(volumes:WallVolume[]){
 function shapes(area:MultiPolygon){
  return area.map(poly=>{const ring=(p:Pair[])=>p.slice(0,-1).map(([x,z])=>new T.Vector2(x,-z));const s=new T.Shape(ring(poly[0]));for(const hole of poly.slice(1))s.holes.push(new T.Path(ring(hole)));return s})
 }
-export function createWallMesh(volumes:WallVolume[],wallMaterial:T.Material,capMaterial:T.Material){
+// Build only real boundary faces, with outward normals and metre-based UVs.
+// No discarded extrude faces or overlapping coplanar triangles.
+export function boundaryGeometry(area:MultiPolygon,bottom:number,top:number){
+ const positions:number[]=[],normals:number[]=[],uvs:number[]=[]
+ for(const poly of area)for(const [index,ring] of poly.entries()){
+  const signed=ring.slice(0,-1).reduce((a,p,i)=>a+p[0]*ring[i+1][1]-ring[i+1][0]*p[1],0)
+  const reverse=(signed>0)!==(index===0);let u=0
+  for(let i=0;i<ring.length-1;i++){
+   const a=ring[i],b=ring[i+1],p=reverse?b:a,q=reverse?a:b,dx=q[0]-p[0],dz=q[1]-p[1],len=Math.hypot(dx,dz)
+   if(len<1e-8)continue
+   const v=(x:number,y:number,z:number,t:number)=>{positions.push(x,y,z);normals.push(dz/len,0,-dx/len);uvs.push(t,y)}
+   v(p[0],bottom,p[1],u);v(p[0],top,p[1],u);v(q[0],top,q[1],u+len)
+   v(p[0],bottom,p[1],u);v(q[0],top,q[1],u+len);v(q[0],bottom,q[1],u+len);u+=len
+  }
+ }
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setAttribute('normal',new T.Float32BufferAttribute(normals,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));geo.computeBoundingSphere();return geo
+}
+export function createWallMesh(volumes:WallVolume[],wallMaterial:T.Material,capMaterial:T.Material,skirtingMaterial:T.Material=wallMaterial){
  const group=new T.Group();group.name='unified-wall-shell';const layers=wallLayers(volumes)
+ function side(area:MultiPolygon,bottom:number,top:number,material:T.Material,kind:string){
+  if(top-bottom<1e-7)return
+  const o=new T.Mesh(boundaryGeometry(area,bottom,top),material);o.castShadow=true;o.receiveShadow=true;o.userData.kind=kind;group.add(o)
+ }
+ function horizontal(area:MultiPolygon,height:number,material:T.Material,kind:string,down=false){
+  for(const shape of shapes(area)){const geo=new T.ShapeGeometry(shape);geo.rotateX(down?Math.PI/2:-Math.PI/2)
+   // Down-facing surfaces use the same x/z coordinates, not a mirrored footprint.
+   if(down){geo.scale(1,1,-1);const normal=geo.getAttribute('normal');for(let j=0;j<normal.count;j++)normal.setXYZ(j,0,-1,0);const ix=geo.index;if(ix)for(let j=0;j<ix.count;j+=3){const a=ix.getX(j+1);ix.setX(j+1,ix.getX(j+2));ix.setX(j+2,a)}}
+   const o=new T.Mesh(geo,material);o.position.y=height;o.castShadow=true;o.receiveShadow=true;o.userData.kind=kind;group.add(o)
+  }
+ }
  for(const [i,l] of layers.entries()){
   if(!l.area.length)continue
-  for(const shape of shapes(l.area)){
-   const geo=new T.ExtrudeGeometry(shape,{depth:l.top-l.bottom,bevelEnabled:false});geo.rotateX(-Math.PI/2)
-   // Retain side faces only; top faces are separately triangulated without overlaps.
-   const sides=geo.groups.filter(g=>g.materialIndex===1);geo.clearGroups();for(const g of sides)geo.addGroup(g.start,g.count,0)
-   const side=new T.Mesh(geo,[wallMaterial]);side.position.y=l.bottom;side.castShadow=true;side.receiveShadow=true;side.userData.kind='wall';group.add(side)
-  }
-  const next=layers[i+1]?.area??[],exposed=next.length?clipping.difference(l.area,next):l.area
-  for(const shape of shapes(exposed)){
-   const geo=new T.ShapeGeometry(shape);geo.rotateX(-Math.PI/2)
-   const mesh=new T.Mesh(geo,capMaterial);mesh.position.y=l.top;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.kind='wall-cap';group.add(mesh)
-  }
+  const skirtEnd=Math.min(l.top,.075)
+  if(l.bottom<skirtEnd)side(l.area,l.bottom,skirtEnd,skirtingMaterial,'baseboard')
+  side(l.area,Math.max(l.bottom,skirtEnd),l.top,wallMaterial,'wall')
+  const next=layers[i+1]?.area??[],prev=layers[i-1]?.area??[]
+  horizontal(next.length?clipping.difference(l.area,next):l.area,l.top,capMaterial,'wall-cap')
+  horizontal(prev.length?clipping.difference(l.area,prev):l.area,l.bottom,wallMaterial,'wall-bottom',true)
  }
  return group
 }

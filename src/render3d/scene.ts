@@ -14,7 +14,7 @@ export function buildModel(plan:PreviewPlan,detail:Detail='high',textured=true,w
  if(textured&&typeof document!=='undefined'){
   const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d');if(ctx){const gradient=ctx.createRadialGradient(64,64,15,64,64,64);gradient.addColorStop(0,'rgba(40,30,20,.35)');gradient.addColorStop(.6,'rgba(40,30,20,.15)');gradient.addColorStop(1,'rgba(40,30,20,0)');ctx.fillStyle=gradient;ctx.fillRect(0,0,128,128);contactTexture=new T.CanvasTexture(c);contactMaterial=new T.MeshBasicMaterial({map:contactTexture,transparent:true,depthWrite:false,opacity:.65})}
  }
- const white=materials.mat('paint','#f1ede7'),cap=materials.mat('paint','#77736e'),trim=materials.mat('paint','#f4f1eb'),frame=materials.mat('metal','#bab8b1'),glass=materials.mat('glass','#c5dce0'),door=materials.mat('wood','#c8ac91')
+ const white=materials.mat('wall','#f4f1ec'),cap=materials.mat('cap','#b3aca2'),trim=materials.mat('trim','#faf8f4'),skirting=materials.mat('trim','#ded8ce'),frame=materials.mat('metal','#c5c4c0'),glass=materials.mat('glass','#c5dce0'),door=materials.mat('wood','#c8ac91')
  const mesh=(parent:T.Group,geo:T.BufferGeometry,mat:T.Material|T.Material[],x:number,y:number,z:number,kind:string,id?:string)=>{
   const o=new T.Mesh(geo,mat);o.position.set(x,y,z);o.castShadow=kind!=='glass'&&kind!=='floor';o.receiveShadow=true;o.userData={kind,id};parent.add(o);return o
  }
@@ -47,7 +47,7 @@ export function buildModel(plan:PreviewPlan,detail:Detail='high',textured=true,w
    const a=Math.max(cursor,Math.min(length,(o.offset-o.width/2)/100)),b=Math.max(a,Math.min(length,(o.offset+o.width/2)/100));if(b-a<.001)continue
    segment(cursor,a)
    if(['window','floorWindow','bay'].includes(o.kind)){
-    const sill=o.kind==='floorWindow'?0:Math.min(.65,h*.35),top=h-.025,t=.035
+    const sill=o.kind==='floorWindow'?0:Math.min(.65,h*.35),top=h-.025,t=Math.min(.035,(b-a)*.15)
     segment(a,b,0,sill)
     block(a,b,sill,sill+t,frame,'frame',o.id,0,thick)
     block(a,b,top-t,top,frame,'frame',o.id,0,thick)
@@ -94,7 +94,7 @@ export function buildModel(plan:PreviewPlan,detail:Detail='high',textured=true,w
   }
   segment(cursor,length)
  }
- model.add(createWallMesh(volumes,white,cap))
+ model.add(createWallMesh(volumes,white,cap,skirting))
  const supportShapes=new Set(['desk','coffee','table','dining','diningOval','console','nightstand','counter','cabinet'])
  const small=new Set(['books','tray','laptop','vase','towel','speaker','coffeeMachine','microwave','cactus'])
  for(const f of plan.furniture){
