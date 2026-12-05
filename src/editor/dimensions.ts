@@ -9,7 +9,7 @@ export function wallDimensions(walls:readonly Wall[],offset=48){
  const shift=(p:Point,k:number)=>({x:p.x+nx*k*side,y:p.y+ny*k*side})
  const a=shift(w.start,d),b=shift(w.end,d),text=shift(mid,d+offset*.22)
  let angle=Math.atan2(uy,ux)*180/Math.PI;if(angle>90)angle-=180;if(angle<-90)angle+=180
- return [{id:w.id,a,b,from:w.start,to:w.end,text,angle,outer,length:l}]
+ return [{id:w.id,a,b,from:w.start,to:w.end,text,angle,outer,length:l,thickness:w.thickness}]
  })
 }
 

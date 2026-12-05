@@ -1,7 +1,8 @@
 import {loadFurniture} from './resources'
 import {generateWholeHome,homeTemplates,homeArea} from '../editor/wholeHome'
 type HomePlan=ReturnType<typeof generateWholeHome>
-let cached:Promise<HomePlan[]>|undefined
+let cached:Promise<HomePlan[]>|undefined,readyPlans:HomePlan[]|undefined
+export function getCachedWholeHomePreviews(){return readyPlans}
 async function prepare(){
  const resources=await loadFurniture().catch(()=>[])
  if(typeof Worker!=='undefined'){
@@ -18,4 +19,4 @@ async function prepare(){
  for(const t of homeTemplates){await new Promise<void>(resolve=>window.setTimeout(resolve,0));plans.push(generateWholeHome(t.id,homeArea(t),resources,resources.length>0))}
  return plans
 }
-export function warmWholeHomePreviews(){if(!cached)cached=prepare().catch(e=>{cached=undefined;throw e});return cached}
+export function warmWholeHomePreviews(){if(!cached)cached=prepare().then(plans=>{readyPlans=plans;return plans}).catch(e=>{cached=undefined;throw e});return cached}

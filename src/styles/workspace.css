@@ -59,3 +59,16 @@ select[data-picker-open=true]{border-color:#a4a4ad!important;box-shadow:0 0 0 3p
 input[type=checkbox]:not(.snap-toggle input):not(.compare-toggle input){appearance:none;display:inline-grid;place-content:center;width:17px;height:17px;flex:none;margin:0;border:1px solid #b9b9c0;border-radius:50%;background:#fff;cursor:pointer}
 input[type=checkbox]:not(.snap-toggle input):not(.compare-toggle input):checked{background:var(--accent);border-color:var(--accent)}
 input[type=checkbox]:not(.snap-toggle input):not(.compare-toggle input):checked::after{content:'';width:7px;height:4px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg) translateY(-1px)}
+
+/* Hover/selection is expressed by surface tone and a soft shadow, never a colored outline. */
+button:not(:disabled),a.resource-card,a.project-card,input,select{transition-property:background-color,color,box-shadow,transform;transition-duration:150ms;transition-timing-function:ease-out}
+input:not([type=checkbox]):not([type=range]):not([type=color]):focus,select:focus{outline:none!important;border-color:#e4e4e9!important;background-color:#fff;box-shadow:0 2px 10px #00000013!important}
+input:not([type=checkbox]):not([type=range]):not([type=color]):focus-visible,select:focus-visible{outline:none!important;box-shadow:0 2px 10px #00000018, inset 0 0 0 1px #bcbcc4!important}
+.catalog-search input:focus,.shelf-search input:focus,.search-label input:focus{background:transparent!important;box-shadow:none!important;border:0!important}
+.catalog-search:focus-within,.shelf-search:focus-within,.search-label:focus-within{background:#fff!important;border-color:#e4e4e9!important;box-shadow:0 2px 10px #00000013!important}
+select[data-picker-open=true]{border-color:#e4e4e9!important;box-shadow:0 2px 10px #00000013!important}
+.filter-chip.active,.shelf-categories button[aria-pressed=true],.furniture-tile[aria-pressed=true],.home-template-grid button[aria-pressed=true],.compare-toggle:has(input:checked){border-color:transparent!important;background:#e9e9ee!important;box-shadow:0 2px 8px #0000000d!important}
+.resource-card:hover,.resource-card:focus-visible,.project-card:hover,.project-card:focus-visible,.furniture-tile:hover,.home-template-grid button:hover{border-color:#e4e4e9!important;box-shadow:0 4px 14px #00000012!important}
+.pill-select-option.highlight,.pill-select-option:hover:not(:disabled),.pill-select-option[aria-selected=true]{background:#eaeaf0;color:var(--ink)}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #777780;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){button,a,input,select{transition-duration:0s!important}}
