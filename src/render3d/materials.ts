@@ -38,7 +38,7 @@ export function createMaterials(textured=true){
  function mat(kind:Finish,color:string|number='#ffffff'){
   const key=kind+':'+color;if(materials.has(key))return materials.get(key)!
   const map=texture(kind),roughness=kind==='metal'?.24:kind==='ceramic'?.19:kind==='glass'?.10:kind==='fabric'?.93:kind==='stone'?.36:kind==='floor'?.55:kind==='wall'?.87:kind==='trim'?.67:kind==='wood'?.62:.74
-  const m=new T.MeshPhysicalMaterial({color,roughness,metalness:kind==='metal'?.88:0,map:map??null,transparent:kind==='glass',opacity:kind==='glass'?.20:1,depthWrite:kind!=='glass',side:kind==='glass'?T.DoubleSide:T.FrontSide,clearcoat:kind==='ceramic'?.28:kind==='stone'?.18:kind==='floor'?.12:0,clearcoatRoughness:.35,sheen:kind==='fabric'?.42:0,sheenRoughness:.85,sheenColor:new T.Color('#d4c7b6'),envMapIntensity:kind==='metal'?1.2:kind==='glass'?1.1:.75})
+  const m=new T.MeshPhysicalMaterial({color,roughness,metalness:kind==='metal'?.88:0,map:map??null,transparent:kind==='glass',opacity:kind==='glass'?.20:1,depthWrite:kind!=='glass',side:kind==='glass'?T.DoubleSide:T.FrontSide,clearcoat:kind==='ceramic'?.28:kind==='stone'?.18:kind==='floor'?.12:0,clearcoatRoughness:.35,ior:kind==='glass'?1.45:1.5,specularIntensity:kind==='fabric'?.35:kind==='wall'?.5:1,sheen:kind==='fabric'?.42:0,sheenRoughness:.85,sheenColor:new T.Color('#d4c7b6'),envMapIntensity:kind==='metal'?1.2:kind==='glass'?1.1:.75})
   if(textured&&!['wall','trim','cap','paint','wood'].includes(kind))for(const slot of ['normal','roughness'] as const){
    const key=kind+':'+slot;let t=textures.get(key)
    if(!t){t=assetTexture(kind,slot);if(t)textures.set(key,t)}

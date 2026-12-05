@@ -1,6 +1,6 @@
 {
   "name": "roomlab",
-  "version": "1.0.0-rc.18",
+  "version": "1.0.0-rc.19",
   "private": true,
   "type": "module",
   "engines": {
@@ -18,7 +18,10 @@
     "vue": "3.5.13",
     "vue-router": "4.5.0",
     "three": "0.180.0",
-    "polygon-clipping": "0.15.7"
+    "polygon-clipping": "0.15.7",
+    "three-gpu-pathtracer": "0.0.24",
+    "three-mesh-bvh": "0.9.5",
+    "xatlas-web": "0.1.0"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "5.2.3",

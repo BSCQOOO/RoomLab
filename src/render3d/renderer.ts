@@ -55,14 +55,20 @@ export async function attachViewer(canvas:HTMLCanvasElement,plan:PreviewPlan,det
  try{s=setupScene(renderer,plan,detail)}catch(e){renderer.dispose();renderer.forceContextLoss();throw new RenderInitError('scene',e)}
  const controls=new OrbitControls(s.camera,canvas)
  controls.target.copy(s.target);controls.enableDamping=false;controls.minZoom=.4;controls.maxZoom=5;controls.maxPolarAngle=Math.PI*.36;controls.minPolarAngle=.0001;controls.enablePan=true
- let disposed=false,frame=0,first=true
- const draw=()=>{if(disposed||frame)return;frame=requestAnimationFrame(()=>{frame=0;if(!disposed)s.render()})}
+ let disposed=false,frame=0,first=true,photoToken=0,photoFrame=0,photo:ReturnType<typeof import('./photographic').startPhotographic>|undefined
+ let photoStatus:(message:string)=>void=()=>{},photoStart=0
+ function stopPhoto(){photoToken++;cancelAnimationFrame(photoFrame);photoFrame=0;photo?.dispose();photo=undefined}
+ function photoLoop(){if(disposed||!photo)return;try{photo.sample();const samples=Math.floor(photo.samples());photoStatus('光线追踪 '+samples+' / 48 样本');if(samples<48&&performance.now()-photoStart<120000)photoFrame=requestAnimationFrame(photoLoop);else photoFrame=0}catch(e){stopPhoto();photoStatus('光线追踪失败，已回退实时预览：'+(e instanceof Error?e.message:String(e)));s.render()}}
+ function restartPhoto(){if(!photo)return;cancelAnimationFrame(photoFrame);photo.reset();photoStart=performance.now();photoFrame=requestAnimationFrame(photoLoop)}
+ async function photographic(status:(message:string)=>void){stopPhoto();const token=photoToken;photoStatus=status;status('正在建立光线追踪场景…');try{const m=await import('./photographic');if(disposed||token!==photoToken)return;photo=m.startPhotographic(renderer,s.scene,s.camera);restartPhoto()}catch(e){if(!disposed&&token===photoToken){stopPhoto();status(e instanceof Error?e.message:String(e));s.render()}}}
+ function realtime(){stopPhoto();s.render()}
+ const draw=()=>{if(disposed||frame)return;frame=requestAnimationFrame(()=>{frame=0;if(disposed)return;if(photo)restartPhoto();else s.render()})}
  controls.addEventListener('change',draw)
  function resize(w:number,h:number){renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,detail==='high'?1.5:1.25));s.resize(w,h);if(first){first=false;s.fit('iso');controls.target.copy(s.target);controls.update();try{s.render()}catch(e){throw new RenderInitError('draw',e)}}else draw()}
  function view(angle:ViewAngle){s.fit(angle);controls.target.copy(s.target);controls.update();draw()}
- function capture(){s.render();return canvas.toDataURL('image/png')}
- function dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(frame);controls.dispose();s.dispose();renderer.dispose();renderer.forceContextLoss()}
- return {resize,view,capture,dispose,counts:{meshes:renderer.info.render.calls,rooms:s.built.roomLabels.length}}
+ function capture(){if(!photo)s.render();return canvas.toDataURL('image/png')}
+ function dispose(){if(disposed)return;disposed=true;stopPhoto();cancelAnimationFrame(frame);controls.dispose();s.dispose();renderer.dispose();renderer.forceContextLoss()}
+ return {resize,view,capture,dispose,photographic,realtime,counts:{meshes:renderer.info.render.calls,rooms:s.built.roomLabels.length}}
 }
 export type Viewer=Awaited<ReturnType<typeof attachViewer>>
 // One queued offscreen renderer for all card thumbnails, so cards never exhaust WebGL contexts.
