@@ -41,7 +41,7 @@ function wallBoxes(walls:readonly Wall[],openings:readonly Opening[]):Box[]{
 }
 export interface Collision {id:string;kind:'furniture'|'wall';otherId?:string}
 export function findCollisions(walls:readonly Wall[],openings:readonly Opening[],furniture:readonly FurniturePlacement[]):Collision[]{
- const solid=furniture.filter(f=>f.resource?.shape!=='rug').map(f=>({...prepare(f),id:f.id})),segments=wallBoxes(walls,openings).map(prepare).sort((a,b)=>a.minX-b.minX),out:Collision[]=[]
+ const solid=furniture.filter(f=>!['rug','roundrug','mat'].includes(f.resource?.shape??'')).map(f=>({...prepare(f),id:f.id})),segments=wallBoxes(walls,openings).map(prepare).sort((a,b)=>a.minX-b.minX),out:Collision[]=[]
  const sorted=[...solid].sort((a,b)=>a.minX-b.minX)
  for(let i=0;i<sorted.length;i++){
   const a=sorted[i]
@@ -51,7 +51,7 @@ export function findCollisions(walls:readonly Wall[],openings:readonly Opening[]
  return out
 }
 export function analyzeSpace(walls:readonly Wall[],openings:readonly Opening[],furniture:readonly FurniturePlacement[]){
- const rooms=detectRooms(walls),solid=furniture.filter(f=>f.resource?.shape!=='rug'),collisions=findCollisions(walls,openings,furniture)
+ const rooms=detectRooms(walls),solid=furniture.filter(f=>!['rug','roundrug','mat'].includes(f.resource?.shape??'')),collisions=findCollisions(walls,openings,furniture)
  const prepared=solid.map(prepare)
  const entries=rooms.map((r,i)=>{
   const xs=r.points.map(p=>p.x),ys=r.points.map(p=>p.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys)

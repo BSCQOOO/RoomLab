@@ -1,6 +1,6 @@
 import {newId} from '../services/ids'
 import type {Furniture,FurniturePlacement,Point} from '../models/project'
-export const shapes: Furniture['shape'][]=['sofa','bed','table','plant','cabinet','chair','desk','rug','toilet','bath','sink','sectional','dining','coffee','fridge','stove','washer','shower','tv','bookshelf','counter','bench','singlebed','piano','tubcorner']
+export const shapes: Furniture['shape'][]=['sofa','bed','table','plant','cabinet','chair','desk','rug','toilet','bath','sink','sectional','dining','coffee','fridge','stove','washer','shower','tv','bookshelf','counter','bench','singlebed','piano','tubcorner','ottoman','armchair','roundrug','lamp','vase','books','tray','laptop','basket','petbed','robot','fan','speaker','towel','mat','coffeeMachine','microwave','wardrobe','nightstand','dressing','bunkbed','deskchair','stool','console','monstera','palm','cactus','diningOval','mirror','hanger']
 export function newPlacement(resource:Furniture,position:Point):FurniturePlacement{
  return {id:newId(),resourceId:resource.id,resource:{...resource},position:{...position},rotation:0,width:resource.width,depth:resource.depth}
 }
@@ -16,4 +16,4 @@ export function furnitureTransform(f:FurniturePlacement){
 }
 
 // Soft floor coverings always render behind solid furniture, preserving order within each layer.
-export function orderFurniture<T extends Pick<FurniturePlacement,'resource'>>(items:readonly T[]):T[]{return [...items.filter(f=>f.resource?.shape==='rug'),...items.filter(f=>f.resource?.shape!=='rug')]}
+export function orderFurniture<T extends Pick<FurniturePlacement,'resource'>>(items:readonly T[]):T[]{return [...items.filter(f=>['rug','roundrug','mat'].includes(f.resource?.shape??'')),...items.filter(f=>!['rug','roundrug','mat'].includes(f.resource?.shape??''))]}

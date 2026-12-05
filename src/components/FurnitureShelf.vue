@@ -12,7 +12,7 @@ const filtered=computed(()=>props.items.filter(i=>(category.value==='全部'||(c
 const filteredSets=computed(()=>props.sets.filter(s=>s.name.includes(query.value.trim())))
 const rows=computed(()=>Math.max(1,Math.min(2,Math.ceil(filtered.value.length/2))))
 const inspected=computed(()=>props.items.find(i=>i.id===(hovered.value||props.selected)))
-const icons:Record<string,string>={'全部':'grid','最近':'clock','客厅':'sofa','卧室':'bed','餐厅':'dining','装饰':'plant','收纳':'cabinet','书房':'desk','卫浴':'bath','玄关':'home','厨房':'stove','电器':'fridge','自定义':'settings','其他':'folder','家具套装':'grid'}
+const icons:Record<string,string>={'全部':'grid','最近':'clock','客厅':'sofa','卧室':'bed','餐厅':'dining','装饰':'plant','收纳':'cabinet','书房':'desk','卫浴':'bath','玄关':'home','厨房':'stove','电器':'fridge','自定义':'settings','其他':'folder','家具套装':'grid','小摆件':'plant','宠物':'home'}
 let frame=0,target=0,observer:ResizeObserver|undefined
 function updateScroll(){const el=strip.value;if(!el){scrollFraction.value=0;visibleFraction.value=1;return}const max=Math.max(0,el.scrollWidth-el.clientWidth);scrollFraction.value=max?Math.max(0,Math.min(1,el.scrollLeft/max)):0;visibleFraction.value=el.scrollWidth?Math.min(1,el.clientWidth/el.scrollWidth):1}
 function cancelMotion(){if(frame)cancelAnimationFrame(frame);frame=0}

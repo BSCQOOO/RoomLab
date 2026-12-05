@@ -114,7 +114,7 @@
     "width": 100,
     "depth": 36,
     "color": "#bd9975",
-    "shape": "desk"
+    "shape": "console"
   },
   {
     "id": "chair-green",
@@ -123,7 +123,7 @@
     "width": 75,
     "depth": 80,
     "color": "#a2b198",
-    "shape": "chair"
+    "shape": "armchair"
   },
   {
     "id": "cabinet-tall",
@@ -132,7 +132,7 @@
     "width": 160,
     "depth": 60,
     "color": "#c7b092",
-    "shape": "cabinet"
+    "shape": "wardrobe"
   },
   {
     "id": "table-small",
@@ -222,7 +222,7 @@
     "width": 85,
     "depth": 88,
     "color": "#9b7352",
-    "shape": "chair"
+    "shape": "armchair"
   },
   {
     "id": "bench-entry",
@@ -303,7 +303,7 @@
     "width": 48,
     "depth": 42,
     "color": "#b69c7a",
-    "shape": "cabinet"
+    "shape": "nightstand"
   },
   {
     "id": "cabinet-wardrobe",
@@ -312,7 +312,7 @@
     "width": 210,
     "depth": 60,
     "color": "#bfb8aa",
-    "shape": "cabinet"
+    "shape": "wardrobe"
   },
   {
     "id": "desk-dressing",
@@ -321,7 +321,7 @@
     "width": 100,
     "depth": 48,
     "color": "#d3bda1",
-    "shape": "desk"
+    "shape": "dressing"
   },
   {
     "id": "desk-walnut",
@@ -357,7 +357,7 @@
     "width": 65,
     "depth": 65,
     "color": "#626b6b",
-    "shape": "chair"
+    "shape": "deskchair"
   },
   {
     "id": "fridge-steel",
@@ -501,7 +501,7 @@
     "width": 65,
     "depth": 65,
     "color": "#547451",
-    "shape": "plant"
+    "shape": "monstera"
   },
   {
     "id": "plant-small",
@@ -520,5 +520,473 @@
     "depth": 60,
     "color": "#4d504f",
     "shape": "piano"
+  },
+  {
+    "id": "ottoman-linen",
+    "name": "亚麻方形脚凳",
+    "category": "客厅",
+    "width": 65,
+    "depth": 65,
+    "color": "#c9bcb0",
+    "shape": "ottoman"
+  },
+  {
+    "id": "ottoman-round",
+    "name": "奶油圆形坐墩",
+    "category": "客厅",
+    "width": 48,
+    "depth": 48,
+    "color": "#ded3bc",
+    "shape": "ottoman"
+  },
+  {
+    "id": "armchair-boucle",
+    "name": "羊羔绒休闲椅",
+    "category": "客厅",
+    "width": 82,
+    "depth": 88,
+    "color": "#ddd4c5",
+    "shape": "armchair"
+  },
+  {
+    "id": "armchair-walnut",
+    "name": "胡桃木扶手椅",
+    "category": "客厅",
+    "width": 76,
+    "depth": 82,
+    "color": "#a07856",
+    "shape": "armchair"
+  },
+  {
+    "id": "sofa-modular",
+    "name": "雾灰模块沙发",
+    "category": "客厅",
+    "width": 280,
+    "depth": 100,
+    "color": "#b6b7b1",
+    "shape": "sofa"
+  },
+  {
+    "id": "rug-round",
+    "name": "圆形羊毛地毯",
+    "category": "装饰",
+    "width": 180,
+    "depth": 180,
+    "color": "#c3b39f",
+    "shape": "roundrug"
+  },
+  {
+    "id": "rug-jute-round",
+    "name": "黄麻圆地毯",
+    "category": "装饰",
+    "width": 150,
+    "depth": 150,
+    "color": "#bda47d",
+    "shape": "roundrug"
+  },
+  {
+    "id": "lamp-floor",
+    "name": "落地阅读灯",
+    "category": "装饰",
+    "width": 40,
+    "depth": 40,
+    "color": "#b39a73",
+    "shape": "lamp"
+  },
+  {
+    "id": "lamp-table",
+    "name": "陶瓷桌灯",
+    "category": "小摆件",
+    "width": 26,
+    "depth": 26,
+    "color": "#e0c9af",
+    "shape": "lamp"
+  },
+  {
+    "id": "lamp-black",
+    "name": "黑色金属落地灯",
+    "category": "装饰",
+    "width": 32,
+    "depth": 32,
+    "color": "#565756",
+    "shape": "lamp"
+  },
+  {
+    "id": "vase-white",
+    "name": "白陶花瓶",
+    "category": "小摆件",
+    "width": 22,
+    "depth": 22,
+    "color": "#e8e4dd",
+    "shape": "vase"
+  },
+  {
+    "id": "vase-amber",
+    "name": "琥珀玻璃花瓶",
+    "category": "小摆件",
+    "width": 18,
+    "depth": 18,
+    "color": "#b88348",
+    "shape": "vase"
+  },
+  {
+    "id": "books-stack",
+    "name": "叠放书籍",
+    "category": "小摆件",
+    "width": 26,
+    "depth": 20,
+    "color": "#c7ac87",
+    "shape": "books"
+  },
+  {
+    "id": "books-open",
+    "name": "摊开的杂志",
+    "category": "小摆件",
+    "width": 42,
+    "depth": 29,
+    "color": "#e4dfd0",
+    "shape": "books"
+  },
+  {
+    "id": "tray-tea",
+    "name": "茶具托盘",
+    "category": "小摆件",
+    "width": 40,
+    "depth": 28,
+    "color": "#a58a6b",
+    "shape": "tray"
+  },
+  {
+    "id": "tray-decor",
+    "name": "香薰托盘",
+    "category": "小摆件",
+    "width": 30,
+    "depth": 20,
+    "color": "#b7a89b",
+    "shape": "tray"
+  },
+  {
+    "id": "laptop-silver",
+    "name": "银色笔记本电脑",
+    "category": "小摆件",
+    "width": 33,
+    "depth": 24,
+    "color": "#c2c6c7",
+    "shape": "laptop"
+  },
+  {
+    "id": "laptop-dark",
+    "name": "深灰笔记本电脑",
+    "category": "小摆件",
+    "width": 36,
+    "depth": 25,
+    "color": "#666b6c",
+    "shape": "laptop"
+  },
+  {
+    "id": "basket-rattan",
+    "name": "藤编收纳篮",
+    "category": "收纳",
+    "width": 40,
+    "depth": 32,
+    "color": "#bf9e73",
+    "shape": "basket"
+  },
+  {
+    "id": "basket-laundry",
+    "name": "编织洗衣篮",
+    "category": "卫浴",
+    "width": 45,
+    "depth": 45,
+    "color": "#c5b294",
+    "shape": "basket"
+  },
+  {
+    "id": "petbed-round",
+    "name": "圆形宠物窝",
+    "category": "宠物",
+    "width": 62,
+    "depth": 62,
+    "color": "#baa995",
+    "shape": "petbed"
+  },
+  {
+    "id": "petbed-oval",
+    "name": "椭圆宠物软窝",
+    "category": "宠物",
+    "width": 75,
+    "depth": 50,
+    "color": "#a7b0a1",
+    "shape": "petbed"
+  },
+  {
+    "id": "robot-white",
+    "name": "圆形扫地机器人",
+    "category": "电器",
+    "width": 35,
+    "depth": 35,
+    "color": "#efefed",
+    "shape": "robot"
+  },
+  {
+    "id": "robot-dark",
+    "name": "深灰扫地机器人",
+    "category": "电器",
+    "width": 35,
+    "depth": 35,
+    "color": "#62696a",
+    "shape": "robot"
+  },
+  {
+    "id": "fan-standing",
+    "name": "圆形落地风扇",
+    "category": "电器",
+    "width": 42,
+    "depth": 42,
+    "color": "#e0e3df",
+    "shape": "fan"
+  },
+  {
+    "id": "speaker-cylinder",
+    "name": "圆柱智能音箱",
+    "category": "小摆件",
+    "width": 16,
+    "depth": 16,
+    "color": "#8c9290",
+    "shape": "speaker"
+  },
+  {
+    "id": "speaker-wood",
+    "name": "桌面蓝牙音箱",
+    "category": "小摆件",
+    "width": 24,
+    "depth": 16,
+    "color": "#b09777",
+    "shape": "speaker"
+  },
+  {
+    "id": "towel-folded",
+    "name": "折叠毛巾",
+    "category": "小摆件",
+    "width": 30,
+    "depth": 22,
+    "color": "#e1ddd2",
+    "shape": "towel"
+  },
+  {
+    "id": "mat-bath",
+    "name": "浴室吸水垫",
+    "category": "卫浴",
+    "width": 60,
+    "depth": 40,
+    "color": "#a5b7b6",
+    "shape": "mat"
+  },
+  {
+    "id": "mat-entry",
+    "name": "玄关脚垫",
+    "category": "玄关",
+    "width": 75,
+    "depth": 45,
+    "color": "#ad9d82",
+    "shape": "mat"
+  },
+  {
+    "id": "coffee-machine",
+    "name": "意式咖啡机",
+    "category": "厨房",
+    "width": 33,
+    "depth": 40,
+    "color": "#aab0af",
+    "shape": "coffeeMachine"
+  },
+  {
+    "id": "microwave-white",
+    "name": "台式微波炉",
+    "category": "厨房",
+    "width": 49,
+    "depth": 39,
+    "color": "#e4e4df",
+    "shape": "microwave"
+  },
+  {
+    "id": "wardrobe-sliding",
+    "name": "三联推拉衣柜",
+    "category": "卧室",
+    "width": 240,
+    "depth": 62,
+    "color": "#c4b29e",
+    "shape": "wardrobe"
+  },
+  {
+    "id": "wardrobe-white",
+    "name": "白色双门衣柜",
+    "category": "卧室",
+    "width": 140,
+    "depth": 58,
+    "color": "#e1ded4",
+    "shape": "wardrobe"
+  },
+  {
+    "id": "nightstand-walnut",
+    "name": "胡桃木床头柜",
+    "category": "卧室",
+    "width": 50,
+    "depth": 42,
+    "color": "#947252",
+    "shape": "nightstand"
+  },
+  {
+    "id": "nightstand-round",
+    "name": "圆形床头柜",
+    "category": "卧室",
+    "width": 42,
+    "depth": 42,
+    "color": "#bda586",
+    "shape": "nightstand"
+  },
+  {
+    "id": "dressing-white",
+    "name": "带镜梳妆台",
+    "category": "卧室",
+    "width": 110,
+    "depth": 50,
+    "color": "#e1d7c7",
+    "shape": "dressing"
+  },
+  {
+    "id": "bunk-oak",
+    "name": "儿童上下铺",
+    "category": "卧室",
+    "width": 105,
+    "depth": 210,
+    "color": "#cbb08b",
+    "shape": "bunkbed"
+  },
+  {
+    "id": "deskchair-mesh",
+    "name": "网布人体工学椅",
+    "category": "书房",
+    "width": 68,
+    "depth": 68,
+    "color": "#606969",
+    "shape": "deskchair"
+  },
+  {
+    "id": "deskchair-cream",
+    "name": "奶油布艺办公椅",
+    "category": "书房",
+    "width": 64,
+    "depth": 64,
+    "color": "#d7cabc",
+    "shape": "deskchair"
+  },
+  {
+    "id": "stool-bar",
+    "name": "吧台高脚凳",
+    "category": "餐厅",
+    "width": 42,
+    "depth": 42,
+    "color": "#a17f5d",
+    "shape": "stool"
+  },
+  {
+    "id": "stool-wood",
+    "name": "原木圆凳",
+    "category": "餐厅",
+    "width": 36,
+    "depth": 36,
+    "color": "#c39e74",
+    "shape": "stool"
+  },
+  {
+    "id": "console-walnut",
+    "name": "胡桃木玄关台",
+    "category": "玄关",
+    "width": 120,
+    "depth": 32,
+    "color": "#967050",
+    "shape": "console"
+  },
+  {
+    "id": "monstera-large",
+    "name": "大型龟背竹",
+    "category": "装饰",
+    "width": 85,
+    "depth": 85,
+    "color": "#486c47",
+    "shape": "monstera"
+  },
+  {
+    "id": "palm-areca",
+    "name": "散尾葵盆栽",
+    "category": "装饰",
+    "width": 85,
+    "depth": 85,
+    "color": "#688653",
+    "shape": "palm"
+  },
+  {
+    "id": "cactus-pot",
+    "name": "柱形仙人掌",
+    "category": "小摆件",
+    "width": 24,
+    "depth": 24,
+    "color": "#77945d",
+    "shape": "cactus"
+  },
+  {
+    "id": "dining-oval",
+    "name": "椭圆形六人餐桌",
+    "category": "餐厅",
+    "width": 180,
+    "depth": 95,
+    "color": "#b99b77",
+    "shape": "diningOval"
+  },
+  {
+    "id": "mirror-floor",
+    "name": "全身落地镜",
+    "category": "装饰",
+    "width": 65,
+    "depth": 28,
+    "color": "#c4b8a6",
+    "shape": "mirror"
+  },
+  {
+    "id": "hanger-coat",
+    "name": "落地衣帽架",
+    "category": "玄关",
+    "width": 46,
+    "depth": 46,
+    "color": "#a18466",
+    "shape": "hanger"
+  },
+  {
+    "id": "bed-soft-grey",
+    "name": "浅灰软包双人床",
+    "category": "卧室",
+    "width": 180,
+    "depth": 215,
+    "color": "#b3b2af",
+    "shape": "bed"
+  },
+  {
+    "id": "cabinet-sideboard",
+    "name": "实木餐边柜",
+    "category": "餐厅",
+    "width": 150,
+    "depth": 42,
+    "color": "#b49a78",
+    "shape": "cabinet"
+  },
+  {
+    "id": "shower-black",
+    "name": "黑框玻璃淋浴房",
+    "category": "卫浴",
+    "width": 100,
+    "depth": 100,
+    "color": "#737f7f",
+    "shape": "shower"
   }
 ]
