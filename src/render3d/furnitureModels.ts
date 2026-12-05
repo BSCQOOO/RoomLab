@@ -36,13 +36,21 @@ export function createFurniture(f:FurniturePlacement,m:Materials,quality=true){
  function legs(y:number,h:number,mat=darkWood){for(const x of [-1,1])for(const z of [-1,1])cylinder(x*w*.38,y,z*d*.36,Math.min(.027,w*.05),Math.min(.019,w*.04),h,mat)}
  function cushion(x:number,y:number,z:number,a:number,b:number,c:number,mat=fabric){
   const geo=new RoundedBoxGeometry(Math.max(.005,a),Math.max(.005,b),Math.max(.005,c),quality?5:2,Math.min(.065,a*.17,b*.43,c*.17))
-  const p=geo.getAttribute('position')
+  const p=geo.getAttribute('position'),normals=geo.getAttribute('normal')
   for(let i=0;i<p.count;i++){
    const u=p.getX(i)/Math.max(a,.005),v=p.getZ(i)/Math.max(c,.005),yy=p.getY(i)
    const weight=Math.max(0,1-4*u*u)*Math.max(0,1-4*v*v)
-   if(yy>0)p.setY(i,yy+weight*b*.09+Math.sin(u*27+v*12)*weight*b*.018)
+   if(yy>0){
+    const wave=u*27+v*12,amplitude=b*(.09+Math.sin(wave)*.018)
+    p.setY(i,yy+weight*amplitude)
+    // Analytic gradient preserves the original rounded, smoothly interpolated normals.
+    const dx=(-8*u*Math.max(0,1-4*v*v)*amplitude+weight*b*.018*27*Math.cos(wave))/Math.max(a,.005)
+    const dz=(-8*v*Math.max(0,1-4*u*u)*amplitude+weight*b*.018*12*Math.cos(wave))/Math.max(c,.005)
+    const ny=normals.getY(i),n=new T.Vector3(normals.getX(i)-dx*ny,ny,normals.getZ(i)-dz*ny).normalize()
+    normals.setXYZ(i,n.x,n.y,n.z)
+   }
   }
-  geo.computeVertexNormals()
+  p.needsUpdate=true;normals.needsUpdate=true
   const group=new T.Group(),body=new T.Mesh(geo,mat);body.castShadow=body.receiveShadow=true;group.add(body);group.position.set(x,y,z);g.add(group)
   if(quality&&a>.12&&c>.12){
    const points:T.Vector3[]=[];const r=Math.min(.035,a*.15,c*.15),hx=a/2-.006,hz=c/2-.006
@@ -65,11 +73,11 @@ export function createFurniture(f:FurniturePlacement,m:Materials,quality=true){
  const id=f.resourceId
  if(['sofa','sectional','armchair','chair','deskchair','bench'].includes(s)){
   const chair=['chair','deskchair','armchair'].includes(s),seatH=chair?.45:.39,backH=chair?.82:.79,arm=s==='sofa'||s==='sectional'||s==='armchair'
-  legs(.075,.15);box(0,.22,0,w*.96,.15,d*.94,darkWood,.025)
+  legs(.075,.15);box(0,.20,0,w*.93,.10,d*.90,darkWood,.015)
   box(0,seatH-.08,0,w*.96,.18,d*.96,fabric,.055)
   const n=chair?1:Math.max(1,Math.round(w/.72)),inner=w*(arm?.80:.91)
   for(let i=0;i<n;i++){const x=(i-(n-1)/2)*inner/n;cushion(x,seatH+.015,d*.09,inner/n-.012,.13,d*.60);const b=cushion(x,(seatH+backH)/2,-d*.34,inner/n-.015,backH-seatH+.10,d*.19);b.rotation.x=-.12}
-  if(arm)for(const x of [-1,1])box(x*w*.445,.51,0,w*.10,.25,d*.94,fabric,.045)
+  if(arm)for(const x of [-1,1])cushion(x*w*.445,.51,0,w*.10,.25,d*.94)
   if(s==='sectional')cushion(w*.29,.40,d*.31,w*.37,.16,d*.37)
   if(arm&&w>.9){const p=cushion(-w*.25,.57,-d*.19,.31,.12,.31,cream);p.rotation.z=.23;p.rotation.x=-.4}
   if(s==='deskchair'){cylinder(0,.24,0,.035,.035,.34,metal);for(let i=0;i<5;i++){const a=i*Math.PI*2/5;const l=box(Math.sin(a)*w*.2,.08,Math.cos(a)*w*.2,.035,.04,w*.43,dark);l.rotation.y=a;cylinder(Math.sin(a)*w*.39,.045,Math.cos(a)*w*.39,.035,.035,.08,dark)}}
@@ -86,12 +94,20 @@ export function createFurniture(f:FurniturePlacement,m:Materials,quality=true){
   let h=s==='wardrobe'||s==='bookshelf'||s==='fridge'?1.62:s==='nightstand'?.52:s==='tv'?.48:s==='piano'?1.03:.84
   if(s==='cabinet'&&/wardrobe|tall/.test(id))h=1.62
   const body=s==='fridge'||s==='washer'?(id.includes('steel')||id.includes('grey')?m.mat('metal',color):white):wood
-  if(s!=='tv')box(0,h/2,0,w*.98,h,d*.98,body,.018)
-  if(s==='bookshelf'){for(let i=0;i<4;i++){const y=.22+i*h*.21;box(0,y,d*.495,w*.92,.045,.035,darkWood);for(let j=0;j<5;j++)box((j-2)*w*.14,y+.10,d*.49,w*.095,.15,.055,j%2?cream:paint,.006)}}
+  if(!['tv','bookshelf'].includes(s))box(0,h/2,0,w*.98,h,d*.98,body,.012)
+  if(s==='bookshelf'){
+   const t=Math.min(.025,w*.08);box(0,h*.5,-d*.47,w,h,.024,darkWood,.003)
+   for(const x of [-1,1])box(x*(w-t)/2,h/2,0,t,h,d,wood,.003)
+   for(let i=0;i<=4;i++)box(0,.055+i*(h-.08)/4,0,w-2*t,t,d,wood,.003)
+   for(let i=0;i<4;i++){const y=.055+i*(h-.08)/4;for(let j=0;j<5;j++){const bh=Math.min(.27,(h-.08)/4*.76)*(.65+.08*((i+j)%4)),bw=w*.095;box((j-2)*w*.14,y+bh/2+t/2,d*.16,bw,bh,d*.48,j%2?cream:paint,.003);box((j-2)*w*.14,y+bh/2+t/2,d*.409,bw*.85,bh*.9,.008,j%2?darkWood:body,.002)}}
+  }
   else if(s==='washer'){const o=cylinder(0,h*.56,d*.51,Math.min(w,h)*.32,Math.min(w,h)*.32,.035,metal);o.rotation.x=Math.PI/2;const q=cylinder(0,h*.56,d*.535,Math.min(w,h)*.25,Math.min(w,h)*.25,.025,dark);q.rotation.x=Math.PI/2;box(0,h*.9,d*.51,w*.74,.07,.025,dark)}
   else if(s==='tv'){box(0,h*.65,0,w*.96,h*.70,.06,dark);box(0,h*.65,.035,w*.91,h*.62,.015,m.mat('paint','#171c22'));box(0,.045,0,w*.54,.09,d*.76,dark)}
   else if(s==='piano'){box(0,.67,d*.33,w*.94,.07,d*.28,white);for(let i=0;i<24;i++)box((i-11.5)*w*.037,.716,d*.36,w*.034,.015,d*.23,i%3===0?dark:white,.002)}
-  else{const n=Math.max(1,Math.min(5,Math.round(w/.52)));for(let i=0;i<n;i++){const x=(i-(n-1)/2)*w/n;box(x,h*.52,d*.495,w/n-.009,h*.87,.035,body,.008);box(x+w/n*.31,h*.63,d*.525,.016,.12,.025,metal,.004)}if(s==='counter'){box(0,h+.02,0,w,.05,d,m.mat('stone','#f8f5ee'),.012);if(id.includes('sink')){basin(0,h+.057,0,w*.30,d*.36,.105);tube([new T.Vector3(0,h+.05,-d*.36),new T.Vector3(0,h+.29,-d*.36),new T.Vector3(0,h+.32,-d*.10),new T.Vector3(0,h+.24,-d*.02)],.014,metal)}}}
+  else{const n=Math.max(1,Math.min(5,Math.round(w/.52)));const reveal=m.mat('paint','#51483e')
+   box(0,.038,d*.40,w*.96,.076,.035,reveal,.004)
+   for(let i=0;i<n;i++){const x=(i-(n-1)/2)*w/n,front=w/n-.009;box(x,h*.52,d*.492,w/n-.002,h*.87,.012,reveal,.002);box(x,h*.52,d*.507,front,h*.85,.026,body,.005);box(x+w/n*.31,h*.63,d*.53,.016,.12,.025,metal,.004)}
+   if(s!=='counter')box(0,h+.008,0,w,.025,d,wood,.007)if(s==='counter'){box(0,h+.02,0,w,.05,d,m.mat('stone','#f8f5ee'),.012);if(id.includes('sink')){basin(0,h+.057,0,w*.30,d*.36,.105);tube([new T.Vector3(0,h+.05,-d*.36),new T.Vector3(0,h+.29,-d*.36),new T.Vector3(0,h+.32,-d*.10),new T.Vector3(0,h+.24,-d*.02)],.014,metal)}}}
  }else if(['bath','tubcorner','sink','toilet','shower','stove'].includes(s)){
   if(s==='bath'||s==='tubcorner'){basin(0,.55,0,w*.49,d*.49,.44);tube([new T.Vector3(0,.55,-d*.43),new T.Vector3(0,.68,-d*.43),new T.Vector3(0,.70,-d*.30),new T.Vector3(0,.64,-d*.26)],.018,metal)}
   else if(s==='toilet'){ellipsoid(0,.22,d*.12,w*.40,.23,d*.31,white);basin(0,.46,d*.12,w*.44,d*.34,.16);box(0,.53,-d*.32,w*.88,.30,d*.26,white,.04);box(0,.69,-d*.32,.05,.015,.04,metal)}

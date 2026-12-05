@@ -189,3 +189,5 @@
 
 ## RC16
 - RC15 最终 47521971971 全部通过。RC16 新增真实 Three.js 场景结构断言、WebGL 2 readPixels 色彩验证、PNG 导出、真实 GPU/软件渲染缩略图检查。CI Chromium 使用 SwiftShader，不作为真实显卡帧率验证。待 RC16 完整回归。
+
+- RC17.1 [47526836820](https://github.com/BSCQOOO/RoomLab/actions/runs/47526836820)：78 通过，1 项渲染浏览器启动超时，几何用例已恢复通过。RC18 继续验证真实画布旋转、明确错误文本、墙面三角形与外法线、非规则户型六个方向下网格保持一致。待 CI；软件渲染不代表实际 GPU 视觉质量。

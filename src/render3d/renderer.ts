@@ -27,8 +27,8 @@ export function setupScene(renderer:T.WebGLRenderer,plan:PreviewPlan,detail:Deta
  const sun=new T.DirectionalLight('#fff7ed',2.35);sun.position.copy(center).add(new T.Vector3(-span*.9,span*1.6,-span*.75));sun.target.position.copy(center);sun.castShadow=true
  const gl=renderer.getContext(),debug=gl.getExtension('WEBGL_debug_renderer_info'),software=debug?/swiftshader|llvmpipe|software/i.test(String(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))):false
  const mapSize=Math.min(renderer.capabilities.maxTextureSize,detail==='high'&&!software?4096:1024);sun.shadow.mapSize.set(mapSize,mapSize)
- const extent=span*1.2;Object.assign(sun.shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent,near:.05,far:span*5})
- sun.shadow.bias=-.00008;sun.shadow.normalBias=.005;sun.shadow.radius=3;scene.add(sun,sun.target)
+ const extent=span*1.2;Object.assign(sun.shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent,near:.05,far:span*5});sun.shadow.camera.updateProjectionMatrix()
+ sun.shadow.bias=-.00008;sun.shadow.normalBias=.012;sun.shadow.radius=2;scene.add(sun,sun.target)
  const fill=new T.DirectionalLight('#e7efff',.36);fill.position.copy(center).add(new T.Vector3(span,span*.8,span));scene.add(fill)
  const base=new T.Mesh(new T.PlaneGeometry(span*12,span*12),new T.MeshStandardMaterial({color:'#e7e3dd',roughness:.95}));base.rotation.x=-Math.PI/2;base.position.set(center.x,-.145,center.z);base.receiveShadow=true;scene.add(base)
  const camera=new T.OrthographicCamera(-1,1,1,-1,.05,span*20)
@@ -55,8 +55,8 @@ export function setupScene(renderer:T.WebGLRenderer,plan:PreviewPlan,detail:Deta
   camera.left=-zoomScale*aspect;camera.right=zoomScale*aspect;camera.top=zoomScale;camera.bottom=-zoomScale;camera.updateProjectionMatrix()
  }
  function resize(w:number,h:number){const next=Math.max(.01,w/Math.max(1,h));renderer.setSize(Math.max(1,w),Math.max(1,h),false);if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h)}aspect=next;camera.left=-zoomScale*aspect;camera.right=zoomScale*aspect;camera.top=zoomScale;camera.bottom=-zoomScale;camera.updateProjectionMatrix()}
- let shadowDirty=true
- function render(){if(shadowDirty){renderer.shadowMap.needsUpdate=true;shadowDirty=false}if(composer){try{composer.render()}catch(e){console.warn('RoomLab AO fallback:',e);renderer.setRenderTarget(null);renderer.render(scene,camera)}}else renderer.render(scene,camera)}
+ let shadowDirty=true,aoFailed=false
+ function render(){if(shadowDirty){renderer.shadowMap.needsUpdate=true;shadowDirty=false}if(composer&&!aoFailed){try{composer.render()}catch(e){aoFailed=true;console.warn('RoomLab AO fallback:',e);renderer.setRenderTarget(null);renderer.render(scene,camera)}}else renderer.render(scene,camera)}
  function dispose(){ao?.dispose();renderPass?.dispose();output?.dispose();composer?.dispose();built.dispose();base.geometry.dispose();base.material.dispose();sun.shadow.dispose();envMap.dispose();scene.clear()}
  return {scene,camera,target,built,resize,fit,render,dispose}
 }
