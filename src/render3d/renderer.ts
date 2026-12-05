@@ -6,7 +6,7 @@ import {buildModel,type Detail} from './scene'
 export type ViewAngle='iso'|'top'
 export function createRenderer(canvas?:HTMLCanvasElement,detail:Detail='high'){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:true})
- renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18
+ renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false
  renderer.setPixelRatio(1)
  return renderer
@@ -14,12 +14,12 @@ export function createRenderer(canvas?:HTMLCanvasElement,detail:Detail='high'){
 export function setupScene(renderer:T.WebGLRenderer,plan:PreviewPlan,detail:Detail='high',wallHeight=1.35){
  const built=buildModel(plan,detail,true,wallHeight),scene=new T.Scene(),span=Math.max(3,built.size.x,built.size.z),center=built.center.clone()
  scene.background=new T.Color('#f0eeeb');scene.add(built.model)
- const env=new RoomEnvironment(),pmrem=new T.PMREMGenerator(renderer),envMap=pmrem.fromScene(env,.06);scene.environment=envMap.texture;scene.environmentIntensity=.56;env.dispose();pmrem.dispose()
- const hemi=new T.HemisphereLight('#fffaf0','#9c8b79',1.25);scene.add(hemi)
- const sun=new T.DirectionalLight('#fff0dc',2.6);sun.position.copy(center).add(new T.Vector3(-span*.9,span*1.6,-span*.75));sun.target.position.copy(center);sun.castShadow=true
- const mapSize=Math.min(renderer.capabilities.maxTextureSize,detail==='high'?2048:1024);sun.shadow.mapSize.set(mapSize,mapSize)
+ const env=new RoomEnvironment(),pmrem=new T.PMREMGenerator(renderer),envMap=pmrem.fromScene(env,.06);scene.environment=envMap.texture;scene.environmentIntensity=.78;env.dispose();pmrem.dispose()
+ const hemi=new T.HemisphereLight('#fffaf0','#a79e92',.63);scene.add(hemi)
+ const sun=new T.DirectionalLight('#fff3e2',2.8);sun.position.copy(center).add(new T.Vector3(-span*.9,span*1.6,-span*.75));sun.target.position.copy(center);sun.castShadow=true
+ const mapSize=Math.min(renderer.capabilities.maxTextureSize,detail==='high'?4096:1024);sun.shadow.mapSize.set(mapSize,mapSize)
  const extent=span*1.2;Object.assign(sun.shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent,near:.05,far:span*5})
- sun.shadow.bias=-.00018;sun.shadow.normalBias=.015;sun.shadow.radius=3;scene.add(sun,sun.target)
+ sun.shadow.bias=-.00008;sun.shadow.normalBias=.005;sun.shadow.radius=3;scene.add(sun,sun.target)
  const fill=new T.DirectionalLight('#e7efff',.36);fill.position.copy(center).add(new T.Vector3(span,span*.8,span));scene.add(fill)
  const base=new T.Mesh(new T.PlaneGeometry(span*12,span*12),new T.MeshStandardMaterial({color:'#e7e3dd',roughness:.95}));base.rotation.x=-Math.PI/2;base.position.set(center.x,-.145,center.z);base.receiveShadow=true;scene.add(base)
  const camera=new T.OrthographicCamera(-1,1,1,-1,.05,span*20)
@@ -34,7 +34,7 @@ export function setupScene(renderer:T.WebGLRenderer,plan:PreviewPlan,detail:Deta
   zoomScale=Math.max(height,width/aspect,.5)*.62
   camera.left=-zoomScale*aspect;camera.right=zoomScale*aspect;camera.top=zoomScale;camera.bottom=-zoomScale;camera.updateProjectionMatrix()
  }
- function resize(w:number,h:number){aspect=Math.max(.01,w/Math.max(1,h));renderer.setSize(Math.max(1,w),Math.max(1,h),false);fit(angle)}
+ function resize(w:number,h:number){const next=Math.max(.01,w/Math.max(1,h));renderer.setSize(Math.max(1,w),Math.max(1,h),false);const factor=Math.max(1,aspect/next);zoomScale*=factor;aspect=next;camera.left=-zoomScale*aspect;camera.right=zoomScale*aspect;camera.top=zoomScale;camera.bottom=-zoomScale;camera.updateProjectionMatrix()}
  let shadowDirty=true
  function render(){if(shadowDirty){renderer.shadowMap.needsUpdate=true;shadowDirty=false}renderer.render(scene,camera)}
  function dispose(){built.dispose();base.geometry.dispose();base.material.dispose();sun.shadow.dispose();envMap.dispose();scene.clear()}
@@ -46,7 +46,7 @@ export function attachViewer(canvas:HTMLCanvasElement,plan:PreviewPlan,detail:De
  let disposed=false,frame=0,first=true
  const draw=()=>{if(disposed||frame)return;frame=requestAnimationFrame(()=>{frame=0;if(!disposed)s.render()})}
  controls.addEventListener('change',draw)
- function resize(w:number,h:number){renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,detail==='high'?2:1.25));s.resize(w,h);controls.target.copy(s.target);controls.update();if(first){first=false;s.render()}else draw()}
+ function resize(w:number,h:number){renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,detail==='high'?2:1.25));s.resize(w,h);if(first){first=false;s.fit('iso');controls.target.copy(s.target);controls.update();s.render()}else draw()}
  function view(angle:ViewAngle){s.fit(angle);controls.target.copy(s.target);controls.update();draw()}
  function capture(){s.render();return canvas.toDataURL('image/png')}
  function dispose(){disposed=true;cancelAnimationFrame(frame);controls.dispose();s.dispose();renderer.dispose();renderer.forceContextLoss()}

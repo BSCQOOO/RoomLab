@@ -6,6 +6,7 @@ import {displayRoomName} from '../editor/roomNames'
 import {containsFurniture} from '../editor/furniture'
 import {createMaterials} from './materials'
 import {createFurniture,modelHeight} from './furnitureModels'
+import {wallVolume,createWallMesh,type WallVolume} from './wallMesh'
 export type Detail='preview'|'high'
 export function buildModel(plan:PreviewPlan,detail:Detail='high',textured=true,wallHeight=1.35){
  const materials=createMaterials(textured),model=new T.Group(),rooms=detectRooms(plan.walls)
@@ -32,13 +33,14 @@ export function buildModel(plan:PreviewPlan,detail:Detail='high',textured=true,w
   const slab=new T.ExtrudeGeometry(shape,{depth:.12,bevelEnabled:false});slab.rotateX(-Math.PI/2)
   mesh(model,slab,trim,0,-.12,0,'slab',r.id)
  }
+ const volumes:WallVolume[]=[]
  for(const w of plan.walls){
   const length=distance(w.start,w.end)/100;if(length<.0001)continue
   const wall=new T.Group(),thick=w.thickness/100
   wall.name='wall:'+w.id;wall.position.set(w.start.x/100,0,w.start.y/100);wall.rotation.y=-Math.atan2(w.end.y-w.start.y,w.end.x-w.start.x);model.add(wall)
   const h=wallHeight
   const block=(a:number,b:number,y0:number,y1:number,mat:T.Material|T.Material[],kind:string,id=w.id,z=0,t=thick)=>{if(b-a>.0001&&y1-y0>.0001)box(wall,(a+b)/2,(y0+y1)/2,z,b-a,y1-y0,t,mat,kind,id)}
-  const segment=(a:number,b:number,y0=0,y1=h)=>{block(a,b,y0,y1,[white,white,cap,white,white,white],'wall');if(y0===0&&b-a>.02){for(const sign of [-1,1])block(a,b,.012,.065,trim,'baseboard',w.id,sign*(thick/2+.008),.016)}}
+  const segment=(a:number,b:number,y0=0,y1=h)=>{if(b-a>1e-5&&y1-y0>1e-5){const start=a<1e-6?-thick/2:a,end=b>length-1e-6?length+thick/2:b;volumes.push(wallVolume(w,start,end,y0,y1))}}
   let cursor=0
   const openings=plan.openings.filter(o=>o.wallId===w.id).sort((a,b)=>a.offset-b.offset)
   for(const o of openings){
@@ -65,18 +67,26 @@ export function buildModel(plan:PreviewPlan,detail:Detail='high',textured=true,w
     const panes=Math.max(2,Math.ceil((b-a)/.95));for(let j=1;j<panes;j++){const p=a+(b-a)*j/panes;block(p-.015,p+.015,sill,top,frame,'frame',o.id,0,.045)}
     if(o.kind!=='floorWindow')block(a-.015,b+.015,sill-.02,sill+.018,trim,'sill',o.id,0,thick+.07)
    }else if(o.kind!=='opening'){
-    const hh=Math.min(h-.02,1.3)
-    block(a,a+.025,0,hh,door,'frame',o.id);block(b-.025,b,0,hh,door,'frame',o.id)
+    const hh=Math.min(h-.035,1.98),j=Math.min(.035,(b-a)*.06),clearA=a+j,clearB=b-j
+    block(a,clearA,0,hh,door,'frame',o.id,0,thick+.012);block(clearB,b,0,hh,door,'frame',o.id,0,thick+.012)
+    // Cutaway doorway has no floating oversized lintel; two slim jamb casings.
+    for(const side of [-1,1]){block(a-.012,clearA+.009,0,hh,door,'casing',o.id,side*(thick/2+.007),.014);block(clearB-.009,b+.012,0,hh,door,'casing',o.id,side*(thick/2+.007),.014)}
+    
     if(o.kind==='sliding'){
-     const mid=(a+b)/2,shift=(b-a)*.5*o.open
-     block(a,mid,.025,hh,door,'door',o.id,-thick*.18,.035)
-     block(mid-shift,b-shift,.025,hh,door,'door',o.id,thick*.18,.035)
+     const mid=(clearA+clearB)/2,shift=(clearB-clearA)*.5*o.open
+     block(clearA,mid,.018,hh-.008,door,'door',o.id,-thick*.18,.032)
+     block(mid-shift,clearB-shift,.018,hh-.008,door,'door',o.id,thick*.18,.032)
+     block(clearA,clearB,.002,.012,frame,'door-track',o.id,0,thick*.7)
     }else{
-     const n=o.kind==='double'?2:1,l=(b-a)/n
+     const n=o.kind==='double'?2:1,l=(clearB-clearA)/n
      for(let i=0;i<n;i++){
-      const pivot=new T.Group();pivot.name='door:'+o.id;pivot.position.set(i?b:a,0,0);pivot.rotation.y=-(i?-1:1)*o.side*o.open*Math.PI/2;wall.add(pivot)
-      box(pivot,(i?-1:1)*l/2,hh/2,0,l-.012,hh,.045,door,'door',o.id)
-      box(pivot,(i?-1:1)*(l-.085),hh*.63,.035,.07,.018,.055,frame,'handle',o.id)
+      const pivot=new T.Group();pivot.name='door:'+o.id;pivot.position.set(i?clearB:clearA,0,o.side*thick*.34);pivot.rotation.y=-(i?-1:1)*o.side*o.open*Math.PI/2;wall.add(pivot)
+      const dir=i?-1:1,leaf=l-.008
+      box(pivot,dir*l/2,hh/2+.005,0,leaf,hh-.028,.038,door,'door',o.id)
+      const handleY=Math.min(.98,hh*.72),handleX=dir*(l-.085)
+      for(const sign of [-1,1]){box(pivot,handleX,handleY,sign*.027,.045,.09,.012,frame,'handle-plate',o.id);box(pivot,handleX-dir*.037,handleY,sign*.045,.105,.018,.027,frame,'handle',o.id)}
+      for(const y of [.20,hh-.16]){const hinge=mesh(pivot,new T.CylinderGeometry(.011,.011,.075,12),frame,0,y,0,'hinge',o.id);hinge.castShadow=true}
+      
      }
     }
    }
@@ -84,6 +94,7 @@ export function buildModel(plan:PreviewPlan,detail:Detail='high',textured=true,w
   }
   segment(cursor,length)
  }
+ model.add(createWallMesh(volumes,white,cap))
  const supportShapes=new Set(['desk','coffee','table','dining','diningOval','console','nightstand','counter','cabinet'])
  const small=new Set(['books','tray','laptop','vase','towel','speaker','coffeeMachine','microwave','cactus'])
  for(const f of plan.furniture){
