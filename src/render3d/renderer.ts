@@ -1,0 +1,67 @@
+import * as T from 'three'
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
+import type {PreviewPlan} from '../editor/planBounds'
+import {buildModel,type Detail} from './scene'
+export type ViewAngle='iso'|'top'
+export function createRenderer(canvas?:HTMLCanvasElement,detail:Detail='high'){
+ const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:true})
+ renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
+ renderer.setPixelRatio(1)
+ return renderer
+}
+export function setupScene(renderer:T.WebGLRenderer,plan:PreviewPlan,detail:Detail='high',wallHeight=1.35){
+ const built=buildModel(plan,detail,true,wallHeight),scene=new T.Scene(),span=Math.max(3,built.size.x,built.size.z),center=built.center.clone()
+ scene.background=new T.Color('#f0eeeb');scene.add(built.model)
+ const env=new RoomEnvironment(),pmrem=new T.PMREMGenerator(renderer),envMap=pmrem.fromScene(env,.06);scene.environment=envMap.texture;scene.environmentIntensity=.56;env.dispose();pmrem.dispose()
+ const hemi=new T.HemisphereLight('#fffaf0','#9c8b79',1.25);scene.add(hemi)
+ const sun=new T.DirectionalLight('#fff0dc',2.6);sun.position.copy(center).add(new T.Vector3(-span*.9,span*1.6,-span*.75));sun.target.position.copy(center);sun.castShadow=true
+ const mapSize=Math.min(renderer.capabilities.maxTextureSize,detail==='high'?2048:1024);sun.shadow.mapSize.set(mapSize,mapSize)
+ const extent=span*1.2;Object.assign(sun.shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent,near:.05,far:span*5})
+ sun.shadow.bias=-.00018;sun.shadow.normalBias=.015;sun.shadow.radius=3;scene.add(sun,sun.target)
+ const fill=new T.DirectionalLight('#e7efff',.36);fill.position.copy(center).add(new T.Vector3(span,span*.8,span));scene.add(fill)
+ const base=new T.Mesh(new T.PlaneGeometry(span*12,span*12),new T.MeshStandardMaterial({color:'#e7e3dd',roughness:.95}));base.rotation.x=-Math.PI/2;base.position.set(center.x,-.145,center.z);base.receiveShadow=true;scene.add(base)
+ const camera=new T.OrthographicCamera(-1,1,1,-1,.05,span*20)
+ const target=new T.Vector3(center.x,Math.min(.5,built.size.y*.25),center.z)
+ let aspect=1,zoomScale=1,angle:ViewAngle='iso'
+ function fit(view:ViewAngle=angle){
+  angle=view;zoomScale=1;camera.zoom=1
+  const v=view==='top'?new T.Vector3(0,1,.0001):new T.Vector3(.65,1.5,1.08);camera.position.copy(target).add(v.normalize().multiplyScalar(span*3.5));camera.lookAt(target);camera.updateMatrixWorld(true)
+  const b=built.bounds,points:T.Vector3[]=[]
+  for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z])points.push(new T.Vector3(x,y,z).applyMatrix4(camera.matrixWorldInverse))
+  const width=2*Math.max(...points.map(p=>Math.abs(p.x))),height=2*Math.max(...points.map(p=>Math.abs(p.y)))
+  zoomScale=Math.max(height,width/aspect,.5)*.62
+  camera.left=-zoomScale*aspect;camera.right=zoomScale*aspect;camera.top=zoomScale;camera.bottom=-zoomScale;camera.updateProjectionMatrix()
+ }
+ function resize(w:number,h:number){aspect=Math.max(.01,w/Math.max(1,h));renderer.setSize(Math.max(1,w),Math.max(1,h),false);fit(angle)}
+ function render(){renderer.render(scene,camera)}
+ function dispose(){built.dispose();base.geometry.dispose();base.material.dispose();sun.shadow.dispose();envMap.dispose();scene.clear()}
+ return {scene,camera,target,built,resize,fit,render,dispose}
+}
+export function attachViewer(canvas:HTMLCanvasElement,plan:PreviewPlan,detail:Detail='high'){
+ const renderer=createRenderer(canvas,detail),s=setupScene(renderer,plan,detail),controls=new OrbitControls(s.camera,canvas)
+ controls.target.copy(s.target);controls.enableDamping=false;controls.minZoom=.4;controls.maxZoom=5;controls.maxPolarAngle=Math.PI/2-.08;controls.enablePan=true
+ let disposed=false,frame=0
+ const draw=()=>{if(disposed||frame)return;frame=requestAnimationFrame(()=>{frame=0;if(!disposed)s.render()})}
+ controls.addEventListener('change',draw)
+ function resize(w:number,h:number){renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,detail==='high'?2:1.25));s.resize(w,h);controls.target.copy(s.target);controls.update();draw()}
+ function view(angle:ViewAngle){s.fit(angle);controls.target.copy(s.target);controls.update();draw()}
+ function capture(){s.render();return canvas.toDataURL('image/png')}
+ function dispose(){disposed=true;cancelAnimationFrame(frame);controls.dispose();s.dispose();renderer.dispose();renderer.forceContextLoss()}
+ return {resize,view,capture,dispose,counts:{meshes:renderer.info.render.calls,rooms:s.built.roomLabels.length}}
+}
+export type Viewer=ReturnType<typeof attachViewer>
+// One queued offscreen renderer for all card thumbnails, so cards never exhaust WebGL contexts.
+const thumbnails=new Map<string,string>();let queue=Promise.resolve(),thumbRenderer:T.WebGLRenderer|undefined,timer=0
+export function thumbnail(plan:PreviewPlan):Promise<string>{
+ const key=JSON.stringify([plan.walls,plan.openings,plan.furniture,plan.roomNames]);const cached=thumbnails.get(key);if(cached)return Promise.resolve(cached)
+ const result=queue.then(()=>{
+  const hit=thumbnails.get(key);if(hit)return hit
+  window.clearTimeout(timer)
+  const renderer=thumbRenderer??(thumbRenderer=createRenderer(undefined,'preview')),s=setupScene(renderer,plan,'preview')
+  try{s.resize(720,480);s.fit('top');s.render();const image=renderer.domElement.toDataURL('image/png');thumbnails.set(key,image);if(thumbnails.size>16)thumbnails.delete(thumbnails.keys().next().value!);return image}
+  finally{s.dispose();timer=window.setTimeout(()=>{thumbRenderer?.dispose();thumbRenderer?.forceContextLoss();thumbRenderer=undefined},15000)}
+ })
+ queue=result.then(()=>{},()=>{});return result
+}
