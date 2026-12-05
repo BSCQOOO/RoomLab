@@ -22,7 +22,7 @@ test('导航共享胶囊有伸缩中间帧，导航边界固定且支持减少�
  await expect.poll(async()=>Math.abs((await bubble.boundingBox())!.x-(await home.boundingBox())!.x)).toBeLessThan(1)
  expect(await nav.boundingBox()).toEqual(before)
 })
-test('游戏式多行家具目录支持平滑滚轮、展开分类和拖放',async({page},testInfo)=>{
+test('游戏式多行家具目录支持平滑滚轮、独立分类和拖放',async({page},testInfo)=>{
  await page.setViewportSize({width:1440,height:900});await page.goto('/#/projects')
  await page.getByRole('button',{name:'新增方案',exact:true}).click();await page.getByLabel('方案名称',{exact:true}).fill('家具目录验收');await page.getByRole('button',{name:'创建方案',exact:true}).click()
  const strip=page.getByTestId('furniture-strip'),canvas=page.getByTestId('plan-canvas')
@@ -32,10 +32,9 @@ test('游戏式多行家具目录支持平滑滚轮、展开分类和拖放',asy
  expect(second!.y).toBeGreaterThan(first!.y);expect(third!.x).toBeGreaterThan(first!.x);expect(third!.y).toBe(first!.y);expect(fourth!.y).toBe(second!.y)
  const c=await canvas.boundingBox()
  await strip.hover();await page.mouse.wheel(0,450);await expect.poll(()=>strip.evaluate(el=>el.scrollLeft)).toBeGreaterThan(300)
- await page.getByRole('button',{name:'展开',exact:true}).click();await expect(page.getByRole('button',{name:'收起',exact:true})).toBeVisible()
  await page.getByRole('button',{name:'卧室',exact:true}).click()
  await expect.poll(()=>strip.evaluate(el=>el.scrollLeft)).toBe(0)
- await page.getByRole('button',{name:'全部',exact:true}).click();await page.getByRole('button',{name:'收起',exact:true}).click()
+ await page.getByRole('button',{name:'全部',exact:true}).click()
  const sofa=page.getByTestId('shelf-sofa-linen');await expect(sofa).toBeVisible()
  await sofa.dragTo(canvas,{targetPosition:{x:Math.round(c!.width*.4),y:Math.round(c!.height*.4)}})
  await expect(page.getByTestId('furniture-placement')).toHaveCount(1);await expect(sofa).toHaveAttribute('aria-pressed','true')
