@@ -7,7 +7,7 @@ export type ViewAngle='iso'|'top'
 export function createRenderer(canvas?:HTMLCanvasElement,detail:Detail='high'){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:true})
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18
- renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false
  renderer.setPixelRatio(1)
  return renderer
 }
@@ -35,7 +35,8 @@ export function setupScene(renderer:T.WebGLRenderer,plan:PreviewPlan,detail:Deta
   camera.left=-zoomScale*aspect;camera.right=zoomScale*aspect;camera.top=zoomScale;camera.bottom=-zoomScale;camera.updateProjectionMatrix()
  }
  function resize(w:number,h:number){aspect=Math.max(.01,w/Math.max(1,h));renderer.setSize(Math.max(1,w),Math.max(1,h),false);fit(angle)}
- function render(){renderer.render(scene,camera)}
+ let shadowDirty=true
+ function render(){if(shadowDirty){renderer.shadowMap.needsUpdate=true;shadowDirty=false}renderer.render(scene,camera)}
  function dispose(){built.dispose();base.geometry.dispose();base.material.dispose();sun.shadow.dispose();envMap.dispose();scene.clear()}
  return {scene,camera,target,built,resize,fit,render,dispose}
 }

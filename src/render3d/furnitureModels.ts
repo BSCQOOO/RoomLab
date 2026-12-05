@@ -11,7 +11,11 @@ export function modelHeight(f:FurniturePlacement){
  if(['plant','monstera','palm','cactus'].includes(s))return Math.max(.22,Math.min(1.35,f.width*.015))
  if(['sofa','sectional','armchair','chair','deskchair'].includes(s))return .84
  if(['bed','singlebed'].includes(s))return .65
- if(['bath','tubcorner','toilet','petbed','basket','ottoman','stool','coffee','nightstand'].includes(s))return .48
+ if(s==='coffee')return .43
+ if(s==='nightstand')return .52
+ if(s==='cabinet'||s==='counter')return .86
+ if(['table','dining','diningOval','desk','console','dressing'].includes(s))return .75
+ if(['bath','tubcorner','toilet','petbed','basket','ottoman','stool'].includes(s))return .48
  if(s==='shower')return 1.2
  return .8
 }
@@ -52,7 +56,7 @@ export function createFurniture(f:FurniturePlacement,m:Materials,quality=true){
   let h=s==='wardrobe'||s==='bookshelf'||s==='fridge'?1.62:s==='nightstand'?.52:s==='tv'?.48:s==='piano'?1.03:.84
   if(s==='cabinet'&&/wardrobe|tall/.test(id))h=1.62
   const body=s==='fridge'||s==='washer'?white:wood
-  box(0,h/2,0,w*.98,h,d*.98,body,.018)
+  if(s!=='tv')box(0,h/2,0,w*.98,h,d*.98,body,.018)
   if(s==='bookshelf'){for(let i=0;i<4;i++){const y=.22+i*h*.21;box(0,y,d*.495,w*.92,.045,.035,darkWood);for(let j=0;j<5;j++)box((j-2)*w*.14,y+.10,d*.49,w*.095,.15,.055,j%2?cream:paint,.006)}}
   else if(s==='washer'){const o=cylinder(0,h*.56,d*.51,Math.min(w,h)*.32,Math.min(w,h)*.32,.035,metal);o.rotation.x=Math.PI/2;const q=cylinder(0,h*.56,d*.535,Math.min(w,h)*.25,Math.min(w,h)*.25,.025,dark);q.rotation.x=Math.PI/2;box(0,h*.9,d*.51,w*.74,.07,.025,dark)}
   else if(s==='tv'){box(0,h*.65,0,w*.96,h*.70,.06,dark);box(0,h*.65,.035,w*.91,h*.62,.015,m.mat('paint','#171c22'));box(0,.045,0,w*.54,.09,d*.76,dark)}
@@ -70,9 +74,22 @@ export function createFurniture(f:FurniturePlacement,m:Materials,quality=true){
   for(let i=0;i<12;i++){const a=i*2.39996,reach=Math.min(w,d)*(.24+.17*(i%3)/2),y=h*(.48+.45*(i%4)/3),x=Math.cos(a)*reach,z=Math.sin(a)*reach;const stem=new T.Vector3(x,y-h*.28,z),len=stem.length(),q=cylinder(x/2,h*.28+stem.y/2,z/2,.006,.009,len,m.mat('paint','#59704a'));q.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),stem.normalize());const leaf=ellipsoid(x,y,z,Math.min(w,d)*.18,.022,Math.min(w,d)*.25,m.mat('paint',i%2?'#688258':'#496c43'));leaf.rotation.y=a;leaf.rotation.z=.35}
  }else if(['rug','roundrug','mat'].includes(s)){
   if(s==='roundrug')cylinder(0,.009,0,w*.5,w*.5,.018,fabric,d/w);else box(0,.009,0,w,.018,d,fabric,.01)
+ }else if(s==='ottoman'){
+  legs(.055,.11);cushion(0,.25,0,w,.35,d,fabric)
+ }else if(s==='mirror'){
+  const h=1.55;box(0,h*.5,0,w,h,.055,wood,.025);box(0,h*.5,.033,w*.90,h*.92,.012,m.mat('metal','#d6dcdf'),.018);box(0,.035,0,w*.80,.07,d*.9,darkWood)
+ }else if(s==='hanger'){
+  const h=1.5;cylinder(0,.035,0,w*.43,w*.43,.07,darkWood,d/w);cylinder(0,h/2,0,.025,.035,h,darkWood);for(let i=0;i<4;i++){const a=i*Math.PI/2;const hook=box(Math.cos(a)*w*.24,h-.12-i*.065,Math.sin(a)*d*.24,w*.42,.035,.035,wood,.012);hook.rotation.y=-a;ellipsoid(Math.cos(a)*w*.43,h-.10-i*.065,Math.sin(a)*d*.43,.025,.035,.025,wood)}
  }else if(s==='lamp'){
   const h=modelHeight(f),r=Math.min(w,d)*.40;cylinder(0,.035,0,r*.7,r*.7,.07,metal);cylinder(0,h*.43,0,.014,.014,h*.82,metal);cylinder(0,h*.86,0,r*.62,r,h*.28,cream)
- }else if(['robot','speaker','fan','vase','basket','petbed'].includes(s)){
+ }else if(s==='fan'){
+  const h=1.15,r=Math.min(w,d)*.46;cylinder(0,.04,0,r*.75,r*.75,.08,white,d/w);cylinder(0,h*.44,0,.025,.025,h*.8,metal);const hub=cylinder(0,h,0,r*.18,r*.18,.13,white);hub.rotation.x=Math.PI/2;mesh(new T.TorusGeometry(r,.012,8,quality?40:20),metal,0,h,0)
+  for(let i=0;i<5;i++){const a=i*Math.PI*2/5;const blade=ellipsoid(Math.cos(a)*r*.43,h+Math.sin(a)*r*.43,0,r*.42,r*.16,.018,white);blade.rotation.z=a+.32}for(let i=0;i<12;i++){const a=i*Math.PI/6;const wire=box(Math.cos(a)*r*.5,h+Math.sin(a)*r*.5,.045,r,.005,.005,metal,0);wire.rotation.z=a}
+ }else if(s==='vase'){
+  const r=Math.min(w,d)*.46,h=.26;const profile=[new T.Vector2(0,0),new T.Vector2(r*.56,0),new T.Vector2(r*.89,h*.13),new T.Vector2(r,h*.39),new T.Vector2(r*.69,h*.75),new T.Vector2(r*.42,h),new T.Vector2(r*.32,h),new T.Vector2(r*.33,h*.88),new T.Vector2(0,h*.82)];mesh(new T.LatheGeometry(profile,quality?32:16),m.mat('ceramic',color),0,0,0)
+ }else if(s==='petbed'){
+  cylinder(0,.055,0,w*.48,w*.48,.11,fabric,d/w);const rim=mesh(new T.TorusGeometry(w*.37,w*.095,quality?12:8,quality?36:18),fabric,0,.12,0);rim.rotation.x=Math.PI/2;rim.scale.y=d/w;cylinder(0,.13,0,w*.32,w*.32,.06,cream,d/w)
+ }else if(['robot','speaker','basket'].includes(s)){
   const h=modelHeight(f),r=w*.47;cylinder(0,h*.5,0,r,r*.78,h,paint,d/w);cylinder(0,h+.006,0,r*.72,r*.72,.012,s==='vase'||s==='basket'?dark:fabric,d/w)
  }else if(s==='laptop'){
   box(0,.015,0,w,.03,d,metal,.006);box(0,d*.29,-d*.43,w,.035,d*.58,dark,.006).rotation.x=-Math.PI*.39;box(0,.034,d*.08,w*.83,.008,d*.55,dark,.004)

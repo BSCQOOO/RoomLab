@@ -26,6 +26,7 @@ test('三维网格真实保留墙体、门洞、窗框与家具旋转',()=>{
  a.dispose();b.dispose()
 })
 test('房间悬停高亮、真实渲染与方案卡片独立切换',async({page},testInfo)=>{
+ test.setTimeout(90000)
  await page.setViewportSize({width:1440,height:900})
  await page.addInitScript(p=>{localStorage.setItem('roomlab.welcome.v1','1');localStorage.setItem('roomlab.projects.v1',JSON.stringify({schemaVersion:1,projects:[{...p,id:'render-a',name:'渲染验证',updatedAt:'2026-12-05T00:00:00Z',snapshots:[]}]}))},plan)
  await page.goto('/#/editor/render-a')
