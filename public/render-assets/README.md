@@ -1,12 +1,10 @@
-# 本地真实材质包
-执行 npm run assets:prepare 从 Poly Haven 下载 6 套 CC0 1K PBR 材质（颜色、OpenGL 法线、粗糙度）。文件保存在本目录，下载后渲染不访问外站。未下载或部分下载失败时使用程序纹理回退。
-
-- floor: https://polyhaven.com/a/wood_floor
-- wood: https://polyhaven.com/a/wooden_floor_01
-- tile: https://polyhaven.com/a/floor_tiles_08
-- fabric: https://polyhaven.com/a/rough_linen
-- paint: https://polyhaven.com/a/white_plaster_02
-- stone: https://polyhaven.com/a/white_marble
-- license: https://polyhaven.com/license
-
-本次提交包含资源准备工具和加载器，不包含远程原始图片文件；准备命令需联网一次。
+# 本地真实材质包（RC21）
+执行 `npm run assets:prepare` 获取 Poly Haven CC0 颜色、OpenGL 法线、粗糙度贴图。优先 1K JPG，兼容 PNG 和 2K；下载校验后才写入本地文件，渲染不访问外站。每张贴图单独回退，下载成功的部分仍可使用。
+- floor: wood_floor
+- wood: oak_veneer_01 / oak_veneer_03（真实连续木饰面）
+- tile: floor_tiles_08
+- fabric: rough_linen
+- paint: white_plaster_02
+- stone: marble_01 / marble_tiles_02
+许可：https://polyhaven.com/license
+仓库包含准备脚本与离线回退，不包含下载后的原始贴图。更新 RC21 后重新执行一次准备命令。

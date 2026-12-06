@@ -19,3 +19,19 @@ export function positionCamera(camera:T.OrthographicCamera,target:T.Vector3,span
  camera.position.copy(target).add(new T.Vector3().setFromSphericalCoords(span*3.5,polar,azimuth))
  camera.lookAt(target);camera.updateMatrixWorld(true)
 }
+
+// The free-view camera is separate from the locked architectural camera.
+// Bounding sphere guarantees a complete initial view at all permitted elevations.
+export const perspectiveFov=32
+export type ModelCamera=T.OrthographicCamera|T.PerspectiveCamera
+export function perspectiveDistance(bounds:T.Box3,aspect:number){
+ const radius=Math.max(.25,bounds.getBoundingSphere(new T.Sphere()).radius)
+ const vertical=T.MathUtils.degToRad(perspectiveFov*.5),horizontal=Math.atan(Math.tan(vertical)*Math.max(.01,aspect))
+ return radius/Math.sin(Math.min(vertical,horizontal))*1.12
+}
+export function fitPerspective(camera:T.PerspectiveCamera,bounds:T.Box3,aspect:number){
+ const center=bounds.getCenter(new T.Vector3()),distance=perspectiveDistance(bounds,aspect),radius=bounds.getBoundingSphere(new T.Sphere()).radius
+ camera.fov=perspectiveFov;camera.aspect=aspect;camera.zoom=1;camera.near=Math.max(.01,radius*.015);camera.far=Math.max(100,distance*10+radius*8)
+ camera.position.copy(center).add(new T.Vector3().setFromSphericalCoords(distance,orbitLimits.initial,Math.PI/6))
+ camera.lookAt(center);camera.updateProjectionMatrix();camera.updateMatrixWorld(true)
+}

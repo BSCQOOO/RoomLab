@@ -8,14 +8,16 @@ import {createMaterials} from './materials'
 import {createFurniture,modelHeight} from './furnitureModels'
 import {addLeverHandles} from './doorHardware'
 import {wallVolume,createWallMesh,type WallVolume} from './wallMesh'
+import {floorOcclusion} from './floorOcclusion'
 export type Detail='preview'|'high'
 export function buildModel(plan:PreviewPlan,detail:Detail='high',textured=true,wallHeight=1.35){
  const materials=createMaterials(textured),model=new T.Group(),rooms=detectRooms(plan.walls)
+ const ao=textured?floorOcclusion(plan.walls,plan.openings):undefined
  let contactTexture:T.CanvasTexture|undefined,contactMaterial:T.MeshBasicMaterial|undefined
  if(textured&&typeof document!=='undefined'){
-  const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d');if(ctx){const gradient=ctx.createRadialGradient(64,64,15,64,64,64);gradient.addColorStop(0,'rgba(34,27,21,.64)');gradient.addColorStop(.6,'rgba(34,27,21,.24)');gradient.addColorStop(1,'rgba(40,30,20,0)');ctx.fillStyle=gradient;ctx.fillRect(0,0,128,128);contactTexture=new T.CanvasTexture(c);contactMaterial=new T.MeshBasicMaterial({map:contactTexture,transparent:true,depthWrite:false,opacity:.78})}
+  const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d');if(ctx){const gradient=ctx.createRadialGradient(64,64,15,64,64,64);gradient.addColorStop(0,'rgba(34,27,21,.72)');gradient.addColorStop(.6,'rgba(34,27,21,.24)');gradient.addColorStop(1,'rgba(40,30,20,0)');ctx.fillStyle=gradient;ctx.fillRect(0,0,128,128);contactTexture=new T.CanvasTexture(c);contactMaterial=new T.MeshBasicMaterial({map:contactTexture,transparent:true,depthWrite:false,opacity:.78})}
  }
- const white=materials.mat('wall','#e8e3da'),cap=materials.mat('cap','#96928b'),trim=materials.mat('trim','#eee9e0'),skirting=materials.mat('trim','#ded8ce'),frame=materials.mat('metal','#c5c4c0'),glass=materials.mat('glass','#c5dce0'),door=materials.mat('wood','#bfa58c')
+ const white=materials.mat('wall','#eeeae2'),cap=materials.mat('cap','#8e8a84'),trim=materials.mat('trim','#eee9e0'),skirting=materials.mat('trim','#ded8ce'),frame=materials.mat('metal','#c5c4c0'),glass=materials.mat('glass','#c5dce0'),door=materials.mat('wood','#bfa58c')
  const mesh=(parent:T.Group,geo:T.BufferGeometry,mat:T.Material|T.Material[],x:number,y:number,z:number,kind:string,id?:string)=>{
   const o=new T.Mesh(geo,mat);o.position.set(x,y,z);o.castShadow=kind!=='glass'&&kind!=='floor';o.receiveShadow=true;o.userData={kind,id};parent.add(o);return o
  }
@@ -30,7 +32,9 @@ export function buildModel(plan:PreviewPlan,detail:Detail='high',textured=true,w
   const floor=new T.ShapeGeometry(shape);floor.rotateX(-Math.PI/2)
   const uv=floor.getAttribute('uv'),pos=floor.getAttribute('position')
   for(let j=0;j<uv.count;j++)uv.setXY(j,pos.getX(j)/(tile?1.68:1.7),pos.getZ(j)/(tile?1.68:1.7))
-  mesh(model,floor,materials.mat(tile?'tile':'floor',tile?'#e7e3dc':'#d5b89a'),0,.006,0,'floor',r.id)
+  const finish=materials.mat(tile?'tile':'floor',tile?'#eee9e2':'#e4cbb0')
+  if(ao){const uv1=new Float32Array(pos.count*2);for(let j=0;j<pos.count;j++){const p=ao.uv(pos.getX(j),pos.getZ(j));uv1[j*2]=p[0];uv1[j*2+1]=p[1]}floor.setAttribute('uv1',new T.BufferAttribute(uv1,2));finish.aoMap=ao.map;finish.aoMapIntensity=.85}
+  mesh(model,floor,finish,0,.006,0,'floor',r.id)
   const slab=new T.ExtrudeGeometry(shape,{depth:.12,bevelEnabled:false});slab.rotateX(-Math.PI/2)
   mesh(model,slab,trim,0,-.12,0,'slab',r.id)
  }
@@ -48,7 +52,7 @@ export function buildModel(plan:PreviewPlan,detail:Detail='high',textured=true,w
    const a=Math.max(cursor,Math.min(length,(o.offset-o.width/2)/100)),b=Math.max(a,Math.min(length,(o.offset+o.width/2)/100));if(b-a<.001)continue
    segment(cursor,a)
    if(['window','floorWindow','bay'].includes(o.kind)){
-    const sill=o.kind==='floorWindow'?0:Math.min(.65,h*.35),top=h-.025,t=Math.min(.035,(b-a)*.15)
+    const sill=o.kind==='floorWindow'?0:Math.min(.65,h*.35),top=h-.025,t=Math.min(.035,(b-a)*.15,(top-sill)*.20)
     segment(a,b,0,sill)
     block(a,b,sill,sill+t,frame,'frame',o.id,0,thick)
     block(a,b,top-t,top,frame,'frame',o.id,0,thick)
@@ -66,7 +70,7 @@ export function buildModel(plan:PreviewPlan,detail:Detail='high',textured=true,w
      block(b-t-width-shift,b-t-shift,sill+t,top-t,glass,'glass',o.id,.018,.012)
     }else block(a+t,b-t,sill+t,top-t,glass,'glass',o.id,0,.012)
     const panes=o.kind==='window'&&o.open>.01?1:Math.max(2,Math.ceil((b-a)/.95));for(let j=1;j<panes;j++){const p=a+(b-a)*j/panes;block(p-.015,p+.015,sill,top,frame,'frame',o.id,0,.045)}
-    if(o.kind!=='floorWindow')block(a-.015,b+.015,sill-.02,sill+.018,trim,'sill',o.id,0,thick+.07)
+    if(o.kind!=='floorWindow')block(a-.012,b+.012,sill-.002,sill+.018,trim,'sill',o.id,0,thick+.06)
    }else if(o.kind!=='opening'){
     const hh=Math.min(h-.035,2.04),j=Math.min(.035,(b-a)*.06),clearA=a+j,clearB=b-j
     block(a,clearA,0,hh,door,'frame',o.id,0,thick+.012);block(clearB,b,0,hh,door,'frame',o.id,0,thick+.012)
@@ -112,7 +116,7 @@ export function buildModel(plan:PreviewPlan,detail:Detail='high',textured=true,w
  const bounds=new T.Box3().setFromObject(model);if(bounds.isEmpty())bounds.set(new T.Vector3(-2,0,-2),new T.Vector3(2,1,2))
  const size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3())
  const roomLabels=rooms.map((r,i)=>({id:r.id,name:displayRoomName(r,i,plan.roomNames),position:new T.Vector3(r.label.x/100,.03,r.label.y/100)}))
- function dispose(){model.traverse(o=>{if(o instanceof T.Mesh)o.geometry.dispose()});materials.dispose();contactMaterial?.dispose();contactTexture?.dispose()}
+ function dispose(){model.traverse(o=>{if(o instanceof T.Mesh)o.geometry.dispose()});materials.dispose();ao?.map.dispose();contactMaterial?.dispose();contactTexture?.dispose()}
  return {model,bounds,size,center,roomLabels,dispose}
 }
 export type Model=ReturnType<typeof buildModel>

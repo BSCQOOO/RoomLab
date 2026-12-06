@@ -6,12 +6,13 @@ type Polygon=Pair[][]
 type MultiPolygon=Polygon[]
 export interface WallVolume {polygon:Polygon;bottom:number;top:number}
 export function wallVolume(w:Wall,a:number,b:number,bottom:number,top:number):WallVolume{
- const dx=w.end.x-w.start.x,dz=w.end.y-w.start.y,len=Math.hypot(dx,dz),ux=dx/len,uz=dz/len,t=w.thickness/200
+ const dx=w.end.x-w.start.x,dz=w.end.y-w.start.y,len=Math.hypot(dx,dz),ux=dx/Math.max(len,1e-9),uz=dz/Math.max(len,1e-9),t=w.thickness/200
  const p=(s:number,sign:number):Pair=>[Math.round((w.start.x/100+ux*s-uz*t*sign)*1e7)/1e7,Math.round((w.start.y/100+uz*s+ux*t*sign)*1e7)/1e7]
  const start=p(a,1)
  return {polygon:[[start,p(b,1),p(b,-1),p(a,-1),start]],bottom,top}
 }
 export function wallLayers(volumes:WallVolume[]){
+ volumes=volumes.filter(v=>v.top-v.bottom>1e-7&&v.polygon[0].length>3&&Math.abs(v.polygon[0].slice(0,-1).reduce((sum,p,i)=>sum+p[0]*v.polygon[0][i+1][1]-v.polygon[0][i+1][0]*p[1],0))>1e-10)
  const heights=[...new Set(volumes.flatMap(v=>[v.bottom,v.top]))].sort((a,b)=>a-b)
  return heights.slice(0,-1).map((bottom,i)=>{
   const top=heights[i+1],active=volumes.filter(v=>v.bottom<=bottom+1e-7&&v.top>=top-1e-7).map(v=>v.polygon)
@@ -28,13 +29,13 @@ export function boundaryGeometry(area:MultiPolygon,bottom:number,top:number){
  const positions:number[]=[],normals:number[]=[],uvs:number[]=[]
  for(const poly of area)for(const [index,ring] of poly.entries()){
   const signed=ring.slice(0,-1).reduce((a,p,i)=>a+p[0]*ring[i+1][1]-ring[i+1][0]*p[1],0)
-  const reverse=(signed>0)!==(index===0);let u=0
+  const reverse=(signed>0)!==(index===0)
   for(let i=0;i<ring.length-1;i++){
    const a=ring[i],b=ring[i+1],p=reverse?b:a,q=reverse?a:b,dx=q[0]-p[0],dz=q[1]-p[1],len=Math.hypot(dx,dz)
    if(len<1e-8)continue
-   const v=(x:number,y:number,z:number,t:number)=>{positions.push(x,y,z);normals.push(dz/len,0,-dx/len);uvs.push(t,y)}
-   v(p[0],bottom,p[1],u);v(p[0],top,p[1],u);v(q[0],top,q[1],u+len)
-   v(p[0],bottom,p[1],u);v(q[0],top,q[1],u+len);v(q[0],bottom,q[1],u+len);u+=len
+   const v=(x:number,y:number,z:number)=>{positions.push(x,y,z);normals.push(dz/len,0,-dx/len);uvs.push((x*dx+z*dz)/len,y)}
+   v(p[0],bottom,p[1]);v(p[0],top,p[1]);v(q[0],top,q[1])
+   v(p[0],bottom,p[1]);v(q[0],top,q[1]);v(q[0],bottom,q[1])
   }
  }
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setAttribute('normal',new T.Float32BufferAttribute(normals,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));geo.computeBoundingSphere();return geo

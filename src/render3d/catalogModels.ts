@@ -53,9 +53,10 @@ const softBed:Builder=(f,m,q)=>{
  const {g,w,d,fabric,cream,wood,box,cushion}=parts(f,m,q)
  box(0,.14,0,w,.26,d,wood,.035);cushion(0,.32,0,w*.96,.21,d*.92,cream)
  cushion(0,.57,-d*.45,w,1.08,.13)
- for(const x of [-1,1]){const p=cushion(x*w*.24,.51,-d*.30,w*.43,.16,d*.21,cream);p.rotation.z=x*.04}
- cushion(0,.46,d*.13,w*.98,.16,d*.66,fabric)
- cushion(0,.56,-d*.17,w*.97,.07,d*.14,cream)
+ for(const x of w<1.35?[0]:[-1,1]){const p=cushion(x*w*.24,.51,-d*.30,w*(w<1.35?.72:.43),.16,d*.21,cream);p.rotation.z=x*.04}
+ cushion(0,.46,d*.13,w*.96,.16,d*.66,fabric)
+ cushion(0,.56,-d*.17,w*.95,.07,d*.14,cream)
+ if(q){for(const x of [-1,1])box(x*w*.472,.43,d*.12,.012,.11,d*.62,fabric,.005);box(0,.535,d*.445,w*.94,.012,.018,fabric,.005)}
  return g
 }
 const barStool:Builder=(f,m,q)=>{
@@ -65,7 +66,38 @@ const barStool:Builder=(f,m,q)=>{
  const ring=mesh(new T.TorusGeometry(radius*.76,.013,10,q?40:16),metal,0,.27,0);ring.rotation.x=Math.PI/2
  return g
 }
-const registry:Record<string,Builder>={'sectional-cream':sectional,'sectional-slate':sectional,'chair-oak':diningChair,'chair-black':diningChair,'chair-cream':diningChair,'tv-oak':tvCabinet,'tv-walnut':tvCabinet,'coffee-stone':stoneCoffee,'bed-king':softBed,'bed-soft-grey':softBed,'stool-bar':barStool}
+const straightSofa:Builder=(f,m,q)=>{
+ const {g,w,d,wood,fabric,cream,dark,box,cushion,cyl}=parts(f,m,q),arm=Math.min(.16,w*.11),seats=w>2.0?3:w>1.3?2:1,sw=(w-2*arm)/seats
+ box(0,.19,0,w,.23,d,fabric,.055);box(0,.09,0,w*.88,.075,d*.83,dark,.018)
+ for(const x of [-1,1])for(const z of [-1,1])cyl(x*w*.40,.055,z*d*.36,.026,.11,wood)
+ for(const side of [-1,1])cushion(side*(w-arm)/2,.43,.01,arm,.47,d*.88)
+ box(0,.58,-d*.37,w-2*arm,.48,d*.22,fabric,.06)
+ for(let i=0;i<seats;i++){const x=-w/2+arm+(i+.5)*sw
+  cushion(x,.385,d*.085,sw-.018,.18,d*.69)
+  const back=cushion(x,.65,-d*.27,sw-.018,.36,d*.23);back.rotation.x=-.14
+  box(x,.32,d*.414,sw-.025,.013,.014,fabric,.005)
+ }
+ if(q){const p=cushion(-w*.25,.59,-d*.12,Math.min(.33,w*.23),.16,.30,cream);p.rotation.z=.24;p.rotation.x=-.25}
+ return g
+}
+const cabinet:Builder=(f,m,q)=>{
+ const {g,w,d,wood,dark,metal,box}=parts(f,m,q),tall=/wardrobe|tall/.test(f.resourceId),h=tall?1.34:.82,doors=Math.max(2,Math.ceil(w/.62))
+ box(0,h/2,0,w,h-.09,d,wood,.012);box(0,.045,0,w*.92,.09,d*.82,dark,.005)
+ const width=w/doors
+ for(let i=0;i<doors;i++){const x=-w/2+(i+.5)*width;box(x,h/2+.025,d*.49,width-.008,h-.12,.025,wood,.004)
+  box(x+width*.30,tall?.85:h*.72,d*.51,.018,tall?.19:.095,.022,metal,.005)
+ }
+ box(0,h-.012,0,w,.024,d,wood,.006)
+ return g
+}
+const diningTable:Builder=(f,m,q)=>{
+ const {g,w,d,wood,mesh,cyl,box,rod}=parts(f,m,q),round=/round/.test(f.resourceId),h=/small|coffee/.test(f.resourceId)?.43:.75
+ if(round){const top=mesh(new T.CylinderGeometry(w/2,w/2,.045,q?72:24),wood,0,h-.022,0);top.scale.z=d/w}
+ else box(0,h-.025,0,w,.05,d,wood,.022)
+ for(const x of [-1,1])for(const z of [-1,1])rod(new T.Vector3(x*w*.34,.02,z*d*.34),new T.Vector3(x*w*.29,h-.05,z*d*.29),.028,wood)
+ return g
+}
+const registry:Record<string,Builder>={'sectional-cream':sectional,'sectional-slate':sectional,'chair-oak':diningChair,'chair-black':diningChair,'chair-cream':diningChair,'tv-oak':tvCabinet,'tv-walnut':tvCabinet,'coffee-stone':stoneCoffee,'bed-king':softBed,'bed-soft-grey':softBed,'stool-bar':barStool,'sofa-linen':straightSofa,'sofa-sand':straightSofa,'sofa-leather':straightSofa,'sofa-gray':straightSofa,'sofa-modular':straightSofa,'chair-green':straightSofa,'chair-lounge':straightSofa,'armchair-boucle':straightSofa,'armchair-walnut':straightSofa,'bed-oak':softBed,'bed-single':softBed,'bed-single-grey':softBed,'table-round':diningTable,'table-small':diningTable,'coffee-oak':diningTable,'cabinet-oak':cabinet,'cabinet-tall':cabinet,'cabinet-wardrobe':cabinet,'cabinet-kitchen':cabinet,'wardrobe-sliding':cabinet,'wardrobe-white':cabinet,'cabinet-sideboard':cabinet}
 export const detailedModelIds=Object.keys(registry)
 export function createCatalogModel(f:FurniturePlacement,m:Materials,q:boolean){
  const build=registry[f.resourceId];if(!build)return undefined

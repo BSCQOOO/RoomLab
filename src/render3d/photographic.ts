@@ -29,11 +29,11 @@ export function startPhotographic(renderer:T.WebGLRenderer,scene:T.Scene,camera:
   if(updated.some((mat:T.Material,i:number)=>mat!==list[i])){swaps.push({mesh:o,original});o.material=Array.isArray(original)?updated:updated[0]}
  })
  scene.environment=environment
- const originalIntensity=scene.environmentIntensity;scene.environmentIntensity=.52
+ const originalIntensity=scene.environmentIntensity;scene.environmentIntensity=.45
  let tracer:WebGLPathTracer|undefined
  function restore(){scene.environment=previous;scene.environmentIntensity=originalIntensity;hidden.forEach(o=>o.visible=true);for(const {mesh,original} of swaps)mesh.material=original;for(const mat of clones.values())mat.dispose();environment.dispose()}
  try{
-  tracer=new WebGLPathTracer(renderer);tracer.bounces=6;tracer.transmissiveBounces=4;tracer.multipleImportanceSampling=true;tracer.renderScale=.75;tracer.textureSize.set(512,512);tracer.tiles.set(2,2);tracer.minSamples=1;tracer.fadeDuration=0;tracer.renderDelay=0;tracer.filterGlossyFactor=.25;tracer.setScene(scene,camera)
+  tracer=new WebGLPathTracer(renderer);tracer.bounces=6;tracer.transmissiveBounces=4;tracer.multipleImportanceSampling=true;tracer.renderScale=.75;tracer.textureSize.set(1024,1024);tracer.tiles.set(2,2);tracer.minSamples=1;tracer.fadeDuration=0;tracer.renderDelay=0;tracer.filterGlossyFactor=.25;tracer.setScene(scene,camera)
  }catch(e){tracer?.dispose();restore();throw e}
  const active=tracer
  return {sample:()=>active.renderSample(),reset:()=>active.updateCamera(),samples:()=>active.samples,dispose(){active.dispose();restore()}}

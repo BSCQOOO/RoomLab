@@ -4,14 +4,14 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 import type {PreviewPlan} from '../editor/planBounds'
 import {buildModel,type Detail} from './scene'
 import {prepareTextures} from './textureAssets'
-import {setFrustum,positionCamera,orbitLimits,topPolar,type ViewAngle} from './camera'
+import {setFrustum,positionCamera,orbitLimits,topPolar,fitPerspective,perspectiveDistance,perspectiveFov,type ViewAngle,type ModelCamera} from './camera'
 export type {ViewAngle} from './camera'
 export class RenderInitError extends Error {
  constructor(readonly stage:'webgl'|'scene'|'draw',cause:unknown){super(cause instanceof Error?cause.message:String(cause),{cause});this.name='RenderInitError'}
 }
 export function createRenderer(canvas?:HTMLCanvasElement,detail:Detail='high'){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:true})
- renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.82
+ renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.76
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false
  renderer.setPixelRatio(1)
  return renderer
@@ -19,31 +19,34 @@ export function createRenderer(canvas?:HTMLCanvasElement,detail:Detail='high'){
 export function setupScene(renderer:T.WebGLRenderer,plan:PreviewPlan,detail:Detail='high',wallHeight=1.35){
  const built=buildModel(plan,detail,true,wallHeight),scene=new T.Scene(),span=Math.max(3,built.size.x,built.size.z),center=built.center.clone()
  scene.background=new T.Color('#ded9d2');scene.add(built.model)
- const env=new RoomEnvironment(),pmrem=new T.PMREMGenerator(renderer),envMap=pmrem.fromScene(env,.06);scene.environment=envMap.texture;scene.environmentIntensity=.48;env.dispose();pmrem.dispose()
- const hemi=new T.HemisphereLight('#f8f5ef','#b2a598',.26);scene.add(hemi)
- const sun=new T.DirectionalLight('#fff2df',2.55);sun.position.copy(center).add(new T.Vector3(-span*1.15,span*1.45,-span*.85));sun.target.position.copy(center);sun.castShadow=true
+ const env=new RoomEnvironment(),pmrem=new T.PMREMGenerator(renderer),envMap=pmrem.fromScene(env,.06);scene.environment=envMap.texture;scene.environmentIntensity=.42;env.dispose();pmrem.dispose()
+ const hemi=new T.HemisphereLight('#f8f5ef','#b2a598',.20);scene.add(hemi)
+ const sun=new T.DirectionalLight('#fff4e5',2.35);sun.position.copy(center).add(new T.Vector3(-span*1.15,span*1.45,-span*.85));sun.target.position.copy(center);sun.castShadow=true
  const gl=renderer.getContext(),debug=gl.getExtension('WEBGL_debug_renderer_info'),software=debug?/swiftshader|llvmpipe|software/i.test(String(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))):false
  const mapSize=Math.min(renderer.capabilities.maxTextureSize,detail==='high'&&!software?4096:1024);sun.shadow.mapSize.set(mapSize,mapSize)
  const extent=span*1.2;Object.assign(sun.shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent,near:.05,far:span*5});sun.shadow.camera.updateProjectionMatrix()
- sun.shadow.bias=-.00012;sun.shadow.normalBias=.009;sun.shadow.radius=2;scene.add(sun,sun.target)
- const fill=new T.DirectionalLight('#e5edff',.12);fill.position.copy(center).add(new T.Vector3(span,span*.8,span));scene.add(fill)
+ sun.shadow.bias=-.00012;sun.shadow.normalBias=.009;sun.shadow.radius=3;scene.add(sun,sun.target)
+ const fill=new T.DirectionalLight('#e5edff',.08);fill.position.copy(center).add(new T.Vector3(span,span*.8,span));scene.add(fill)
  const base=new T.Mesh(new T.PlaneGeometry(span*12,span*12),new T.MeshStandardMaterial({color:'#d6d0c7',roughness:.91}));base.rotation.x=-Math.PI/2;base.position.set(center.x,-.145,center.z);base.receiveShadow=true;scene.add(base)
- const camera=new T.OrthographicCamera(-1,1,1,-1,.05,span*20)
+ const topCamera=new T.OrthographicCamera(-1,1,1,-1,.05,span*20),freeCamera=new T.PerspectiveCamera(perspectiveFov,1,.05,span*30)
+ let camera:ModelCamera=freeCamera
  const target=built.bounds.getCenter(new T.Vector3())
  let aspect=1,angle:ViewAngle='iso'
  function fit(view:ViewAngle=angle){
-  angle=view;camera.zoom=1;positionCamera(camera,target,span,view)
-  setFrustum(camera,built.bounds,aspect,view)
+  angle=view
+  if(view==='top'){camera=topCamera;topCamera.zoom=1;positionCamera(topCamera,target,span,'top');setFrustum(topCamera,built.bounds,aspect,'top')}
+  else {camera=freeCamera;fitPerspective(freeCamera,built.bounds,aspect)}
  }
  function resize(w:number,h:number){
   renderer.setSize(Math.max(1,w),Math.max(1,h),false)
   const pixels=renderer.getDrawingBufferSize(new T.Vector2());aspect=pixels.x/Math.max(1,pixels.y)
-  setFrustum(camera,built.bounds,aspect,angle)
+  if(camera instanceof T.OrthographicCamera)setFrustum(camera,built.bounds,aspect,'top')
+  else {const oldAspect=camera.aspect;camera.aspect=aspect;if(aspect<oldAspect){const distance=perspectiveDistance(built.bounds,aspect);const offset=camera.position.clone().sub(target);if(offset.length()<distance)camera.position.copy(target).add(offset.setLength(distance))}camera.updateProjectionMatrix()}
  }
  let shadowDirty=true
  function render(){if(shadowDirty){renderer.shadowMap.needsUpdate=true;shadowDirty=false}renderer.setRenderTarget(null);renderer.render(scene,camera)}
  function dispose(){built.dispose();base.geometry.dispose();base.material.dispose();sun.shadow.dispose();envMap.dispose();scene.clear()}
- return {scene,camera,target,built,resize,fit,render,dispose}
+ return {scene,get camera(){return camera},target,built,resize,fit,render,dispose}
 }
 export async function attachViewer(canvas:HTMLCanvasElement,plan:PreviewPlan,detail:Detail='high'){
  await prepareTextures()
@@ -51,8 +54,15 @@ export async function attachViewer(canvas:HTMLCanvasElement,plan:PreviewPlan,det
  try{renderer=createRenderer(canvas,detail)}catch(e){throw new RenderInitError('webgl',e)}
  let s:ReturnType<typeof setupScene>
  try{s=setupScene(renderer,plan,detail)}catch(e){renderer.dispose();renderer.forceContextLoss();throw new RenderInitError('scene',e)}
- const controls=new OrbitControls(s.camera,canvas)
- controls.target.copy(s.target);controls.enableDamping=false;controls.minZoom=.4;controls.maxZoom=5;controls.maxPolarAngle=orbitLimits.max;controls.minPolarAngle=orbitLimits.min;controls.enablePan=true
+ let controls:OrbitControls
+ function bindControls(angle:ViewAngle){
+  controls?.dispose();controls=new OrbitControls(s.camera,canvas)
+  controls.target.copy(s.target);controls.enableDamping=false;controls.minZoom=.4;controls.maxZoom=5
+  controls.enableRotate=angle==='iso';controls.minPolarAngle=angle==='top'?topPolar:orbitLimits.min;controls.maxPolarAngle=angle==='top'?topPolar:orbitLimits.max
+  const radius=Math.max(.25,s.built.bounds.getBoundingSphere(new T.Sphere()).radius)
+  controls.minDistance=radius*1.6;controls.maxDistance=Math.max(radius*14,s.camera.position.distanceTo(s.target)*4);controls.enablePan=true
+  controls.update();controls.addEventListener('change',draw)
+ }
  let disposed=false,frame=0,first=true,photoToken=0,photoFrame=0,photo:ReturnType<typeof import('./photographic').startPhotographic>|undefined
  let photoStatus:(message:string)=>void=()=>{},photoStart=0
  function stopPhoto(){photoToken++;cancelAnimationFrame(photoFrame);photoFrame=0;photo?.dispose();photo=undefined}
@@ -61,14 +71,12 @@ export async function attachViewer(canvas:HTMLCanvasElement,plan:PreviewPlan,det
  async function photographic(status:(message:string)=>void){stopPhoto();const token=photoToken;photoStatus=status;status('正在建立光线追踪场景…');try{const m=await import('./photographic');if(disposed||token!==photoToken)return;photo=m.startPhotographic(renderer,s.scene,s.camera);restartPhoto()}catch(e){if(!disposed&&token===photoToken){stopPhoto();status(e instanceof Error?e.message:String(e));s.render()}}}
  function realtime(){stopPhoto();s.render()}
  const draw=()=>{if(disposed||frame)return;frame=requestAnimationFrame(()=>{frame=0;if(disposed)return;if(photo)restartPhoto();else s.render()})}
- controls.addEventListener('change',draw)
- function resize(w:number,h:number){renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,detail==='high'?1.5:1.25));s.resize(w,h);if(first){first=false;s.fit('iso');controls.target.copy(s.target);controls.update();try{s.render()}catch(e){throw new RenderInitError('draw',e)}}else draw()}
+ function resize(w:number,h:number){renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,detail==='high'?1.5:1.25));s.resize(w,h);if(first){first=false;s.fit('iso');bindControls('iso');try{s.render()}catch(e){throw new RenderInitError('draw',e)}}else draw()}
  function view(angle:ViewAngle){
-  controls.enableRotate=angle==='iso';controls.minPolarAngle=angle==='top'?topPolar:orbitLimits.min;controls.maxPolarAngle=angle==='top'?topPolar:orbitLimits.max
-  s.fit(angle);controls.target.copy(s.target);controls.update();draw()
+  stopPhoto();s.fit(angle);bindControls(angle);draw()
  }
  function capture(){if(!photo)s.render();return canvas.toDataURL('image/png')}
- function dispose(){if(disposed)return;disposed=true;stopPhoto();cancelAnimationFrame(frame);controls.dispose();s.dispose();renderer.dispose();renderer.forceContextLoss()}
+ function dispose(){if(disposed)return;disposed=true;stopPhoto();cancelAnimationFrame(frame);controls?.dispose();s.dispose();renderer.dispose();renderer.forceContextLoss()}
  return {resize,view,capture,dispose,photographic,realtime,counts:{meshes:renderer.info.render.calls,rooms:s.built.roomLabels.length}}
 }
 export type Viewer=Awaited<ReturnType<typeof attachViewer>>
