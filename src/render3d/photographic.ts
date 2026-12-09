@@ -13,6 +13,11 @@ export function startPhotographic(renderer:T.WebGLRenderer,scene:T.Scene,camera:
   if(!(o instanceof T.Mesh))return
   const original=o.material,list=Array.isArray(original)?original:[original]
   const updated=list.map((mat:T.Material)=>{
+   if(mat instanceof T.ShadowMaterial){
+    let ground=clones.get(mat)
+    if(!ground){ground=new T.MeshStandardMaterial({color:'#f5f3ef',roughness:.94});clones.set(mat,ground)}
+    return ground
+   }
    if(!(mat instanceof T.MeshPhysicalMaterial)||!mat.transparent||mat.opacity>.4)return mat
    let clone=clones.get(mat);if(!clone){const glass=mat.clone();glass.transparent=false;glass.opacity=1;glass.transmission=.94;glass.thickness=.012;glass.ior=1.46;glass.roughness=.075;glass.depthWrite=true;glass.attenuationColor.set('#e6f0ee');glass.attenuationDistance=1.5;clone=glass;clones.set(mat,clone)}
    return clone

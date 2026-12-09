@@ -1,10 +1,12 @@
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
+import {contactOcclusion} from './contactOcclusion'
+import {softDaylight} from './softDaylight'
 import {createDaylightSky,daylightSource,fitDaylightShadow} from './daylight'
 import type {PreviewPlan} from '../editor/planBounds'
 import {buildModel,type Detail} from './scene'
 import {prepareTextures} from './textureAssets'
-import {setFrustum,positionCamera,orbitLimits,topPolar,fitPerspective,perspectiveDistance,perspectiveFov,type ViewAngle,type ModelCamera} from './camera'
+import {setFrustum,positionCamera,orbitLimits,topPolar,sectionPolar,fitPerspective,perspectiveDistance,perspectiveFov,type ViewAngle,type ModelCamera} from './camera'
 export type {ViewAngle} from './camera'
 export class RenderInitError extends Error {
  constructor(readonly stage:'webgl'|'scene'|'draw',cause:unknown){super(cause instanceof Error?cause.message:String(cause),{cause});this.name='RenderInitError'}
@@ -18,7 +20,7 @@ export function createRenderer(canvas?:HTMLCanvasElement,detail:Detail='high'){
 }
 export function setupScene(renderer:T.WebGLRenderer,plan:PreviewPlan,detail:Detail='high',wallHeight=1.35){
  const built=buildModel(plan,detail,true,wallHeight),scene=new T.Scene(),span=Math.max(3,built.size.x,built.size.z),center=built.center.clone()
- scene.background=new T.Color('#ded9d2');scene.add(built.model)
+ scene.background=new T.Color('#f5f3ef');scene.add(built.model)
  const direction=daylightSource(plan.walls,plan.openings,built.rooms)
  const sky=createDaylightSky(direction)
  // Three derives and caches the PMREM from this source; the path tracer uses the original HDR.
@@ -27,28 +29,30 @@ export function setupScene(renderer:T.WebGLRenderer,plan:PreviewPlan,detail:Deta
  const gl=renderer.getContext(),debug=gl.getExtension('WEBGL_debug_renderer_info'),software=debug?/swiftshader|llvmpipe|software/i.test(String(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))):false
  const mapSize=Math.min(renderer.capabilities.maxTextureSize,detail==='high'&&!software?4096:1024)
  sun.shadow.mapSize.set(mapSize,mapSize);fitDaylightShadow(sun,built.bounds,mapSize)
- const base=new T.Mesh(new T.PlaneGeometry(span*12,span*12),new T.MeshStandardMaterial({color:'#d6d0c7',roughness:.91}));base.rotation.x=-Math.PI/2;base.position.set(center.x,-.145,center.z);base.receiveShadow=true;scene.add(base)
+ const base=new T.Mesh(new T.PlaneGeometry(span*12,span*12),new T.ShadowMaterial({color:'#575657',opacity:.23}));base.rotation.x=-Math.PI/2;base.position.set(center.x,-.145,center.z);base.name='studio-ground';base.receiveShadow=true;scene.add(base)
  const topCamera=new T.OrthographicCamera(-1,1,1,-1,.05,span*20),freeCamera=new T.PerspectiveCamera(perspectiveFov,1,.05,span*30)
+ const occlusion=detail==='high'?contactOcclusion(renderer,scene,topCamera,built.bounds):undefined
+ if (detail === 'high') softDaylight(scene, sun.shadow.camera, occlusion)
  let camera:ModelCamera=freeCamera
  const target=built.bounds.getCenter(new T.Vector3())
  let aspect=1,angle:ViewAngle='iso'
  function fit(view:ViewAngle=angle){
   angle=view
-  if(view==='top'){camera=topCamera;topCamera.zoom=1;positionCamera(topCamera,target,span,'top');setFrustum(topCamera,built.bounds,aspect,'top')}
+  if(view!=='iso'){camera=topCamera;topCamera.zoom=1;positionCamera(topCamera,target,span,view);setFrustum(topCamera,built.bounds,aspect,view)}
   else {camera=freeCamera;fitPerspective(freeCamera,built.bounds,aspect)}
  }
  function resize(w:number,h:number){
   renderer.setSize(Math.max(1,w),Math.max(1,h),false)
   const pixels=renderer.getDrawingBufferSize(new T.Vector2());aspect=pixels.x/Math.max(1,pixels.y)
-  if(camera instanceof T.OrthographicCamera)setFrustum(camera,built.bounds,aspect,'top')
+  if(camera instanceof T.OrthographicCamera)setFrustum(camera,built.bounds,aspect,angle)
   else {const oldAspect=camera.aspect;camera.aspect=aspect;if(aspect<oldAspect){const distance=perspectiveDistance(built.bounds,aspect);const offset=camera.position.clone().sub(target);if(offset.length()<distance)camera.position.copy(target).add(offset.setLength(distance))}camera.updateProjectionMatrix()}
  }
  let shadowDirty=true
- function render(){if(shadowDirty){renderer.shadowMap.needsUpdate=true;shadowDirty=false}renderer.setRenderTarget(null);renderer.render(scene,camera)}
- function dispose(){built.dispose();base.geometry.dispose();base.material.dispose();sun.shadow.dispose();sky.dispose();scene.clear()}
+ function render(){occlusion?.render(camera);if(shadowDirty){renderer.shadowMap.needsUpdate=true;shadowDirty=false}renderer.setRenderTarget(null);renderer.render(scene,camera)}
+ function dispose(){occlusion?.dispose();built.dispose();base.geometry.dispose();base.material.dispose();sun.shadow.dispose();sky.dispose();scene.clear()}
  return {scene,get camera(){return camera},target,built,resize,fit,render,dispose}
 }
-export async function attachViewer(canvas:HTMLCanvasElement,plan:PreviewPlan,detail:Detail='high'){
+export async function attachViewer(canvas:HTMLCanvasElement,plan:PreviewPlan,detail:Detail='high',initialView:ViewAngle='section'){
  await prepareTextures()
  let renderer:T.WebGLRenderer
  try{renderer=createRenderer(canvas,detail)}catch(e){throw new RenderInitError('webgl',e)}
@@ -58,7 +62,8 @@ export async function attachViewer(canvas:HTMLCanvasElement,plan:PreviewPlan,det
  function bindControls(angle:ViewAngle){
   controls?.dispose();controls=new OrbitControls(s.camera,canvas)
   controls.target.copy(s.target);controls.enableDamping=false;controls.minZoom=.4;controls.maxZoom=5
-  controls.enableRotate=angle==='iso';controls.minPolarAngle=angle==='top'?topPolar:orbitLimits.min;controls.maxPolarAngle=angle==='top'?topPolar:orbitLimits.max
+  const polar=angle==='section'?sectionPolar:topPolar
+  controls.enableRotate=angle==='iso';controls.minPolarAngle=controls.enableRotate?orbitLimits.min:polar;controls.maxPolarAngle=controls.enableRotate?orbitLimits.max:polar
   const radius=Math.max(.25,s.built.bounds.getBoundingSphere(new T.Sphere()).radius)
   controls.minDistance=radius*1.6;controls.maxDistance=Math.max(radius*14,s.camera.position.distanceTo(s.target)*4);controls.enablePan=true
   controls.update();controls.addEventListener('change',draw)
@@ -71,7 +76,7 @@ export async function attachViewer(canvas:HTMLCanvasElement,plan:PreviewPlan,det
  async function photographic(status:(message:string)=>void){stopPhoto();const token=photoToken;photoStatus=status;status('正在建立光线追踪场景…');try{const m=await import('./photographic');if(disposed||token!==photoToken)return;photo=m.startPhotographic(renderer,s.scene,s.camera);restartPhoto()}catch(e){if(!disposed&&token===photoToken){stopPhoto();status(e instanceof Error?e.message:String(e));s.render()}}}
  function realtime(){stopPhoto();s.render()}
  const draw=()=>{if(disposed||frame)return;frame=requestAnimationFrame(()=>{frame=0;if(disposed)return;if(photo)restartPhoto();else s.render()})}
- function resize(w:number,h:number){renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,detail==='high'?1.5:1.25));s.resize(w,h);if(first){first=false;s.fit('iso');bindControls('iso');try{s.render()}catch(e){throw new RenderInitError('draw',e)}}else draw()}
+ function resize(w:number,h:number){renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,detail==='high'?1.5:1.25));s.resize(w,h);if(first){first=false;s.fit(initialView);bindControls(initialView);try{s.render()}catch(e){throw new RenderInitError('draw',e)}}else draw()}
  function view(angle:ViewAngle){
   stopPhoto();s.fit(angle);bindControls(angle);draw()
  }

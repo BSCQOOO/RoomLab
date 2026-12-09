@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import type {FurniturePlacement} from '../models/project'
+import {sewnCushion,duvetPanel} from './upholstery'
 import type {Materials} from './materials'
 type Builder=(f:FurniturePlacement,m:Materials,quality:boolean)=>T.Group
 function parts(f:FurniturePlacement,m:Materials,q:boolean){
@@ -10,7 +11,11 @@ function parts(f:FurniturePlacement,m:Materials,q:boolean){
  function box(x:number,y:number,z:number,a:number,b:number,c:number,mat:T.Material,r=.012){return mesh(new RoundedBoxGeometry(a,b,c,q?4:1,Math.min(r,a*.45,b*.45,c*.45)),mat,x,y,z)}
  function cyl(x:number,y:number,z:number,r:number,h:number,mat:T.Material){return mesh(new T.CylinderGeometry(r,r*.78,h,q?32:12),mat,x,y,z)}
  function rod(a:T.Vector3,b:T.Vector3,r:number,mat:T.Material){const dir=b.clone().sub(a),mid=a.clone().add(b).multiplyScalar(.5),o=cyl(mid.x,mid.y,mid.z,r,dir.length(),mat);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir.normalize());return o}
- function cushion(x:number,y:number,z:number,a:number,b:number,c:number,mat=fabric){return box(x,y,z,a,b,c,mat,Math.min(.075,b*.45))}
+ function cushion(x:number,y:number,z:number,a:number,b:number,c:number,mat=fabric){
+  if(q&&b<Math.min(a,c)*.75)return mesh(sewnCushion(a,b,c),mat,x,y,z)
+  if(q&&c<b*.76&&b<.55&&a>.23)return mesh(sewnCushion(a,c,b).rotateX(Math.PI/2),mat,x,y,z)
+  return box(x,y,z,a,b,c,mat,Math.min(.075,b*.45))
+ }
  return {g,w,d,wood,fabric,cream,metal,dark,mesh,box,cyl,rod,cushion}
 }
 const sectional:Builder=(f,m,q)=>{
@@ -50,13 +55,18 @@ const stoneCoffee:Builder=(f,m,q)=>{
  return g
 }
 const softBed:Builder=(f,m,q)=>{
- const {g,w,d,fabric,cream,wood,box,cushion}=parts(f,m,q)
- box(0,.14,0,w,.26,d,wood,.035);cushion(0,.32,0,w*.96,.21,d*.92,cream)
+ const {g,w,d,fabric,cream,wood,box,cushion,mesh}=parts(f,m,q)
+ box(0,.14,0,w,.26,d,wood,.035);box(0,.32,0,w*.96,.21,d*.92,cream,.038)
  cushion(0,.57,-d*.45,w,1.08,.13)
  for(const x of w<1.35?[0]:[-1,1]){const p=cushion(x*w*.24,.51,-d*.30,w*(w<1.35?.72:.43),.16,d*.21,cream);p.rotation.z=x*.04}
- cushion(0,.46,d*.13,w*.96,.16,d*.66,fabric)
- cushion(0,.56,-d*.17,w*.95,.07,d*.14,cream)
- if(q){for(const x of [-1,1])box(x*w*.472,.43,d*.12,.012,.11,d*.62,fabric,.005);box(0,.535,d*.445,w*.94,.012,.018,fabric,.005)}
+ if(q){
+  const linen=f.resourceId==='bed-oak'?m.mat('fabric','#ddd7cb'):fabric
+  mesh(duvetPanel(w,d),linen,0,0,0)
+  mesh(duvetPanel(w,d,true),cream,0,0,0)
+ }else{
+  cushion(0,.46,d*.13,w*.96,.16,d*.66,fabric)
+  cushion(0,.56,-d*.17,w*.95,.07,d*.14,cream)
+ }
  return g
 }
 const barStool:Builder=(f,m,q)=>{
@@ -82,12 +92,17 @@ const straightSofa:Builder=(f,m,q)=>{
 }
 const cabinet:Builder=(f,m,q)=>{
  const {g,w,d,wood,dark,metal,box}=parts(f,m,q),tall=/wardrobe|tall/.test(f.resourceId),h=tall?1.34:.82,doors=Math.max(2,Math.ceil(w/.62))
- box(0,h/2,0,w,h-.09,d,wood,.012);box(0,.045,0,w*.92,.09,d*.82,dark,.005)
+ const finish=f.resourceId==='wardrobe-white'?m.mat('paint',f.resource?.color??'#e1ded4'):wood
+ const frontDepth=Math.min(.022,d*.12)
+ box(0,h/2,-frontDepth/2,w,h-.09,d-frontDepth,finish,.008);box(0,.045,0,w*.92,.09,d*.82,dark,.005)
  const width=w/doors
- for(let i=0;i<doors;i++){const x=-w/2+(i+.5)*width;box(x,h/2+.025,d*.49,width-.008,h-.12,.025,wood,.004)
-  box(x+width*.30,tall?.85:h*.72,d*.51,.018,tall?.19:.095,.022,metal,.005)
+ for(let i=0;i<doors;i++){const x=-w/2+(i+.5)*width;box(x,h/2+.025,d/2-frontDepth/2,width-.006,h-.09,frontDepth,finish,.0025)
+  const handleX=x+(i%2===0?1:-1)*(width/2-.052),handleY=tall?.85:h*.72
+  const length=tall?.19:.095
+  box(handleX,handleY,d/2+.021,.012,length,.012,metal,.004)
+  if(q)for(const sign of [-1,1])box(handleX,handleY+sign*(length/2-.01),d/2+.009,.01,.012,.020,metal,.002)
  }
- box(0,h-.012,0,w,.024,d,wood,.006)
+ box(0,h-.012,-frontDepth/2,w,.024,d-frontDepth,finish,.004)
  return g
 }
 const diningTable:Builder=(f,m,q)=>{
