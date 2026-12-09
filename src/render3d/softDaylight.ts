@@ -28,7 +28,7 @@ const kernel = /* glsl */ `
       }
     }
 
-    float spread = min(0.54, 0.30 * separation / max(blockers, 1.0));
+    float spread = min(0.44, 0.22 * separation / max(blockers, 1.0));
     vec2 radius = max(1.25 / resolution, spread / shadowWorldSize.xy);
     float visibility = 0.0;
     for (int i = 0; i < 32; i++) {
@@ -66,7 +66,7 @@ export function softDaylight(scene: T.Scene, camera: T.OrthographicCamera, ao?: 
       'gl_FragColor.a = max(gl_FragColor.a, (1.0 - '+sample+') * 0.24);\n#include <tonemapping_fragment>')
     } else {
      shader.fragmentShader=shader.fragmentShader.replace('#include <aomap_fragment>',
-      '#include <aomap_fragment>\nfloat contact = mix(1.0, '+sample+', 0.77);\nreflectedLight.indirectDiffuse *= contact;\nreflectedLight.indirectSpecular *= mix(1.0, contact, material.roughness);')
+      '#include <aomap_fragment>\nfloat contact = mix(1.0, '+sample+', 0.82);\nreflectedLight.indirectDiffuse *= contact;\nreflectedLight.indirectSpecular *= mix(1.0, contact, material.roughness);')
     }
    }
    shader.fragmentShader = shader.fragmentShader.replace('#include <shadowmap_pars_fragment>', custom)

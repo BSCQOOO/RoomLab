@@ -2,7 +2,7 @@ import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {contactOcclusion} from './contactOcclusion'
 import {softDaylight} from './softDaylight'
-import {createDaylightSky,daylightSource,fitDaylightShadow} from './daylight'
+import {afternoonLight,createDaylightSky,daylightSource,fitDaylightShadow} from './daylight'
 import type {PreviewPlan} from '../editor/planBounds'
 import {buildModel,type Detail} from './scene'
 import {prepareTextures} from './textureAssets'
@@ -13,24 +13,24 @@ export class RenderInitError extends Error {
 }
 export function createRenderer(canvas?:HTMLCanvasElement,detail:Detail='high'){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:true})
- renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.86
+ renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=afternoonLight.exposure
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false
  renderer.setPixelRatio(1)
  return renderer
 }
 export function setupScene(renderer:T.WebGLRenderer,plan:PreviewPlan,detail:Detail='high',wallHeight=1.35){
  const built=buildModel(plan,detail,true,wallHeight),scene=new T.Scene(),span=Math.max(3,built.size.x,built.size.z),center=built.center.clone()
- scene.background=new T.Color('#f2eee8');scene.add(built.model)
+ scene.background=new T.Color(afternoonLight.background);scene.add(built.model)
  const direction=daylightSource(plan.walls,plan.openings,built.rooms)
  const sky=createDaylightSky(direction)
  // Three derives and caches the prefiltered sky reflection.
- scene.environment=sky;scene.environmentIntensity=.70
- scene.add(new T.HemisphereLight('#f7f4ef','#c7b9a7',.21))
- const sun=new T.DirectionalLight('#fff2e3',2.62);sun.position.copy(center).addScaledVector(direction,span*2.2);sun.target.position.copy(center);sun.castShadow=true;scene.add(sun,sun.target)
+ scene.environment=sky;scene.environmentIntensity=afternoonLight.skyIntensity
+ scene.add(new T.HemisphereLight(afternoonLight.fillSky,afternoonLight.fillGround,afternoonLight.fillIntensity))
+ const sun=new T.DirectionalLight(afternoonLight.sunColor,afternoonLight.sunIntensity);sun.position.copy(center).addScaledVector(direction,span*2.2);sun.target.position.copy(center);sun.castShadow=true;scene.add(sun,sun.target)
  const gl=renderer.getContext(),debug=gl.getExtension('WEBGL_debug_renderer_info'),software=debug?/swiftshader|llvmpipe|software/i.test(String(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))):false
  const mapSize=Math.min(renderer.capabilities.maxTextureSize,detail==='high'&&!software?4096:1024)
  sun.shadow.mapSize.set(mapSize,mapSize);fitDaylightShadow(sun,built.bounds,mapSize)
- const base=new T.Mesh(new T.PlaneGeometry(span*12,span*12),new T.ShadowMaterial({color:'#655b52',opacity:.29}));base.rotation.x=-Math.PI/2;base.position.set(center.x,-.145,center.z);base.name='studio-ground';base.receiveShadow=true;scene.add(base)
+ const base=new T.Mesh(new T.PlaneGeometry(span*12,span*12),new T.ShadowMaterial({color:afternoonLight.groundShadow,opacity:.34}));base.rotation.x=-Math.PI/2;base.position.set(center.x,-.145,center.z);base.name='studio-ground';base.receiveShadow=true;scene.add(base)
  const topCamera=new T.OrthographicCamera(-1,1,1,-1,.05,span*20),freeCamera=new T.PerspectiveCamera(perspectiveFov,1,.05,span*30)
  const occlusion=detail==='high'?contactOcclusion(renderer,scene,topCamera,built.bounds):undefined
  if (detail === 'high') softDaylight(scene, sun.shadow.camera, occlusion)

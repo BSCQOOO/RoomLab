@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test'
 import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import * as T from 'three'
-import {daylightSource,fitDaylightShadow} from '../../src/render3d/daylight'
+import {afternoonLight,daylightSource,fitDaylightShadow} from '../../src/render3d/daylight'
 import {textureCandidates,surfaceKinds,mapSlots} from '../../src/render3d/textureAssets'
 import {detectRooms} from '../../src/editor/geometry'
 import {applyBoxTexelDensity,alignGroundShadow} from '../../src/render3d/mapping'
@@ -46,12 +46,13 @@ test('按外窗采光：不计内墙窗，不随墙端点顺序或窗口开合�
  const rooms=detectRooms(walls)
  expect(rooms).toHaveLength(2)
  const right=daylightSource(walls,[op('w2',120)],rooms)
- expect(right.x).toBeGreaterThan(.65);expect(right.y).toBeGreaterThan(.6);expect(right.length()).toBeCloseTo(1,8)
+ expect(right.x).toBeGreaterThan(.65);expect(right.y).toBeGreaterThan(.45);expect(right.y).toBeLessThan(.60);expect(right.length()).toBeCloseTo(1,8)
  const reverse=walls.map(w=>({...w,start:w.end,end:w.start}))
  const mostlyRight=daylightSource(reverse,[op('inside',290),op('w0',25),{...op('w2',120),open:1}],rooms)
  expect(right.distanceTo(mostlyRight)).toBeLessThan(1e-10)
  const noWindow=daylightSource(walls,[],rooms)
  expect(daylightSource(walls,[op('inside',190),op('w2',120,'swing')],rooms).distanceTo(noWindow)).toBeLessThan(1e-10)
+ expect(afternoonLight.skyIntensity+afternoonLight.fillIntensity).toBeLessThan(afternoonLight.sunIntensity*.32)
  const north=daylightSource(walls,[op('w0',120)],rooms)
  expect(north.z).toBeLessThan(-.65)
 })
@@ -65,6 +66,10 @@ test('狭长斜向户型的光源投影覆盖所有建筑边角且保留接触�
   const point=new T.Vector3(x,y,z).project(sun.shadow.camera)
   expect(Math.max(Math.abs(point.x),Math.abs(point.y),Math.abs(point.z))).toBeLessThan(1)
  }
+ const roof=new T.Vector3(bounds.max.x,bounds.max.y,bounds.min.z)
+ const sunward=sun.position.clone().sub(sun.target.position).normalize()
+ const castOnGround=roof.clone().addScaledVector(sunward,-(roof.y-bounds.min.y+.025)/sunward.y)
+ expect(castOnGround.project(sun.shadow.camera).z).toBeLessThan(1)
  expect(sun.shadow.camera.right-sun.shadow.camera.left).toBeLessThan(25)
  expect(sun.shadow.normalBias).toBeGreaterThan(0);expect(sun.shadow.normalBias).toBeLessThanOrEqual(.012)
 })

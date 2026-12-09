@@ -3,7 +3,14 @@ import {pointInRoom, type Room} from '../editor/geometry'
 import type {Opening, Wall} from '../models/project'
 
 const glazing = new Set(['window', 'floorWindow', 'bay'])
-const defaultSource = new T.Vector3(-1.15, 1.45, -.85).normalize()
+// One oblique, low-angle afternoon key and a weaker reflected fill.
+export const afternoonLight = {
+ exposure:.74, background:'#eee5da', skyIntensity:.54,
+ sunColor:'#ffe0bb', sunIntensity:2.76, fillSky:'#f5ebdb',
+ fillGround:'#a9866b', fillIntensity:.15, groundShadow:'#594435',
+} as const
+const sunRise=.66, sunSkew=.31
+const defaultSource = new T.Vector3(-.81, sunRise, -.59).normalize()
 
 /** Direction *towards* the light. A design preview, not a solar/time/location model. */
 export function daylightSource(walls: readonly Wall[], openings: readonly Opening[], rooms: readonly Room[]) {
@@ -29,7 +36,7 @@ export function daylightSource(walls: readonly Wall[], openings: readonly Openin
  const score = (n: typeof candidates[number]) => candidates.reduce((v,c)=>v+c.weight*Math.max(0,n.x*c.x+n.z*c.z),0)
  const best = candidates.map(n=>({...n,score:score(n)})).sort((a,b)=>b.score-a.score||a.x-b.x||a.z-b.z)[0]
  // An oblique incidence reveals frame thickness and creates a readable shadow direction.
- return new T.Vector3(best.x-.22*best.z, .96, best.z+.22*best.x).normalize()
+ return new T.Vector3(best.x-sunSkew*best.z, sunRise, best.z+sunSkew*best.x).normalize()
 }
 
 export function fitDaylightShadow(light: T.DirectionalLight, bounds: T.Box3, resolution: number) {
@@ -41,11 +48,13 @@ export function fitDaylightShadow(light: T.DirectionalLight, bounds: T.Box3, res
  const lightBox = new T.Box3(), p = new T.Vector3()
  for (const x of [bounds.min.x,bounds.max.x]) for (const y of [bounds.min.y,bounds.max.y]) for (const z of [bounds.min.z,bounds.max.z])
   lightBox.expandByPoint(p.set(x,y,z).applyMatrix4(camera.matrixWorldInverse))
- // Also keep the ground contact under the cutaway inside the fitted cascade.
+ // Reserve depth for the shadow projected beyond the walls onto the studio floor.
  const pad = Math.max(.22,radius*.08), zPad = Math.max(.6,radius*.25)
  camera.left=lightBox.min.x-pad; camera.right=lightBox.max.x+pad
  camera.bottom=lightBox.min.y-pad; camera.top=lightBox.max.y+pad
- camera.near=Math.max(.025,-lightBox.max.z-zPad); camera.far=Math.max(camera.near+.1,-lightBox.min.z+zPad)
+ const lightUp=Math.abs(camera.getWorldDirection(new T.Vector3()).y)
+ const groundReach=(bounds.max.y-bounds.min.y+.15)/Math.max(.25,lightUp)
+ camera.near=Math.max(.025,-lightBox.max.z-zPad); camera.far=Math.max(camera.near+.1,-lightBox.min.z+Math.max(zPad,groundReach))
  camera.updateProjectionMatrix()
  const texel=Math.max(camera.right-camera.left,camera.top-camera.bottom)/Math.max(1,resolution)
  light.shadow.normalBias=T.MathUtils.clamp(texel*.60,.0015,.012)
@@ -56,16 +65,16 @@ export function fitDaylightShadow(light: T.DirectionalLight, bounds: T.Box3, res
  * remains the only hard sun source. Values are linear HDR radiance, not display RGB. */
 export function createDaylightSky(source: T.Vector3 = defaultSource) {
  const width=256,height=128,data=new Float32Array(width*height*4)
- const key=new T.Vector3(source.x,.48,source.z).normalize()
+ const key=source.clone().normalize()
  for(let y=0;y<height;y++){
   const lat=((y+.5)/height-.5)*Math.PI, sy=Math.sin(lat), radial=Math.cos(lat)
   for(let x=0;x<width;x++){
    const longitude=((x+.5)/width-.5)*2*Math.PI, sx=radial*Math.cos(longitude),sz=radial*Math.sin(longitude)
    const window=Math.pow(Math.max(0,sx*key.x+sy*key.y+sz*key.z),11)*3.9
    const upper=Math.max(0,sy), ground=Math.max(0,-sy),i=(y*width+x)*4
-   data[i]=.31+upper*.44-ground*.10+window
-   data[i+1]=.32+upper*.48-ground*.13+window*.97
-   data[i+2]=.33+upper*.57-ground*.16+window*.92;data[i+3]=1
+   data[i]=.31+upper*.45-ground*.10+window
+   data[i+1]=.29+upper*.45-ground*.11+window*.92
+   data[i+2]=.27+upper*.47-ground*.12+window*.80;data[i+3]=1
   }
  }
  const sky=new T.DataTexture(data,width,height,T.RGBAFormat,T.FloatType)
