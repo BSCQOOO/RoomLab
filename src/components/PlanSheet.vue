@@ -6,7 +6,7 @@ import {detectRooms} from '../editor/geometry'
 import {downloadBlob} from '../editor/poster'
 
 const props=defineProps<{plan:PreviewPlan;name:string}>()
-const paper={width:420,height:297,x:15,y:44,planWidth:390,planHeight:213}
+const paper={width:420,height:297,x:15,y:42,planWidth:390,planHeight:218}
 const scales=[25,30,40,50,75,100,125,150,200,250,300,400,500,750,1000]
 const bounds=computed(()=>planBounds([props.plan],126))
 const layout=computed(()=>{
@@ -51,9 +51,9 @@ async function save(){
    <rect x="8" y="8" width="404" height="281" fill="none" stroke="#30343a" stroke-width=".3"/>
    <text x="15" y="23" font-size="6" font-weight="bold">{{name.slice(0,40)}}</text>
    <text x="15" y="34" font-size="3.2">户型平面图 · A3 横向</text>
-   <text x="405" y="23" font-size="3.2" text-anchor="end">房间 {{rooms.length}} · 中心线面积 {{area}} m²</text>
+   <text x="405" y="23" font-size="3.2" text-anchor="end">空间 {{rooms.length}} · 中心线面积 {{area}} m²</text>
    <text x="405" y="34" font-size="3.2" text-anchor="end">1:{{layout.denominator}}（按 A3 原尺寸打印） · 尺寸单位 mm</text>
-   <path d="M8 40H412 M8 260H412" fill="none" stroke="#c7cbd1" stroke-width=".25"/>
+   <path d="M8 40H412 M8 262H412" fill="none" stroke="#c7cbd1" stroke-width=".25"/>
    <PlanPreview :plan="plan" :bounds="bounds" technical paper :x="layout.x" :y="layout.y" :width="layout.width" :height="layout.height"/>
    <g transform="translate(15 275)" stroke="#25272b" stroke-width=".25">
     <rect :width="graphicScale.width" height="2" fill="#fff"/>

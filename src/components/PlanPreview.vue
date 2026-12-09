@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import ArchitecturalDimensions from './ArchitecturalDimensions.vue'
-import {displayRoomName} from '../editor/roomNames'
+import {displayRoomName,roomLabelAwayFromFurniture} from '../editor/roomNames'
 import {detectRooms,roomPath} from '../editor/geometry'
 import {furnitureTransform,orderFurniture} from '../editor/furniture'
 import {planBounds,type PreviewPlan} from '../editor/planBounds'
@@ -9,6 +9,7 @@ import FurnitureSymbol from './FurnitureSymbol.vue'
 import OpeningSymbol from './OpeningSymbol.vue'
 const props=defineProps<{plan:PreviewPlan;bounds?:string;technical?:boolean;paper?:boolean}>()
 const rooms=computed(()=>detectRooms(props.plan.walls))
+const paperLabels=computed(()=>props.paper?rooms.value.map(room=>roomLabelAwayFromFurniture(room,props.plan.furniture)):[])
 const view=computed(()=>props.bounds??(props.technical?planBounds([props.plan],110):planBounds([props.plan])))
 
 </script>
@@ -19,7 +20,7 @@ const view=computed(()=>props.bounds??(props.technical?planBounds([props.plan],1
  <template v-for="o in plan.openings" :key="o.id"><OpeningSymbol v-if="plan.walls.some(w=>w.id===o.wallId)" :item="o" :wall="plan.walls.find(w=>w.id===o.wallId)!"/></template>
  <g v-for="f in orderFurniture(plan.furniture)" :key="f.id" :transform="furnitureTransform(f)"><FurnitureSymbol v-if="f.resource" :item="f.resource"/><rect v-else width="100" height="100" fill="#d7cfbd"/></g>
  <g v-if="paper" fill="#25272b" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke" text-anchor="middle">
-  <g v-for="(r,i) in rooms" :key="r.id">
+  <g v-for="(r,i) in paperLabels" :key="r.id">
    <text :x="r.label.x" :y="r.label.y" font-weight="600" font-size="18">{{displayRoomName(r,i,plan.roomNames)}}</text>
    <text :x="r.label.x" :y="r.label.y+17" font-size="13">{{r.area.toFixed(1)}} m²</text>
   </g>

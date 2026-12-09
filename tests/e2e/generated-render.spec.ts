@@ -80,5 +80,5 @@ test('生成斜角两居后可从工作台导出带尺寸与比例的 A3 图纸'
  const viewWidth=Number(info.viewBox?.split(' ')[2])
  expect(info.planWidth).toBeCloseTo(viewWidth*10/denominator,5)
  expect(info.ruler).toBeGreaterThan(10)
- expect(xml).toMatch(/房间|卧室/)
+ for(const name of ['主卧','次卧','玄关','厨房','卫浴','客餐厅'])expect(info.notation).toContain(name)
 })

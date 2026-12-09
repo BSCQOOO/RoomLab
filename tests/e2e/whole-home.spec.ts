@@ -35,6 +35,11 @@ test('我的方案紧凑入口、整屋生成、可编辑及刷新保存',async(
  await expect(page.getByTestId('room-face')).toHaveCount(6)
  await expect(page.getByTestId('room-name').filter({hasText:'主卧'})).toHaveCount(1)
  await expect(page.getByTestId('furniture-placement').first()).toBeVisible()
+ const aboveFurniture=await page.getByTestId('room-name').first().evaluate(label=>{
+  const lastFurniture=label.ownerDocument.querySelectorAll('[data-testid="furniture-placement"]')
+  return Boolean(lastFurniture[lastFurniture.length-1].compareDocumentPosition(label)&Node.DOCUMENT_POSITION_FOLLOWING)
+ })
+ expect(aboveFurniture).toBe(true)
  await page.screenshot({path:testInfo.outputPath('whole-home-workspace.png')})
  await page.reload();await expect(page.getByTestId('room-face')).toHaveCount(6)
  await page.getByRole('link',{name:'← 我的方案'}).click()
