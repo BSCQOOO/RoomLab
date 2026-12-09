@@ -1,10 +1,8 @@
-# 本地真实材质包（RC21）
-执行 `npm run assets:prepare` 获取 Poly Haven CC0 颜色、OpenGL 法线、粗糙度贴图。优先 1K JPG，兼容 PNG 和 2K；下载校验后才写入本地文件，渲染不访问外站。每张贴图单独回退，下载成功的部分仍可使用。
-- floor: wood_floor
-- wood: oak_veneer_01 / oak_veneer_03（真实连续木饰面）
-- tile: floor_tiles_08
-- fabric: rough_linen
-- paint: white_plaster_02
-- stone: marble_01 / marble_tiles_02
-许可：https://polyhaven.com/license
-仓库包含准备脚本与离线回退，不包含下载后的原始贴图。更新 RC21 后重新执行一次准备命令。
+# 室内 PBR 材质
+
+筑间默认从本地读取 6 套 Poly Haven CC0 材质：木地板、橡木饰面、地砖、亚麻、涂饰墙面基底（白色灰泥）、石材。每套附底色、OpenGL 切线法线和粗糙度；不需要运行下载命令，渲染时也不请求外部站点。
+
+- `core-*.webp`：底色最长边 512 px、数据贴图 256 px。底色在线性空间下采样，再编码回 sRGB；法线平均后重新归一化、无损保存；粗糙度按线性数据处理。加载时按每张底色图的平均值校正底色，保留木纹、织纹和石纹差异，避免扫描时的底色与方案颜色重复相乘而过暗；法线和粗糙度不做颜色处理。
+- [来源、CC0 许可、上游文件地址和校验值](./core-sources.json)：列出六种材质与十八张图。默认包并非新拍摄，也不代表具体商品或漆号。[Poly Haven 许可](https://polyhaven.com/license)
+- `npm run assets:prepare`：可选的高分辨率下载；成功的通道写入本机 `manifest.json`。运行时逐通道优先用这些图，无法读取才回到内置扫描图；两者都损坏时才使用既有的程序化应急材质。
+- 重新制备小图（开发者可选）：在项目根目录运行 `python3 scripts/rebuild-preview-materials.py`，需安装 Pillow、NumPy 和 curl；普通安装、构建及运行均不需要 Python。

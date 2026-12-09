@@ -8,6 +8,7 @@ import {createMaterials} from './materials'
 import {createFurniture,modelHeight} from './furnitureModels'
 import {addLeverHandles} from './doorHardware'
 import {wallVolume,createWallMesh,type WallVolume} from './wallMesh'
+import {applyBoxTexelDensity,alignGroundShadow} from './mapping'
 import {floorOcclusion} from './floorOcclusion'
 export type Detail='preview'|'high'
 export function buildModel(plan:PreviewPlan,detail:Detail='high',textured=true,wallHeight=1.35){
@@ -110,13 +111,14 @@ export function buildModel(plan:PreviewPlan,detail:Detail='high',textured=true,w
   }
   // Rugs sit just above flooring, other furniture stands on the finished floor.
   g.position.y+=.008;model.add(g)
-  if(contactMaterial&&g.position.y<.02&&!['rug','roundrug','mat'].includes(s)&&rooms.some(r=>pointInRoom(f.position,r))){const shadow=new T.Mesh(new T.PlaneGeometry(f.width/100*1.32,f.depth/100*1.32),contactMaterial);shadow.rotation.set(-Math.PI/2,0,0);shadow.rotateZ(-g.rotation.y);shadow.position.set(g.position.x,.012,g.position.z);shadow.userData.kind='contact-shadow';model.add(shadow)}
+  if(contactMaterial&&g.position.y<.02&&!['rug','roundrug','mat'].includes(s)&&rooms.some(r=>pointInRoom(f.position,r))){const shadow=new T.Mesh(new T.PlaneGeometry(f.width/100*1.32,f.depth/100*1.32),contactMaterial);alignGroundShadow(shadow,g);shadow.position.set(g.position.x,.012,g.position.z);shadow.userData.kind='contact-shadow';model.add(shadow)}
  }
+ if(textured)applyBoxTexelDensity(model)
  model.updateMatrixWorld(true)
  const bounds=new T.Box3().setFromObject(model);if(bounds.isEmpty())bounds.set(new T.Vector3(-2,0,-2),new T.Vector3(2,1,2))
  const size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3())
  const roomLabels=rooms.map((r,i)=>({id:r.id,name:displayRoomName(r,i,plan.roomNames),position:new T.Vector3(r.label.x/100,.03,r.label.y/100)}))
  function dispose(){model.traverse(o=>{if(o instanceof T.Mesh)o.geometry.dispose()});materials.dispose();ao?.map.dispose();contactMaterial?.dispose();contactTexture?.dispose()}
- return {model,bounds,size,center,roomLabels,dispose}
+ return {model,bounds,size,center,rooms,roomLabels,dispose}
 }
 export type Model=ReturnType<typeof buildModel>

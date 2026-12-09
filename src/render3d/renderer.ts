@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
-import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
+import {createDaylightSky,daylightSource,fitDaylightShadow} from './daylight'
 import type {PreviewPlan} from '../editor/planBounds'
 import {buildModel,type Detail} from './scene'
 import {prepareTextures} from './textureAssets'
@@ -19,14 +19,14 @@ export function createRenderer(canvas?:HTMLCanvasElement,detail:Detail='high'){
 export function setupScene(renderer:T.WebGLRenderer,plan:PreviewPlan,detail:Detail='high',wallHeight=1.35){
  const built=buildModel(plan,detail,true,wallHeight),scene=new T.Scene(),span=Math.max(3,built.size.x,built.size.z),center=built.center.clone()
  scene.background=new T.Color('#ded9d2');scene.add(built.model)
- const env=new RoomEnvironment(),pmrem=new T.PMREMGenerator(renderer),envMap=pmrem.fromScene(env,.06);scene.environment=envMap.texture;scene.environmentIntensity=.42;env.dispose();pmrem.dispose()
- const hemi=new T.HemisphereLight('#f8f5ef','#b2a598',.20);scene.add(hemi)
- const sun=new T.DirectionalLight('#fff4e5',2.35);sun.position.copy(center).add(new T.Vector3(-span*1.15,span*1.45,-span*.85));sun.target.position.copy(center);sun.castShadow=true
+ const direction=daylightSource(plan.walls,plan.openings,built.rooms)
+ const sky=createDaylightSky(direction)
+ // Three derives and caches the PMREM from this source; the path tracer uses the original HDR.
+ scene.environment=sky;scene.environmentIntensity=.64
+ const sun=new T.DirectionalLight('#fff3df',2.32);sun.position.copy(center).addScaledVector(direction,span*2.2);sun.target.position.copy(center);sun.castShadow=true;scene.add(sun,sun.target)
  const gl=renderer.getContext(),debug=gl.getExtension('WEBGL_debug_renderer_info'),software=debug?/swiftshader|llvmpipe|software/i.test(String(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))):false
- const mapSize=Math.min(renderer.capabilities.maxTextureSize,detail==='high'&&!software?4096:1024);sun.shadow.mapSize.set(mapSize,mapSize)
- const extent=span*1.2;Object.assign(sun.shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent,near:.05,far:span*5});sun.shadow.camera.updateProjectionMatrix()
- sun.shadow.bias=-.00012;sun.shadow.normalBias=.009;sun.shadow.radius=3;scene.add(sun,sun.target)
- const fill=new T.DirectionalLight('#e5edff',.08);fill.position.copy(center).add(new T.Vector3(span,span*.8,span));scene.add(fill)
+ const mapSize=Math.min(renderer.capabilities.maxTextureSize,detail==='high'&&!software?4096:1024)
+ sun.shadow.mapSize.set(mapSize,mapSize);fitDaylightShadow(sun,built.bounds,mapSize)
  const base=new T.Mesh(new T.PlaneGeometry(span*12,span*12),new T.MeshStandardMaterial({color:'#d6d0c7',roughness:.91}));base.rotation.x=-Math.PI/2;base.position.set(center.x,-.145,center.z);base.receiveShadow=true;scene.add(base)
  const topCamera=new T.OrthographicCamera(-1,1,1,-1,.05,span*20),freeCamera=new T.PerspectiveCamera(perspectiveFov,1,.05,span*30)
  let camera:ModelCamera=freeCamera
@@ -45,7 +45,7 @@ export function setupScene(renderer:T.WebGLRenderer,plan:PreviewPlan,detail:Deta
  }
  let shadowDirty=true
  function render(){if(shadowDirty){renderer.shadowMap.needsUpdate=true;shadowDirty=false}renderer.setRenderTarget(null);renderer.render(scene,camera)}
- function dispose(){built.dispose();base.geometry.dispose();base.material.dispose();sun.shadow.dispose();envMap.dispose();scene.clear()}
+ function dispose(){built.dispose();base.geometry.dispose();base.material.dispose();sun.shadow.dispose();sky.dispose();scene.clear()}
  return {scene,get camera(){return camera},target,built,resize,fit,render,dispose}
 }
 export async function attachViewer(canvas:HTMLCanvasElement,plan:PreviewPlan,detail:Detail='high'){

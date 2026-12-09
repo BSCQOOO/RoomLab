@@ -1,0 +1,240 @@
+{
+  "license": "CC0-1.0",
+  "licenseUrl": "https://polyhaven.com/license",
+  "materials": {
+    "floor": {
+      "id": "wood_floor",
+      "page": "https://polyhaven.com/a/wood_floor",
+      "maps": {
+        "color": {
+          "file": "core-floor-color.webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 35828,
+          "sha256": "f317ac3909a61d969d69814ad7bbbfe675314b64b66d5fa4f333b62105afb1c3",
+          "upstreamUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor/wood_floor_diff_1k.jpg",
+          "upstreamMd5": "b7e927d2bf2f8f103820ff3890c8407c"
+        },
+        "normal": {
+          "file": "core-floor-normal.webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 31098,
+          "sha256": "8a3c697731243c2a9bdd988d37e17d2db6a8cd42bc9f7ee0e95e6e7f5f080d5a",
+          "upstreamUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor/wood_floor_nor_gl_1k.jpg",
+          "upstreamMd5": "620f174d2c09b579c5d02d37b2106668"
+        },
+        "roughness": {
+          "file": "core-floor-roughness.webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 24592,
+          "sha256": "e8b57cff55eadb3e8eaffe61a08993fd6e780ab771040cc5bbc87c4b8da88873",
+          "upstreamUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor/wood_floor_rough_1k.jpg",
+          "upstreamMd5": "36146634f1dbd1bc30cd071857584c10"
+        }
+      }
+    },
+    "wood": {
+      "id": "oak_veneer_01",
+      "page": "https://polyhaven.com/a/oak_veneer_01",
+      "maps": {
+        "color": {
+          "file": "core-wood-color.webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 32134,
+          "sha256": "e9ccfbebdbb639746f6d517d18eef31040bd42a9156d9741b6ffdc77082a99f2",
+          "upstreamUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/oak_veneer_01/oak_veneer_01_diff_1k.jpg",
+          "upstreamMd5": "39a99df4e328d62d74f3122722a64a95"
+        },
+        "normal": {
+          "file": "core-wood-normal.webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 35136,
+          "sha256": "fedd7fd694c7ee7dbf3190c478aa31b6586f1c1bb1dbcd98aab37dca5d25072c",
+          "upstreamUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/oak_veneer_01/oak_veneer_01_nor_gl_1k.jpg",
+          "upstreamMd5": "d05406f5fdaf51f0d7b115b35d9af1b7"
+        },
+        "roughness": {
+          "file": "core-wood-roughness.webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 53548,
+          "sha256": "dbd18a1ee9e01682d23382fa79d8e28dbdc52e395c6b34d495b3c27204cb4d2a",
+          "upstreamUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/oak_veneer_01/oak_veneer_01_rough_1k.jpg",
+          "upstreamMd5": "a19b44176a078b9ae93314133848c9aa"
+        }
+      }
+    },
+    "tile": {
+      "id": "floor_tiles_08",
+      "page": "https://polyhaven.com/a/floor_tiles_08",
+      "maps": {
+        "color": {
+          "file": "core-tile-color.webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 32078,
+          "sha256": "99e40f46c822550c311f5fc8f3937d688354996635615801a5e923b0c18f4c31",
+          "upstreamUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/floor_tiles_08/floor_tiles_08_diff_1k.jpg",
+          "upstreamMd5": "9bc91e302a76ad75a9b7e539fe48c28d"
+        },
+        "normal": {
+          "file": "core-tile-normal.webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 43664,
+          "sha256": "06adce026d2cf5a872148b53afaed3dd86cd8cfae56c1cedf36c32037e19c786",
+          "upstreamUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/floor_tiles_08/floor_tiles_08_nor_gl_1k.jpg",
+          "upstreamMd5": "bb50864feaf77042db591638f382d920"
+        },
+        "roughness": {
+          "file": "core-tile-roughness.webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 21310,
+          "sha256": "7502733935bfcc9df4fcaa9316049b8121eb426021c59e0ec025ffe89a32fd97",
+          "upstreamUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/floor_tiles_08/floor_tiles_08_rough_1k.jpg",
+          "upstreamMd5": "3d1bea97f901afcef3d8c2f8d4414b07"
+        }
+      }
+    },
+    "fabric": {
+      "id": "rough_linen",
+      "page": "https://polyhaven.com/a/rough_linen",
+      "maps": {
+        "color": {
+          "file": "core-fabric-color.webp",
+          "size": [
+            511,
+            512
+          ],
+          "bytes": 38586,
+          "sha256": "7a72b75eb6f913ce6909a6a1f4aed7c6901393c8297675a7c4740bc40e15cd8b",
+          "upstreamUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_linen/rough_linen_diff_1k.jpg",
+          "upstreamMd5": "663db789fb075462b685c1f740e58930"
+        },
+        "normal": {
+          "file": "core-fabric-normal.webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 60682,
+          "sha256": "5274cc8ebc428f09375e10dc3c9ac39bbcdaffab61c964462e2c73a0191f3e1c",
+          "upstreamUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_linen/rough_linen_nor_gl_1k.jpg",
+          "upstreamMd5": "3350269a2e9c472aa406bd3cc1eaf2c8"
+        },
+        "roughness": {
+          "file": "core-fabric-roughness.webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 40340,
+          "sha256": "176ff868ae761ec1fcd52ebc3a77d630b8f2994bf2be043c41ddfbb48d9531bb",
+          "upstreamUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_linen/rough_linen_rough_1k.jpg",
+          "upstreamMd5": "a380b24cc43cff88c39510305ebf0020"
+        }
+      }
+    },
+    "paint": {
+      "id": "white_plaster_02",
+      "page": "https://polyhaven.com/a/white_plaster_02",
+      "maps": {
+        "color": {
+          "file": "core-paint-color.webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 60352,
+          "sha256": "c717f76d7f681611b8ecad376143401da32cd8d5632a7aac142447c8846ee257",
+          "upstreamUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_02/white_plaster_02_diff_1k.jpg",
+          "upstreamMd5": "7b10c2686bcfd76d1f309a20fd06b57e"
+        },
+        "normal": {
+          "file": "core-paint-normal.webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 58014,
+          "sha256": "2b45e07ac1af4cb9f86fd450f350ff18a96e859890c6fcb90e1af058b79de4b9",
+          "upstreamUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_02/white_plaster_02_nor_gl_1k.jpg",
+          "upstreamMd5": "55fc03203ebf1dc703a380fde93ff502"
+        },
+        "roughness": {
+          "file": "core-paint-roughness.webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 25000,
+          "sha256": "02896044f2584e098791564292853d86d7b9f1cf3f17b264d844c6d7bc1fb335",
+          "upstreamUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_02/white_plaster_02_rough_1k.jpg",
+          "upstreamMd5": "8b28f263360b8c4ddbdc4f7c650c4eeb"
+        }
+      }
+    },
+    "stone": {
+      "id": "marble_01",
+      "page": "https://polyhaven.com/a/marble_01",
+      "maps": {
+        "color": {
+          "file": "core-stone-color.webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 18506,
+          "sha256": "c8b946b5a699ac9ced8a7b7c9a973bdbdae8344fc776da184179490bbd845830",
+          "upstreamUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/marble_01/marble_01_diff_1k.jpg",
+          "upstreamMd5": "04325ced5018eb8a2e598a4ef69cb176"
+        },
+        "normal": {
+          "file": "core-stone-normal.webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 21232,
+          "sha256": "c2235a41592525a17650e54d7e6c36f63ad21a3f2e0a39f4ca190d80fb46c734",
+          "upstreamUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/marble_01/marble_01_nor_gl_1k.jpg",
+          "upstreamMd5": "fa073d722cde733c1bd6cc6e8897c8e3"
+        },
+        "roughness": {
+          "file": "core-stone-roughness.webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 17434,
+          "sha256": "20ed8943621938b6620eb537ffa41f9da138d6d974496558915741fe392c6a0e",
+          "upstreamUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/marble_01/marble_01_rough_1k.jpg",
+          "upstreamMd5": "59cef1be1b7376c9d0dcc7a64adf7882"
+        }
+      }
+    }
+  }
+}

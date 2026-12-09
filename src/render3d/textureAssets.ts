@@ -1,30 +1,77 @@
 import * as T from 'three'
-type Slot='color'|'normal'|'roughness'
-type Maps=Partial<Record<Slot,HTMLImageElement>>
-const images=new Map<string,Maps>();let pending:Promise<void>|undefined
-export function prepareTextures():Promise<void>{
- if(pending)return pending
- pending=(async()=>{
-  try{
-   const base=import.meta.env.BASE_URL+'render-assets/',r=await fetch(base+'manifest.json');if(!r.ok)return
-   const data=await r.json() as {materials?:Record<string,Partial<Record<Slot,string>>>}
-   const entries=Object.entries(data.materials??{})
-   await Promise.all(entries.map(async([kind,maps])=>{
-    const ready:Maps={}
-    await Promise.all(Object.entries(maps).map(async([slot,file])=>{
-     if(!['color','normal','roughness'].includes(slot)||!file||!/^[-a-z0-9_]+\.(jpg|png)$/.test(file))return
-     try{const img=new Image();img.src=base+file;await img.decode();ready[slot as Slot]=img}catch{}
-    }))
-    images.set(kind,ready)
-   }))
-  }catch{/* Offline or unprepared local assets: use generated fallback. */}
+
+export const surfaceKinds = ['floor', 'wood', 'tile', 'fabric', 'paint', 'stone'] as const
+export const mapSlots = ['color', 'normal', 'roughness'] as const
+type Kind = typeof surfaceKinds[number]
+export type Slot = typeof mapSlots[number]
+type ImageSource = HTMLImageElement | HTMLCanvasElement
+type Overrides = Partial<Record<Kind, Partial<Record<Slot, string>>>>
+const images = new Map<string, Partial<Record<Slot, ImageSource>>>()
+let pending: Promise<void> | undefined
+
+export function textureCandidates(kind: Kind, slot: Slot, override?: string) {
+ const base = 'core-' + kind + '-' + slot + '.webp'
+ return typeof override === 'string' && /^[-a-z0-9_]+\.(?:jpg|png|webp)$/.test(override) && override !== base
+  ? [override, base] : [base]
+}
+
+// The design palette is the final finish, not a second coat of dye over the source.
+// Rebase each scan's mean to a neutral albedo reference once per image; preserve
+// the local grain, veins and weave and never apply this to normal/roughness data.
+const profiles: Record<Kind, readonly [number,number,number,number]> = {
+ floor:[223,207,185,.85], wood:[225,213,191,.85], tile:[216,213,205,.86],
+ stone:[219,215,207,.96], fabric:[235,235,235,.80],paint:[230,230,227,.38]
+}
+function projectTint(kind: Kind, image: HTMLImageElement): ImageSource {
+ const c=document.createElement('canvas')
+ c.width=image.naturalWidth;c.height=image.naturalHeight
+ const ctx=c.getContext('2d',{willReadFrequently:true})
+ if(!ctx)return image
+ ctx.drawImage(image,0,0)
+ const pixels=ctx.getImageData(0,0,c.width,c.height),data=pixels.data
+ const count=data.length/4, means=[0,0,0]
+ for(let i=0;i<data.length;i+=4){means[0]+=data[i];means[1]+=data[i+1];means[2]+=data[i+2]}
+ const profile=profiles[kind], lut=means.map((sum,ch)=>Uint8ClampedArray.from({length:256},(_,v)=>
+  profile[ch]*Math.pow(v/Math.max(1,sum/count),profile[3])
+ ))
+ for(let i=0;i<data.length;i+=4){data[i]=lut[0][data[i]];data[i+1]=lut[1][data[i+1]];data[i+2]=lut[2][data[i+2]]}
+ ctx.putImageData(pixels,0,0);return c
+}
+
+export function prepareTextures(): Promise<void> {
+ if (pending) return pending
+ pending = (async () => {
+  const base = import.meta.env.BASE_URL + 'render-assets/'
+  let overrides: Overrides = {}
+  try {
+   const response = await fetch(base + 'manifest.json')
+   if (response.ok) overrides = (await response.json()).materials ?? {}
+  } catch { /* The bundled pack does not depend on a local override manifest. */ }
+  const jobs = surfaceKinds.flatMap(kind => mapSlots.map(slot => ({kind, slot})))
+  async function worker() {
+   for (let job = jobs.shift(); job; job = jobs.shift()) {
+    const {kind, slot} = job
+    for (const file of textureCandidates(kind, slot, overrides[kind]?.[slot])) {
+     try {
+      const image = new Image(); image.decoding = 'async'; image.src = base + file
+      await image.decode()
+      const maps = images.get(kind) ?? {}
+      maps[slot] = slot === 'color' ? projectTint(kind, image) : image
+      images.set(kind, maps); break
+     } catch { /* A damaged local override must not mask a valid bundled scan. */ }
+    }
+   }
+  }
+  await Promise.all(Array.from({length: 6}, worker))
  })()
  return pending
 }
-export function assetTexture(kind:string,slot:Slot){
- const img=images.get(kind)?.[slot];if(!img)return undefined
- let source:HTMLImageElement|HTMLCanvasElement=img
- // Moderate scanned albedo tint so project colors remain legible.
- if(['fabric','paint','wood','floor'].includes(kind)&&slot==='color'){const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const ctx=c.getContext('2d');if(ctx){ctx.filter=kind==='fabric'?'grayscale(1) brightness(1.20)':kind==='paint'?'grayscale(1) contrast(.32) brightness(1.15)':kind==='wood'?'grayscale(.80) brightness(1.18)':'grayscale(.35) brightness(1.12)';ctx.drawImage(img,0,0);source=c}}
- const t=new T.Texture(source);t.colorSpace=slot==='color'?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;t.needsUpdate=true;return t
+
+export function assetTexture(kind: string, slot: Slot) {
+ const source = images.get(kind)?.[slot]
+ if (!source) return undefined
+ const t = new T.Texture(source)
+ t.colorSpace = slot === 'color' ? T.SRGBColorSpace : T.NoColorSpace
+ t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true
+ return t
 }
