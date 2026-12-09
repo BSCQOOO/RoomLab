@@ -19,8 +19,8 @@ export function buildModel(plan:PreviewPlan,detail:Detail='high',textured=true,w
  if(textured&&typeof document!=='undefined'){
   const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d');if(ctx){const gradient=ctx.createRadialGradient(64,64,15,64,64,64);gradient.addColorStop(0,'rgba(34,27,21,.72)');gradient.addColorStop(.6,'rgba(34,27,21,.24)');gradient.addColorStop(1,'rgba(40,30,20,0)');ctx.fillStyle=gradient;ctx.fillRect(0,0,128,128);contactTexture=new T.CanvasTexture(c);contactMaterial=new T.MeshBasicMaterial({map:contactTexture,transparent:true,depthWrite:false,opacity:.78})}
  }
- const white=materials.mat('wall','#eeeae2'),cap=materials.mat('cap','#454646'),trim=materials.mat('trim','#eee9e0'),skirting=materials.mat('trim','#ded8ce'),frame=materials.mat('metal','#c5c4c0'),glass=materials.mat('glass','#c5dce0'),door=materials.mat('wood','#bfa58c')
- const joinery=materials.mat('trim','#484c4c')
+ const white=materials.mat('wall','#fbf7ee'),cap=materials.mat('cap','#4e4d4b'),trim=materials.mat('trim','#eee9e0'),skirting=materials.mat('trim','#f2ebde'),frame=materials.mat('metal','#c5c4c0'),glass=materials.mat('glass','#c5dce0'),door=materials.mat('wood','#bfa58c')
+ const joinery=materials.mat('trim','#686865')
  const mesh=(parent:T.Group,geo:T.BufferGeometry,mat:T.Material|T.Material[],x:number,y:number,z:number,kind:string,id?:string)=>{
   const o=new T.Mesh(geo,mat);o.position.set(x,y,z);o.castShadow=kind!=='glass'&&kind!=='floor';o.receiveShadow=true;o.userData={kind,id};parent.add(o);return o
  }
@@ -35,8 +35,8 @@ export function buildModel(plan:PreviewPlan,detail:Detail='high',textured=true,w
   const floor=new T.ShapeGeometry(shape);floor.rotateX(-Math.PI/2)
   const uv=floor.getAttribute('uv'),pos=floor.getAttribute('position')
   for(let j=0;j<uv.count;j++)uv.setXY(j,pos.getX(j)/(tile?1.68:1.7),pos.getZ(j)/(tile?1.68:1.7))
-  const finish=materials.mat(tile?'tile':'floor',tile?'#eeede9':'#e4d6c4')
-  if(ao){const uv1=new Float32Array(pos.count*2);for(let j=0;j<pos.count;j++){const p=ao.uv(pos.getX(j),pos.getZ(j));uv1[j*2]=p[0];uv1[j*2+1]=p[1]}floor.setAttribute('uv1',new T.BufferAttribute(uv1,2));finish.aoMap=ao.map;finish.aoMapIntensity=.85}
+  const finish=materials.mat(tile?'tile':'floor',tile?'#e4e0da':/卧|客房/.test(name)?'#c7aa8d':'#e2d0b9')
+  if(ao){const uv1=new Float32Array(pos.count*2);for(let j=0;j<pos.count;j++){const p=ao.uv(pos.getX(j),pos.getZ(j));uv1[j*2]=p[0];uv1[j*2+1]=p[1]}floor.setAttribute('uv1',new T.BufferAttribute(uv1,2));finish.aoMap=ao.map;finish.aoMapIntensity=.63}
   mesh(model,floor,finish,0,.006,0,'floor',r.id)
   const slab=new T.ExtrudeGeometry(shape,{depth:.12,bevelEnabled:false});slab.rotateX(-Math.PI/2)
   mesh(model,slab,trim,0,-.12,0,'slab',r.id)

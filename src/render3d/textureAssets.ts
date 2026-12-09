@@ -19,8 +19,8 @@ export function textureCandidates(kind: Kind, slot: Slot, override?: string) {
 // Rebase each scan's mean to a neutral albedo reference once per image; preserve
 // the local grain, veins and weave and never apply this to normal/roughness data.
 const profiles: Record<Kind, readonly [number,number,number,number]> = {
- floor:[223,207,185,.85], wood:[225,213,191,.85], tile:[216,213,205,.86],
- stone:[219,215,207,.96], fabric:[235,235,235,.80],paint:[230,230,227,.38]
+ floor:[226,209,185,.74], wood:[221,204,179,.78], tile:[224,221,215,.59],
+ stone:[226,222,214,.87], fabric:[241,239,234,.72], paint:[249,248,245,.055]
 }
 function projectTint(kind: Kind, image: HTMLImageElement): ImageSource {
  const c=document.createElement('canvas')

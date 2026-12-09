@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test'
 import * as T from 'three'
-import {setFrustum,positionCamera,sectionPolar} from '../../src/render3d/camera'
+import {setFrustum,positionCamera,topPolar} from '../../src/render3d/camera'
 import {buildModel} from '../../src/render3d/scene'
 import {sewnCushion,duvetPanel} from '../../src/render3d/upholstery'
 import type {Wall,Opening} from '../../src/models/project'
@@ -10,19 +10,19 @@ const walls:Wall[]=corners.map((start,i)=>({id:'w'+i,start,end:corners[(i+1)%4],
 const window:Opening={id:'glazing',kind:'floorWindow',wallId:'w0',offset:210,width:180,side:1,open:0}
 const plan={walls,openings:[window],furniture:[]}
 
-test('建筑剖视在宽屏、竖屏和偏移的狭长户型中等比取景',()=>{
+test('正俯视在宽屏、竖屏和偏移的狭长户型中等比取景',()=>{
  for(const size of [[5,1.8,11],[19,2,2.1],[6,1.3,6]]){
   const min=new T.Vector3(-12,-.12,5),bounds=new T.Box3(min,min.clone().add(new T.Vector3(...size)))
   const center=bounds.getCenter(new T.Vector3()),span=Math.max(...size)
   for(const aspect of [.47,1,1.67,2.4]){
    const camera=new T.OrthographicCamera(-1,1,1,-1,.05,span*20)
-   positionCamera(camera,center,span,'section');setFrustum(camera,bounds,aspect,'section')
-   expect(new T.Spherical().setFromVector3(camera.position.clone().sub(center)).phi).toBeCloseTo(sectionPolar,9)
+   positionCamera(camera,center,span);setFrustum(camera,bounds,aspect)
+   expect(new T.Spherical().setFromVector3(camera.position.clone().sub(center)).phi).toBeCloseTo(topPolar,9)
    const ndc=new T.Box3()
    for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z])
     ndc.expandByPoint(new T.Vector3(x,y,z).project(camera))
    const extent=ndc.getSize(new T.Vector3())
-   expect(Math.max(extent.x,extent.y)/2).toBeCloseTo(1/1.10,6)
+   expect(Math.max(extent.x,extent.y)/2).toBeCloseTo(1/1.13,6)
    const screenCenter=ndc.getCenter(new T.Vector3())
    expect(screenCenter.x).toBeCloseTo(0,7);expect(screenCenter.y).toBeCloseTo(0,7)
    expect(ndc.min.z).toBeGreaterThan(-1);expect(ndc.max.z).toBeLessThan(1)
@@ -70,7 +70,7 @@ test('坐垫的边缝薄于中心，被面包覆床沿并保留实物尺寸',()=
  body.dispose();cuff.dispose()
 })
 
-test('从工作台切换精细剖视、正俯视及自由旋转，保存的方案保持一致',async({page})=>{
+test('从工作台切换质量及两种视角并导出 PNG，不更改方案',async({page})=>{
  test.setTimeout(120000)
  const saved=JSON.stringify({schemaVersion:1,projects:[{...plan,id:'section-test',name:'窗框验收',snapshots:[],updatedAt:'2026-01-01T00:00:00Z'}]})
  const errors:string[]=[]
@@ -82,7 +82,10 @@ test('从工作台切换精细剖视、正俯视及自由旋转，保存的方�
  const dialog=page.getByRole('dialog',{name:'3D渲染预览'}),canvas=dialog.getByTestId('rendered-plan')
  const button=(name:string)=>dialog.getByRole('button',{name,exact:true})
  await expect(canvas).toBeVisible({timeout:60000})
- await expect(button('建筑剖视')).toHaveAttribute('aria-pressed','true')
+ await expect(button('自由预览')).toHaveAttribute('aria-pressed','true')
+ await expect(button('精细')).toHaveAttribute('aria-pressed','true')
+ await expect(button('建筑剖视')).toHaveCount(0)
+ await expect(button('光线追踪')).toHaveCount(0)
  const signature=()=>canvas.evaluate(async element=>{
   await new Promise<void>(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())))
   const c=element as HTMLCanvasElement, gl=c.getContext('webgl2')!, data=new Uint8Array(c.width*c.height*4)
@@ -105,6 +108,9 @@ test('从工作台切换精细剖视、正俯视及自由旋转，保存的方�
  await drag();expect((await signature()).hash).not.toBe(free.hash)
  await button('流畅').click();await expect(canvas).toBeVisible({timeout:30000})
  expect((await signature()).colors).toBeGreaterThan(20)
+ const download=page.waitForEvent('download')
+ await button('导出 PNG').click()
+ expect((await download).suggestedFilename()).toBe('RoomLab-3D-render.png')
  await button('关闭渲染').click()
  expect(JSON.parse(await page.evaluate(()=>localStorage.getItem('roomlab.projects.v1')!)).projects[0].openings).toEqual(plan.openings)
  expect(errors).toEqual([])

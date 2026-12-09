@@ -16,7 +16,7 @@ const kernel = /* glsl */ `
     vec2 slope = abs(det) < 1e-10 ? vec2(0.0)
       : vec2(dy.y * dx.z - dx.y * dy.z, dx.x * dy.z - dy.x * dx.z) / det;
     float rotation = 6.2831853 * fract(52.9829189 * fract(dot(floor(uv * resolution), vec2(0.06711056, 0.00583715))));
-    vec2 search = 0.36 / shadowWorldSize.xy;
+    vec2 search = 0.46 / shadowWorldSize.xy;
     float separation = 0.0, blockers = 0.0;
     for (int i = 0; i < 16; i++) {
       vec2 offset = diskTap(i, 16.0, rotation) * search;
@@ -28,7 +28,7 @@ const kernel = /* glsl */ `
       }
     }
 
-    float spread = min(0.42, 0.23 * separation / max(blockers, 1.0));
+    float spread = min(0.54, 0.30 * separation / max(blockers, 1.0));
     vec2 radius = max(1.25 / resolution, spread / shadowWorldSize.xy);
     float visibility = 0.0;
     for (int i = 0; i < 32; i++) {
@@ -66,7 +66,7 @@ export function softDaylight(scene: T.Scene, camera: T.OrthographicCamera, ao?: 
       'gl_FragColor.a = max(gl_FragColor.a, (1.0 - '+sample+') * 0.24);\n#include <tonemapping_fragment>')
     } else {
      shader.fragmentShader=shader.fragmentShader.replace('#include <aomap_fragment>',
-      '#include <aomap_fragment>\nfloat contact = mix(1.0, '+sample+', 0.86);\nreflectedLight.indirectDiffuse *= contact;\nreflectedLight.indirectSpecular *= mix(1.0, contact, material.roughness);')
+      '#include <aomap_fragment>\nfloat contact = mix(1.0, '+sample+', 0.77);\nreflectedLight.indirectDiffuse *= contact;\nreflectedLight.indirectSpecular *= mix(1.0, contact, material.roughness);')
     }
    }
    shader.fragmentShader = shader.fragmentShader.replace('#include <shadowmap_pars_fragment>', custom)

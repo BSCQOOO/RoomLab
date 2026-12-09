@@ -1,33 +1,22 @@
 import * as T from 'three'
-export type ViewAngle='iso'|'top'|'section'
-export const sectionPolar = T.MathUtils.degToRad(16)
+export type ViewAngle='iso'|'top'
 export const orbitLimits={min:Math.PI/9,max:Math.PI/4,initial:Math.PI/6}
 export const topPolar=.0001
-// A fixed, world-space orthographic envelope: no per-azimuth rescaling.
-export function viewExtent(bounds:T.Box3,aspect:number,view:ViewAngle){
- const size=bounds.getSize(new T.Vector3()),a=Math.max(.01,aspect)
- // With north at the top of the sheet, X projects horizontally. The projected
- // height is the sum of the vertical and plan-depth components of the box.
- if (view === 'section') {
-  const projectedHeight = size.z * Math.cos(sectionPolar) + size.y * Math.sin(sectionPolar)
-  return Math.max(.25, size.x / a / 2, projectedHeight / 2) * 1.10
- }
- const radius=Math.hypot(size.x,size.z)*.5,halfY=size.y*.5
- const x=view==='top'?size.x*.5:radius
- const y=view==='top'?size.z*.5+halfY*topPolar:Math.hypot(radius,halfY)
- return Math.max(.25,x/a,y)*1.13
+// Locked, north-up orthographic view. Fit in world space without stretching.
+export function viewExtent(bounds:T.Box3,aspect:number){
+ const size=bounds.getSize(new T.Vector3())
+ return Math.max(.25,size.x*.5/Math.max(.01,aspect),size.z*.5+size.y*.5*topPolar)*1.13
 }
-export function setFrustum(camera:T.OrthographicCamera,bounds:T.Box3,aspect:number,view:ViewAngle){
- const h=viewExtent(bounds,aspect,view)
+export function setFrustum(camera:T.OrthographicCamera,bounds:T.Box3,aspect:number){
+ const h=viewExtent(bounds,aspect)
  camera.left=-h*aspect;camera.right=h*aspect;camera.top=h;camera.bottom=-h;camera.updateProjectionMatrix()
 }
-export function positionCamera(camera:T.OrthographicCamera,target:T.Vector3,span:number,view:ViewAngle){
- const polar=view==='top'?topPolar:view==='section'?sectionPolar:orbitLimits.initial,azimuth=view==='iso'?Math.PI/6:0
- camera.position.copy(target).add(new T.Vector3().setFromSphericalCoords(span*3.5,polar,azimuth))
+export function positionCamera(camera:T.OrthographicCamera,target:T.Vector3,span:number){
+ camera.position.copy(target).add(new T.Vector3().setFromSphericalCoords(span*3.5,topPolar,0))
  camera.lookAt(target);camera.updateMatrixWorld(true)
 }
 
-// The free-view camera is separate from the locked architectural camera.
+// The free-view camera is separate from the locked top camera.
 // Bounding sphere guarantees a complete initial view at all permitted elevations.
 export const perspectiveFov=32
 export type ModelCamera=T.OrthographicCamera|T.PerspectiveCamera

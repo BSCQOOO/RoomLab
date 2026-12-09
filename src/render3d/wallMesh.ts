@@ -59,11 +59,11 @@ export function createWallMesh(volumes:WallVolume[],wallMaterial:T.Material,capM
  }
  for(const [i,l] of layers.entries()){
   if(!l.area.length)continue
-  const skirtEnd=Math.min(l.top,.075)
+  const skirtEnd=Math.min(l.top,.085)
   if(l.bottom<skirtEnd)side(l.area,l.bottom,skirtEnd,skirtingMaterial,'baseboard')
   side(l.area,Math.max(l.bottom,skirtEnd),l.top,wallMaterial,'wall')
   const next=layers[i+1]?.area??[],prev=layers[i-1]?.area??[]
-  horizontal(next.length?clipping.difference(l.area,next):l.area,l.top,capMaterial,'wall-cap')
+  horizontal(next.length?clipping.difference(l.area,next):l.area,l.top,i===layers.length-1?capMaterial:skirtingMaterial,'wall-cap')
   horizontal(prev.length?clipping.difference(l.area,prev):l.area,l.bottom,wallMaterial,'wall-bottom',true)
  }
  return group

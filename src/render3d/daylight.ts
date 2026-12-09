@@ -52,7 +52,7 @@ export function fitDaylightShadow(light: T.DirectionalLight, bounds: T.Box3, res
  light.shadow.bias=-.00008
 }
 
-/** A broad sky/window reflection, shared by raster and ray paths; the DirectionalLight
+/** A broad sky/window reflection, used by the real-time preview; the DirectionalLight
  * remains the only hard sun source. Values are linear HDR radiance, not display RGB. */
 export function createDaylightSky(source: T.Vector3 = defaultSource) {
  const width=256,height=128,data=new Float32Array(width*height*4)

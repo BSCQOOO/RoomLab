@@ -35,7 +35,7 @@ for(const template of homeTemplates){
     const camera=new T.PerspectiveCamera(),top=new T.OrthographicCamera(-1,1,1,-1,.01,1000)
     const center=bounds.getCenter(new T.Vector3()),span=Math.max(size.x,size.y,size.z)
     fitPerspective(camera,bounds,aspect)
-    setFrustum(top,bounds,aspect,'top');positionCamera(top,center,span,'top')
+    setFrustum(top,bounds,aspect);positionCamera(top,center,span)
     for(const view of [camera,top])for(const x of [bounds.min.x,bounds.max.x])for(const z of [bounds.min.z,bounds.max.z])for(const y of [bounds.min.y,bounds.max.y]){
      const p=new T.Vector3(x,y,z).project(view)
      expect(Math.abs(p.x)).toBeLessThan(1)
