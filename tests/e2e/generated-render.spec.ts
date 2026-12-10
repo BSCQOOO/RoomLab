@@ -52,7 +52,7 @@ test('生成斜角两居后可从工作台导出带尺寸与比例的 A3 图纸'
  await page.goto('/#/projects')
  await page.getByRole('button',{name:'新增方案',exact:true}).click()
  await page.getByRole('button',{name:'整屋快速生成',exact:true}).click()
- await page.getByRole('button',{name:/两居 · 斜角户型/}).click()
+ await page.getByRole('button',{name:/两居 ·/}).first().click()
  await page.getByLabel('整屋方案名称').fill('两居 & 斜角方案')
  await page.getByRole('button',{name:'生成整屋方案'}).click()
  await expect(page.getByRole('heading',{name:'两居 & 斜角方案'})).toBeVisible()

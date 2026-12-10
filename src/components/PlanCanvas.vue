@@ -47,7 +47,8 @@ function editOpening(patch:Partial<Opening>){const o=selectedDoor.value;if(!o)re
 function changeDoorNumber(field:'width'|'offset'|'open',e:Event){const n=Number((e.target as HTMLInputElement).value);editOpening({[field]:n})}
 function deleteOpening(){if(!selectedDoor.value)return;safe(()=>{history.applyOpenings(openings.value.filter(o=>o.id!==selectedOpening.value));selectedOpening.value=undefined})}
 function pickOpening(p:Point){return openings.value.find(o=>{const w=walls.value.find(w=>w.id===o.wallId);return w&&distance(p,openingCenter(w,o))<=Math.max(o.width/2,12/screenScale())&&distance(p,projectPoint(p,w.start,w.end).point)<=Math.max(w.thickness/2,12/screenScale())})}
-const wallFor=(id:string)=>displayedWalls.value.find(w=>w.id===id)!
+const displayedWallIndex=computed(()=>new Map(displayedWalls.value.map(w=>[w.id,w])))
+const wallFor=(id:string)=>displayedWallIndex.value.get(id)!
 const furniture=history.furniture,resources=ref<Furniture[]>([]),furnitureId=ref(''),furnitureLoading=ref(false),furnitureError=ref(''),selectedFurniture=ref<string>(),furnitureCursor=ref<Point>()
 const sets=ref<FurnitureSet[]>([]),setId=ref(''),setAngle=ref(0),setLoading=ref(false),setError=ref(''),setCursor=ref<Point>()
 let setController:AbortController|undefined

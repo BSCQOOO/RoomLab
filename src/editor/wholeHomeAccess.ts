@@ -58,21 +58,34 @@ export function makeRoomAccess(room:Room,sides:RoomSide[],ports:RoomPort[]){
   return pointInRoom(f.position,room)&&corners(f).every(p=>pointInRoom(p,room))&&
    !envelopes.some(w=>overlaps(w,f))&&!zones.some(z=>overlaps(z,f))&&!existing.some(a=>overlaps({...f,width:f.width+2,depth:f.depth+2},a))
  }
+ const masks=new WeakMap<FurniturePlacement,{state:string;blocked:number[];faces:number[]}>()
+ const surface=new Uint8Array(cells.map(p=>p?1:0))
+ function mask(f:FurniturePlacement){
+  const state=[f.position.x,f.position.y,f.rotation,f.width,f.depth].join(',')
+  const hit=masks.get(f);if(hit?.state===state)return hit
+  const reach=Math.max(f.width,f.depth)/2+routeRadius+step*2
+  const blocked:number[]=[],faces:number[]=[]
+  for(let j=Math.max(0,Math.floor((f.position.y-y0-reach)/step));j<Math.min(ny,Math.ceil((f.position.y-y0+reach)/step));j++)
+   for(let i=Math.max(0,Math.floor((f.position.x-x0-reach)/step));i<Math.min(nx,Math.ceil((f.position.x-x0+reach)/step));i++){
+    const k=j*nx+i,p=cells[k];if(!p)continue
+    const q=local(p,f)
+    if(Math.abs(q.x)<f.width/2+routeRadius&&Math.abs(q.y)<f.depth/2+routeRadius)blocked.push(k)
+    if(reachableFace(q,f))faces.push(k)
+   }
+  const m={state,blocked,faces};masks.set(f,m);return m
+ }
  function accessible(items:readonly FurniturePlacement[]){
   if(!seeds.length)return false
-  const free=new Uint8Array(cells.length)
-  for(let k=0;k<cells.length;k++){const p=cells[k];if(p&&!items.some(f=>{
-   const q=local(p,f);return Math.abs(q.x)<f.width/2+routeRadius&&Math.abs(q.y)<f.depth/2+routeRadius
-  }))free[k]=1}
+  const free=surface.slice(),checks=items.map(mask)
+  for(const p of checks)for(const k of p.blocked)free[k]=0
   const start=seeds[0].find(k=>free[k]);if(start===undefined)return false
-  const queue=[start],reached=new Set<number>();free[start]=2
-  function visit(k:number){if(free[k]===1){free[k]=2;queue.push(k)}}
-  for(let i=0;i<queue.length;i++){
-   const k=queue[i],p=cells[k]!
+  const queue=new Int32Array(free.length);let end=1;queue[0]=start;free[start]=2
+  function visit(k:number){if(free[k]===1){free[k]=2;queue[end++]=k}}
+  for(let i=0;i<end;i++){
+   const k=queue[i]
    if(k%nx>0)visit(k-1);if(k%nx<nx-1)visit(k+1);if(k>=nx)visit(k-nx);if(k<(ny-1)*nx)visit(k+nx)
-   items.forEach((f,index)=>{if(!reached.has(index)&&reachableFace(local(p,f),f))reached.add(index)})
   }
-  return seeds.every(group=>group.some(k=>free[k]===2))&&reached.size===items.length
+  return seeds.every(group=>group.some(k=>free[k]===2))&&checks.every(({faces})=>faces.some(k=>free[k]===2))
  }
  return {fits,accessible}
 }

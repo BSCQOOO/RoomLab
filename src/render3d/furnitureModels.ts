@@ -122,7 +122,16 @@ export function createFurniture(f:FurniturePlacement,m:Materials,quality=true){
    for(let i=0;i<n;i++){const x=(i-(n-1)/2)*w/n;basin(x,.83,0,w*.43/n,d*.43,.125)
     tube([new T.Vector3(x,.72,-d*.38),new T.Vector3(x,.97,-d*.38),new T.Vector3(x,1.01,-d*.18),new T.Vector3(x,.94,-d*.10)],.014,metal)}
   }
-  else{box(0,.05,0,w,.10,d,dark);for(const x of [-1,1])for(const z of [-1,1]){cylinder(x*w*.24,.11,z*d*.24,Math.min(w,d)*.17,Math.min(w,d)*.17,.02,metal);cylinder(x*w*.24,.126,z*d*.24,Math.min(w,d)*.11,Math.min(w,d)*.11,.015,dark)}}
+  else{
+   box(0,.405,0,w*.98,.79,d*.98,wood)
+   box(0,.821,0,w,.043,d,dark,.006)
+   box(0,.46,d*.49,w*.84,.54,.021,m.mat('paint','#55514d'),.009)
+   box(0,.65,d*.515,w*.62,.018,.022,metal,.004)
+   for(const x of [-1,1])for(const z of [-1,1]){
+    cylinder(x*w*.24,.844,z*d*.24,Math.min(w,d)*.17,Math.min(w,d)*.17,.008,metal)
+    cylinder(x*w*.24,.849,z*d*.24,Math.min(w,d)*.145,Math.min(w,d)*.145,.006,dark)
+   }
+  }
  }else if(['plant','monstera','palm','cactus'].includes(s)){
   const h=modelHeight(f),r=Math.min(w,d)*.26,pot=m.mat('ceramic','#ae9277'),soil=m.mat('paint','#4d4034')
   cylinder(0,h*.15,0,r,r*.77,h*.30,pot);cylinder(0,h*.30,0,r*.92,r*.92,.012,soil)

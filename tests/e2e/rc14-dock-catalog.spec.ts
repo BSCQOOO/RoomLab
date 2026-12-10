@@ -25,9 +25,9 @@ test('中央无文字收起按钮、连续抽屉与不变画布比例',async({pa
  expect(samples.length).toBeGreaterThan(2)
  for(const sample of samples){expect(sample.scale).toBeCloseTo(before.scale,3);expect(sample.x).toBeCloseTo(before.x,0);expect(sample.y).toBeCloseTo(before.y,0)}
 })
-test('家具库按行渐入与110件实际资源',async({page},testInfo)=>{
+test('家具库按行渐入与126件实际资源',async({page},testInfo)=>{
  await page.setViewportSize({width:1440,height:900});await page.emulateMedia({reducedMotion:'no-preference'});await page.goto('/#/library')
- const cards=page.locator('.resource-card');await expect(cards).toHaveCount(110)
+ const cards=page.locator('.resource-card');await expect(cards).toHaveCount(126)
  await expect(cards.first()).toHaveClass(/row-visible/)
  await expect.poll(()=>cards.first().evaluate(el=>getComputedStyle(el).opacity)).toBe('1')
  const rows=await cards.evaluateAll(els=>els.slice(0,12).map(e=>({y:(e as HTMLElement).offsetTop,delay:(e as HTMLElement).style.getPropertyValue('--row-delay')})))

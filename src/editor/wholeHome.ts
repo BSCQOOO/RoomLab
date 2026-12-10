@@ -12,6 +12,11 @@ export function generateWholeHome(id:string,targetArea:number,resources:readonly
  const template=homeTemplates.find(t=>t.id===id);if(!template)throw new Error('未知户型')
  const base=homeArea(template)
  if(!Number.isFinite(targetArea)||targetArea<base*.9-1e-8||targetArea>base*1.5+1e-8)throw new Error('目标面积须在模板面积的 90%–150% 内')
+ return assembleWholeHome(template,targetArea,resources,furnished)
+}
+type RoomFurnisher=(spec:RoomSpec,access:ReturnType<typeof makeRoomAccess>,resources:ReadonlyMap<string,Furniture>)=>{items:FurniturePlacement[];skipped:string[]}
+export function assembleWholeHome(template:HomeTemplate,targetArea:number,resources:readonly Furniture[],furnished=true,placeRoom?:RoomFurnisher){
+ const base=homeArea(template)
  const factor=Math.sqrt(targetArea/base),scale=(p:Point)=>canonical({x:p.x*factor,y:p.y*factor})
  const walls=normalizeWalls(template.rooms.flatMap(r=>r.polygon.map((p,i):Wall=>({id:newId(),start:scale(p),end:scale(r.polygon[(i+1)%r.polygon.length]),thickness:12}))))
  const rooms=detectRooms(walls),roomNames:Record<string,string>={}
@@ -61,12 +66,16 @@ export function generateWholeHome(id:string,targetArea:number,resources:readonly
   if(['circulation','living'].includes(specByName.get(next)!.use))queue.push(next)
  }
  if(seen.size!==rooms.length)throw new Error('存在无法由公共动线到达的房间')
- const furniture:FurniturePlacement[]=[],skipped:string[]=[]
+ const furniture:FurniturePlacement[]=[],skipped:string[]=[],catalog=new Map(resources.map(item=>[item.id,item]))
  if(furnished)for(const room of rooms){
   const name=roomNames[room.id],local:FurniturePlacement[]=[]
   const access=makeRoomAccess(room,roomSides.get(name)!,roomPorts.get(name)!)
+  if(placeRoom){
+   const result=placeRoom(specByName.get(name)!,access,catalog)
+   furniture.push(...result.items);skipped.push(...result.skipped);continue
+  }
   for(const p of template.pieces.filter(p=>p.room===name)){
-   const resource=resources.find(f=>f.id===p.resource)
+   const resource=catalog.get(p.resource)
    if(!resource){skipped.push(name+'：'+p.resource);continue}
    const r=newPlacement(resource,scale(p)),turned=Math.abs(p.rotation%180)===90
    r.rotation=p.rotation

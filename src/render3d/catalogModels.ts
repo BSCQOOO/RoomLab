@@ -32,7 +32,7 @@ const sectional:Builder=(f,m,q)=>{
  return g
 }
 const diningChair:Builder=(f,m,q)=>{
- const {g,w,d,wood,fabric,box,cushion,rod}=parts(f,m,q),upholstered=f.resourceId==='chair-cream',seatY=.46
+ const {g,w,d,wood,fabric,box,cushion,rod}=parts(f,m,q),upholstered=/cream|woven/.test(f.resourceId),seatY=.46
  for(const x of [-1,1])for(const z of [-1,1])rod(new T.Vector3(x*w*.42,.02,z*d*.40),new T.Vector3(x*w*.33,seatY,z*d*.32),.019,wood)
  box(0,.43,0,w*.92,.055,d*.86,wood,.025)
  if(upholstered)cushion(0,.48,0,w*.88,.085,d*.81)
@@ -112,7 +112,36 @@ const diningTable:Builder=(f,m,q)=>{
  for(const x of [-1,1])for(const z of [-1,1])rod(new T.Vector3(x*w*.34,.02,z*d*.34),new T.Vector3(x*w*.29,h-.05,z*d*.29),.028,wood)
  return g
 }
-const registry:Record<string,Builder>={'sectional-cream':sectional,'sectional-slate':sectional,'chair-oak':diningChair,'chair-black':diningChair,'chair-cream':diningChair,'tv-oak':tvCabinet,'tv-walnut':tvCabinet,'coffee-stone':stoneCoffee,'bed-king':softBed,'bed-soft-grey':softBed,'stool-bar':barStool,'sofa-linen':straightSofa,'sofa-sand':straightSofa,'sofa-leather':straightSofa,'sofa-gray':straightSofa,'sofa-modular':straightSofa,'chair-green':straightSofa,'chair-lounge':straightSofa,'armchair-boucle':straightSofa,'armchair-walnut':straightSofa,'bed-oak':softBed,'bed-single':softBed,'bed-single-grey':softBed,'table-round':diningTable,'table-small':diningTable,'coffee-oak':diningTable,'cabinet-oak':cabinet,'cabinet-tall':cabinet,'cabinet-wardrobe':cabinet,'cabinet-kitchen':cabinet,'wardrobe-sliding':cabinet,'wardrobe-white':cabinet,'cabinet-sideboard':cabinet}
+const reededConsole:Builder=(f,m,q)=>{
+ const {g,w,d,wood,dark,box}=parts(f,m,q)
+ box(0,.44,0,w,.67,d,wood,.012);box(0,.797,0,w,.045,d,wood,.007);box(0,.31,d/2,w*.94,.36,.015,dark,.006)
+ for(const x of [-1,1])for(const z of [-1,1])box(x*w*.40,.055,z*d*.34,.036,.11,.035,dark)
+ for(let i=0;i<(q?27:13);i++){
+  const n=q?27:13,x=(i-(n-1)/2)*w*.90/n
+  box(x,.31,d/2+.007,w*.53/n,.345,.015,wood,.004)
+ }
+ return g
+}
+const entryBench:Builder=(f,m,q)=>{
+ const {g,w,d,wood,dark,box,rod}=parts(f,m,q)
+ box(0,.42,0,w,.055,d,wood,.016)
+ for(const x of [-1,1]){
+  for(const z of [-1,1])rod(new T.Vector3(x*w*.43,.017,z*d*.42),new T.Vector3(x*w*.37,.39,z*d*.36),.022,wood)
+  box(x*w*.35,.13,0,.03,.025,d*.74,dark)
+ }
+ for(let i=0;i<5;i++)box(0,.13,(i-2)*d*.142,w*.81,.023,d*.083,wood)
+ return g
+}
+const milkLamp:Builder=(f,m,q)=>{
+ const {g,w,d,mesh,dark,metal}=parts(f,m,q),r=Math.min(w,d)*.42
+ const shade=m.mat('ceramic','#fff3dc')
+ mesh(new T.CylinderGeometry(r*.61,r*.72,.026,q?36:14),dark,0,.013,0)
+ mesh(new T.CylinderGeometry(.012,.015,.18,q?24:12),metal,0,.109,0)
+ const profile=[new T.Vector2(0,0),new T.Vector2(r*.78,.015),new T.Vector2(r,.050),new T.Vector2(r*.92,.123),new T.Vector2(r*.54,.158),new T.Vector2(0,.164)]
+ mesh(new T.LatheGeometry(profile,q?40:16),shade,0,.185,0)
+ return g
+}
+const registry:Record<string,Builder>={'console-reeded':reededConsole,'bench-entry-oak':entryBench,'lamp-desk-milk':milkLamp,'bed-compact':softBed,'sofa-compact':straightSofa,'wardrobe-compact':cabinet,'sectional-cream':sectional,'sectional-slate':sectional,'chair-oak':diningChair,'chair-black':diningChair,'chair-cream':diningChair,'chair-woven-oak':diningChair,'tv-oak':tvCabinet,'tv-walnut':tvCabinet,'coffee-stone':stoneCoffee,'bed-king':softBed,'bed-soft-grey':softBed,'stool-bar':barStool,'sofa-linen':straightSofa,'sofa-sand':straightSofa,'sofa-leather':straightSofa,'sofa-gray':straightSofa,'sofa-modular':straightSofa,'chair-green':straightSofa,'chair-lounge':straightSofa,'armchair-boucle':straightSofa,'armchair-walnut':straightSofa,'bed-oak':softBed,'bed-single':softBed,'bed-single-grey':softBed,'table-round':diningTable,'table-small':diningTable,'coffee-oak':diningTable,'cabinet-oak':cabinet,'cabinet-tall':cabinet,'cabinet-wardrobe':cabinet,'cabinet-kitchen':cabinet,'wardrobe-sliding':cabinet,'wardrobe-white':cabinet,'cabinet-sideboard':cabinet}
 export const detailedModelIds=Object.keys(registry)
 export function createCatalogModel(f:FurniturePlacement,m:Materials,q:boolean){
  const build=registry[f.resourceId];if(!build)return undefined

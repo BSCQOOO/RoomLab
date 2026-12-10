@@ -3,14 +3,14 @@ import type {PreviewPlan} from '../editor/planBounds'
 import type {Point,Wall} from '../models/project'
 import {detectRooms,distance,pointInRoom} from '../editor/geometry'
 import {displayRoomName} from '../editor/roomNames'
-import {containsFurniture} from '../editor/furniture'
 import {windowSash} from './windowSash'
 import {createMaterials} from './materials'
-import {createFurniture,modelHeight} from './furnitureModels'
+import {createFurniture} from './furnitureModels'
 import {addLeverHandles} from './doorHardware'
 import {wallVolume,createWallMesh,type WallVolume} from './wallMesh'
 import {applyBoxTexelDensity,alignGroundShadow} from './mapping'
 import {floorOcclusion} from './floorOcclusion'
+import {floorSurface,groundFurniture,isFloorCovering} from './furnitureGrounding'
 export type Detail='preview'|'high'
 export function buildModel(plan:PreviewPlan,detail:Detail='high',textured=true,wallHeight=1.35){
  const materials=createMaterials(textured),model=new T.Group(),rooms=detectRooms(plan.walls)
@@ -37,7 +37,7 @@ export function buildModel(plan:PreviewPlan,detail:Detail='high',textured=true,w
   for(let j=0;j<uv.count;j++)uv.setXY(j,pos.getX(j)/(tile?1.68:1.7),pos.getZ(j)/(tile?1.68:1.7))
   const finish=materials.mat(tile?'tile':'floor',tile?'#e4e0da':/卧|客房/.test(name)?'#c7aa8d':'#e2d0b9')
   if(ao){const uv1=new Float32Array(pos.count*2);for(let j=0;j<pos.count;j++){const p=ao.uv(pos.getX(j),pos.getZ(j));uv1[j*2]=p[0];uv1[j*2+1]=p[1]}floor.setAttribute('uv1',new T.BufferAttribute(uv1,2));finish.aoMap=ao.map;finish.aoMapIntensity=.63}
-  mesh(model,floor,finish,0,.006,0,'floor',r.id)
+  mesh(model,floor,finish,0,floorSurface,0,'floor',r.id)
   const slab=new T.ExtrudeGeometry(shape,{depth:.12,bevelEnabled:false});slab.rotateX(-Math.PI/2)
   mesh(model,slab,trim,0,-.12,0,'slab',r.id)
  }
@@ -101,17 +101,14 @@ export function buildModel(plan:PreviewPlan,detail:Detail='high',textured=true,w
   segment(cursor,length)
  }
  model.add(createWallMesh(volumes,white,cap,skirting))
- const supportShapes=new Set(['desk','coffee','table','dining','diningOval','console','nightstand','counter','cabinet'])
- const small=new Set(['books','tray','laptop','vase','towel','speaker','coffeeMachine','microwave','cactus'])
- for(const f of plan.furniture){
-  const g=createFurniture(f,materials,detail==='high'),s=f.resource?.shape??''
-  if(small.has(s)||s==='lamp'&&f.width<30){
-   const support=plan.furniture.filter(x=>x.id!==f.id&&supportShapes.has(x.resource?.shape??'')&&x.width>f.width&&x.depth>f.depth&&containsFurniture(x,f.position)).sort((a,b)=>modelHeight(b)-modelHeight(a))[0]
-   if(support)g.position.y=modelHeight(support)
+ const furniture=plan.furniture.map(placement=>({placement,object:createFurniture(placement,materials,detail==='high')}))
+ groundFurniture(furniture)
+ for(const {placement:f,object:g} of furniture){
+  model.add(g)
+  if(contactMaterial&&g.position.y<.035&&!isFloorCovering(f)&&rooms.some(r=>pointInRoom(f.position,r))){
+   const shadow=new T.Mesh(new T.PlaneGeometry(f.width/100*1.24,f.depth/100*1.24),contactMaterial)
+   alignGroundShadow(shadow,g);shadow.position.set(g.position.x,floorSurface+.001,g.position.z);shadow.userData.kind='contact-shadow';model.add(shadow)
   }
-  // Rugs sit just above flooring, other furniture stands on the finished floor.
-  g.position.y+=.008;model.add(g)
-  if(contactMaterial&&g.position.y<.02&&!['rug','roundrug','mat'].includes(s)&&rooms.some(r=>pointInRoom(f.position,r))){const shadow=new T.Mesh(new T.PlaneGeometry(f.width/100*1.32,f.depth/100*1.32),contactMaterial);alignGroundShadow(shadow,g);shadow.position.set(g.position.x,.012,g.position.z);shadow.userData.kind='contact-shadow';model.add(shadow)}
  }
  if(textured)applyBoxTexelDensity(model)
  model.updateMatrixWorld(true)

@@ -988,5 +988,149 @@
     "depth": 100,
     "color": "#737f7f",
     "shape": "shower"
+  },
+  {
+    "id": "bed-compact",
+    "name": "小户型布艺双人床",
+    "category": "卧室",
+    "width": 145,
+    "depth": 200,
+    "color": "#b8a597",
+    "shape": "bed"
+  },
+  {
+    "id": "wardrobe-compact",
+    "name": "窄体浅木衣柜",
+    "category": "卧室",
+    "width": 95,
+    "depth": 50,
+    "color": "#c5a786",
+    "shape": "wardrobe"
+  },
+  {
+    "id": "desk-compact",
+    "name": "壁边小书桌",
+    "category": "书房",
+    "width": 85,
+    "depth": 45,
+    "color": "#ba9c7e",
+    "shape": "desk"
+  },
+  {
+    "id": "sofa-compact",
+    "name": "焦糖小双人沙发",
+    "category": "客厅",
+    "width": 146,
+    "depth": 77,
+    "color": "#aa7e62",
+    "shape": "sofa"
+  },
+  {
+    "id": "dining-compact",
+    "name": "紧凑橡木餐桌",
+    "category": "餐厅",
+    "width": 105,
+    "depth": 66,
+    "color": "#b89572",
+    "shape": "dining"
+  },
+  {
+    "id": "dining-oval-stone",
+    "name": "椭圆洞石餐桌",
+    "category": "餐厅",
+    "width": 172,
+    "depth": 88,
+    "color": "#d8bfa4",
+    "shape": "diningOval"
+  },
+  {
+    "id": "counter-compact",
+    "name": "窄版水槽操作台",
+    "category": "厨房",
+    "width": 90,
+    "depth": 55,
+    "color": "#c9b8a5",
+    "shape": "counter"
+  },
+  {
+    "id": "shower-compact",
+    "name": "窄版玻璃淋浴房",
+    "category": "卫浴",
+    "width": 76,
+    "depth": 80,
+    "color": "#b4c6c6",
+    "shape": "shower"
+  },
+  {
+    "id": "sink-compact",
+    "name": "窄边悬空洗手台",
+    "category": "卫浴",
+    "width": 52,
+    "depth": 38,
+    "color": "#b3967b",
+    "shape": "sink"
+  },
+  {
+    "id": "bench-entry-oak",
+    "name": "原木玄关换鞋凳",
+    "category": "玄关",
+    "width": 85,
+    "depth": 32,
+    "color": "#be9e77",
+    "shape": "bench"
+  },
+  {
+    "id": "rug-woven-small",
+    "name": "暖灰编织地毯",
+    "category": "客厅",
+    "width": 155,
+    "depth": 105,
+    "color": "#a99e92",
+    "shape": "rug"
+  },
+  {
+    "id": "lamp-desk-milk",
+    "name": "奶油玻璃台灯",
+    "category": "装饰",
+    "width": 26,
+    "depth": 26,
+    "color": "#ddd0b5",
+    "shape": "lamp"
+  },
+  {
+    "id": "nightstand-narrow-walnut",
+    "name": "胡桃木窄床头柜",
+    "category": "卧室",
+    "width": 37,
+    "depth": 38,
+    "color": "#82654e",
+    "shape": "nightstand"
+  },
+  {
+    "id": "plant-ceramic-small",
+    "name": "小陶盆绿植",
+    "category": "装饰",
+    "width": 33,
+    "depth": 33,
+    "color": "#7d8b65",
+    "shape": "plant"
+  },
+  {
+    "id": "console-reeded",
+    "name": "藤编窄玄关柜",
+    "category": "玄关",
+    "width": 105,
+    "depth": 35,
+    "color": "#af8866",
+    "shape": "console"
+  },
+  {
+    "id": "chair-woven-oak",
+    "name": "藤编扶手餐椅",
+    "category": "餐厅",
+    "width": 52,
+    "depth": 55,
+    "color": "#bb986f",
+    "shape": "chair"
   }
 ]

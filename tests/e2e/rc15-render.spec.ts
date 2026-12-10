@@ -62,7 +62,7 @@ test('房间悬停高亮、真实渲染与方案卡片独立切换',async({page}
 })
 test('家具首屏只挂载可视区图形',async({page})=>{
  await page.setViewportSize({width:1440,height:900});await page.goto('/#/library')
- await expect(page.locator('.resource-card')).toHaveCount(110)
+ await expect(page.locator('.resource-card')).toHaveCount(126)
  await expect(page.locator('.resource-card svg.furniture-art').first()).toBeVisible()
  expect(await page.locator('.resource-card svg.furniture-art').count()).toBeLessThan(40)
  await page.locator('.resource-card').last().scrollIntoViewIfNeeded()
@@ -73,7 +73,7 @@ test('家具库往返保留目录 DOM 与成功资源缓存',async({page})=>{
  await page.setViewportSize({width:1440,height:900});let requests=0
  await page.route('**/data/furniture.json',route=>{requests++;return route.continue()})
  await page.goto('/#/library');const cards=page.locator('.resource-card')
- await expect(cards).toHaveCount(110)
+ await expect(cards).toHaveCount(126)
  await expect(cards.first().locator('svg.furniture-art')).toBeVisible()
  await cards.first().evaluate(el=>el.setAttribute('data-retained-probe','yes'))
  const nav=page.getByRole('navigation',{name:'主导航'})
