@@ -66,6 +66,11 @@ function poses(room:RoomSpec,item:Furniture,items:FurniturePlacement[],idx:numbe
  }
  if(room.use!=='living')return p
  const sofa=items.find(f=>f.resource?.shape==='sofa'||f.resource?.shape==='armchair'),table=items.find(f=>f.resource?.shape==='dining'||f.resource?.shape==='table')
+ if(room.zones&&['sofa','armchair'].includes(item.shape)){
+  const anchor=room.zones.lounge
+  const score=(a:Pose)=>Math.hypot(a.x-anchor.x,a.y-anchor.y)+((a.rotation%180===0)?130:0)
+  return p.sort((a,b)=>score(a)-score(b))
+ }
  if(item.shape==='chair'&&table)return relativeToDining(table,item,idx===5)
  if(item.shape==='coffee'&&sofa)return [85,68,61].map(distance=>facing(sofa,distance,item))
  if(item.shape==='tv'&&sofa)return p.filter(a=>(a.rotation+180)%360===sofa.rotation)
@@ -73,13 +78,50 @@ function poses(room:RoomSpec,item:Furniture,items:FurniturePlacement[],idx:numbe
   const candidates:Pose[]=[]
   for(const fx of [.29,.66,.50,.77])for(const fy of [.73,.37,.52,.58])for(const rotation of [0,90])
    candidates.push({x:b.left+(b.right-b.left)*fx,y:b.top+(b.bottom-b.top)*fy,rotation})
-  if(sofa)candidates.sort((a,b)=>Math.hypot(b.x-sofa.position.x,b.y-sofa.position.y)-Math.hypot(a.x-sofa.position.x,a.y-sofa.position.y))
+  if(room.zones){
+   const anchor=room.zones.dining
+   const score=(p:Pose)=>Math.hypot(p.x-anchor.x,p.y-anchor.y)
+   candidates.push({...anchor,rotation:0},{...anchor,rotation:90})
+   candidates.sort((a,b)=>score(a)-score(b))
+  }else if(sofa)candidates.sort((a,b)=>Math.hypot(b.x-sofa.position.x,b.y-sofa.position.y)-Math.hypot(a.x-sofa.position.x,a.y-sofa.position.y))
   return [...candidates,...p]
  }
  return p
 }
 export function furnishGeneratedRoom(room:RoomSpec,access:Access,resources:ReadonlyMap<string,Furniture>){
  const items:FurniturePlacement[]=[],skipped:string[]=[]
+ const use=room.use
+ if(use==='kitchen'||use==='bedroom'){
+  // Try the essentials together: placing the first piece greedily can
+  // block the fridge or wardrobe even though a different position fits.
+  let attempts=0
+  const required=essential[use],rules:readonly (readonly string[])[]=shapes[use]
+  const primary=room.name==='主卧'||room.name==='卧室'
+  const core=use==='bedroom'&&!primary?[['bed-single','bed-compact'],rules[1]]:rules.slice(0,required)
+  function combination(i:number):boolean{
+   if(i===core.length)return true
+   for(const id of core[i]){
+    const asset=resources.get(id);if(!asset)continue
+    let accepted=0
+    for(const pose of poses(room,asset,items,i)){
+     if(++attempts>1900)return false
+     const f=newPlacement(asset,{x:pose.x,y:pose.y});f.rotation=pose.rotation
+     if(!access.fits(f,items)||!access.accessible([...items,f]))continue
+     items.push(f)
+     if(combination(i+1))return true
+     items.pop()
+     if(++accepted>=14)break
+    }
+   }
+   return false
+  }
+  if(combination(0)){
+   for(let i=required;i<rules.length;i++)place(rules[i],i)
+   return {items,skipped}
+  }
+  items.length=0
+ }
+
  for(const [i,choices] of shapes[room.use].entries()){
   if(room.use==='living'&&i>=4&&!items.some(f=>f.resource?.shape==='dining'||f.resource?.shape==='table'))continue
   if(room.use==='bedroom'&&room.name!=='主卧'&&room.name!=='卧室'&&i===0){

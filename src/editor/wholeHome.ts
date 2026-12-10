@@ -67,10 +67,12 @@ export function assembleWholeHome(template:HomeTemplate,targetArea:number,resour
  }
  if(seen.size!==rooms.length)throw new Error('存在无法由公共动线到达的房间')
  const furniture:FurniturePlacement[]=[],skipped:string[]=[],catalog=new Map(resources.map(item=>[item.id,item]))
- if(furnished)for(const room of rooms){
+ if(furnished||placeRoom)for(const room of rooms){
   const name=roomNames[room.id],local:FurniturePlacement[]=[]
   const access=makeRoomAccess(room,roomSides.get(name)!,roomPorts.get(name)!)
   if(placeRoom){
+   if(!access.accessible([]))throw new Error(name+'的门之间没有连续的通行空间')
+   if(!furnished)continue
    const result=placeRoom(specByName.get(name)!,access,catalog)
    furniture.push(...result.items);skipped.push(...result.skipped);continue
   }

@@ -1,7 +1,7 @@
 import type {OpeningKind, Point} from '../models/project'
 
 export type Use = 'bedroom'|'bathroom'|'circulation'|'living'|'kitchen'|'balcony'
-export type RoomSpec = {name:string;use:Use;polygon:Point[];inside:Point}
+export type RoomSpec = {name:string;use:Use;polygon:Point[];inside:Point;zones?:{lounge:Point;dining:Point}}
 export type OpeningSpec = Point & {kind:OpeningKind;width:number;from:string|null;to:string}
 // Positions describe either a centre or a face against a wall. At every plan size furniture
 // keeps its catalogue dimensions; a headboard anchored to the wall does not drift away.
