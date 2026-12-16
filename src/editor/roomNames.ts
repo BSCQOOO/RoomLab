@@ -1,18 +1,57 @@
-import type {Wall,Point,FurniturePlacement} from '../models/project'
+import type {Wall,Point,FurniturePlacement,Opening} from '../models/project'
 import {detectRooms,pointInRoom,type Room} from './geometry'
-import {containsFurniture} from './furniture'
+import {openingCenter} from './openings'
 export type RoomNames=Record<string,string>
 export function displayRoomName(room:Room,index:number,names?:Readonly<RoomNames>){return names?.[room.id]||'房间 '+(index+1)}
-// A furnished drawing should label clear floor rather than the top of a bed.
-export function roomLabelAwayFromFurniture(room:Room,furniture:readonly FurniturePlacement[]):Room{
- const nearby=furniture.filter(f=>pointInRoom(f.position,room))
- const clear=(p:Point)=>pointInRoom(p,room)&&!nearby.some(f=>containsFurniture(f,p,24))
- if(clear(room.label))return room
- const xs=room.points.map(p=>p.x),ys=room.points.map(p=>p.y),left=Math.min(...xs),top=Math.min(...ys),w=Math.max(...xs)-left,h=Math.max(...ys)-top
- for(const y of [.5,.35,.65,.78,.22])for(const x of [.5,.35,.65,.78,.22]){
-  const p={x:left+w*x,y:top+h*y};if(clear(p))return {...room,label:p}
+// Score clear space for a two-line label. Point-in-polygon alone can place
+// the text on a wall, over a bed, or directly in the arc of an open door.
+type Obstacle={x:number;y:number;rx:number;ry:number}
+function envelope(x:number,y:number,width:number,depth:number,rotation:number):Obstacle{
+ const c=Math.abs(Math.cos(rotation)),s=Math.abs(Math.sin(rotation))
+ return {x,y,rx:(width*c+depth*s)/2,ry:(depth*c+width*s)/2}
+}
+export function layoutRoomLabels(rooms:readonly Room[],walls:readonly Wall[],openings:readonly Opening[],furniture:readonly FurniturePlacement[]){
+ const byId=new Map(walls.map(w=>[w.id,w]))
+ const obstacles=furniture.filter(f=>!['rug','roundrug','mat'].includes(f.resource?.shape??''))
+  .map(f=>envelope(f.position.x,f.position.y,f.width,f.depth,f.rotation*Math.PI/180))
+ for(const o of openings){
+  const w=byId.get(o.wallId)
+  if(!w||o.open<=0||!(o.kind==='swing'||o.kind==='double'))continue
+  const p=openingCenter(w,o),angle=Math.atan2(w.end.y-w.start.y,w.end.x-w.start.x)
+  const depth=o.width*(o.kind==='double'?.5:1)*Math.sin(o.open*Math.PI/2),shift=o.side*depth/2
+  obstacles.push(envelope(p.x-Math.sin(angle)*shift,p.y+Math.cos(angle)*shift,o.width,depth,angle))
  }
- return room
+ return rooms.map(room=>{
+  const xs=room.points.map(p=>p.x),ys=room.points.map(p=>p.y)
+  const left=Math.min(...xs),top=Math.min(...ys),right=Math.max(...xs),bottom=Math.max(...ys)
+  const cx=(left+right)/2,cy=(top+bottom)/2
+  const nearby=obstacles.filter(o=>o.x+o.rx>left&&o.x-o.rx<right&&o.y+o.ry>top&&o.y-o.ry<bottom)
+  // Measure in a 2:1 label frame. Use actual segments, including concave
+  // corners and holes, rather than the bounding rectangle of the room.
+  const edges=[room.points,...room.holes].flatMap(ring=>ring.map((p,i)=>{
+   const q=ring[(i+1)%ring.length],dx=q.x-p.x,dy=2*(q.y-p.y)
+   return {p,dx,dy,den:dx*dx+dy*dy||1}
+  }))
+  let best=-Infinity,label=room.label,clearWidth=0
+  function consider(p:Point){
+   if(!pointInRoom(p,room))return
+   let d2=Infinity
+   for(const {p:a,dx,dy,den} of edges){
+    const x=p.x-a.x,y=2*(p.y-a.y),t=Math.max(0,Math.min(1,(x*dx+y*dy)/den))
+    d2=Math.min(d2,(x-t*dx)**2+(y-t*dy)**2)
+   }
+   let clear=Math.max(0,Math.sqrt(d2)-10)
+   for(const o of nearby){
+    const x=Math.max(0,Math.abs(p.x-o.x)-o.rx),y=Math.max(0,Math.abs(p.y-o.y)-o.ry)
+    clear=Math.min(clear,Math.sqrt(x*x+4*y*y))
+   }
+   const score=Math.min(clear,110)-Math.hypot(p.x-cx,p.y-cy)*.13
+   if(score>best){best=score;label=p;clearWidth=clear*2}
+  }
+  consider(room.label)
+  for(let j=1;j<12;j++)for(let i=1;i<12;i++)consider({x:left+(right-left)*i/12,y:top+(bottom-top)*j/12})
+  return {...room,label,clearWidth}
+ })
 }
 // Only preserve a changed room name when the match is one-to-one. Split/merge results remain unnamed.
 export function remapRoomNames(oldWalls:readonly Wall[],newWalls:readonly Wall[],names:RoomNames):RoomNames{

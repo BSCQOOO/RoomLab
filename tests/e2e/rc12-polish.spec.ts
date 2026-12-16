@@ -4,7 +4,11 @@ import {wallDimensions} from '../../src/editor/dimensions'
 test('胶囊只向目标连续移动，无停顿与回弹',()=>{
  expect(liquidDuration).toBeLessThanOrEqual(240)
  for(const [a,b] of [[{x:0,y:0,width:76,height:38},{x:320,y:0,width:102,height:38}],[{x:320,y:0,width:102,height:38},{x:0,y:0,width:76,height:38}]]){
-  const frames=liquidFrames(a,b),centers=frames.map(f=>parseFloat(String(f.left))+parseFloat(String(f.width))/2)
+  const frames=liquidFrames(a,b),centers=frames.map(f=>{
+   expect(f).not.toHaveProperty('left')
+   expect(f).not.toHaveProperty('width')
+   return b.x+b.width/2+parseFloat(String(f.transform).replace('translate3d(',''))
+  })
   const direction=Math.sign(b.x-a.x)
   for(let i=1;i<centers.length;i++)expect((centers[i]-centers[i-1])*direction).toBeGreaterThan(0)
   expect(centers[0]).toBeCloseTo(a.x+a.width/2)

@@ -1,14 +1,18 @@
-import {test,expect} from '@playwright/test'
-test('发布验收：核心页面响应式、真实快速布局与手动放置、保存与分享证据',async({page},testInfo)=>{
+import {test,expect,type Page} from '@playwright/test'
+async function createAcceptanceRoom(page:Page){
+ await page.getByRole('button',{name:'新增方案',exact:true}).click();await page.getByRole('button',{name:'单间快速设计',exact:true}).click();await page.getByLabel('快速方案名称').fill('验收卧室');await page.getByLabel('房间宽度（cm）').fill('500');await page.getByLabel('房间进深（cm）').fill('450')
+ await page.getByRole('button',{name:'生成快速方案'}).click()
+ await expect(page.getByTestId('room-face')).toHaveCount(1)
+}
+
+test('发布验收：真实快速布局与手动放置、保存与分享证据',async({page},testInfo)=>{
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message))
  await page.setViewportSize({width:1440,height:900});await page.goto('/')
  await expect(page.getByRole('heading',{name:/设计你的家/})).toBeVisible()
  await expect(page.getByTestId('plan-preview')).toBeVisible()
  await page.screenshot({path:testInfo.outputPath('release-01-home-desktop.png'),animations:'disabled'})
  await page.getByRole('link',{name:'开始空间设计'}).click()
- await page.getByRole('button',{name:'新增方案',exact:true}).click();await page.getByRole('button',{name:'单间快速设计',exact:true}).click();await page.getByLabel('快速方案名称').fill('验收卧室');await page.getByLabel('房间宽度（cm）').fill('500');await page.getByLabel('房间进深（cm）').fill('450')
- await page.getByRole('button',{name:'生成快速方案'}).click()
- await expect(page.getByTestId('room-face')).toHaveCount(1)
+ await createAcceptanceRoom(page)
  const count=await page.getByTestId('furniture-placement').count()
  expect(count).toBeGreaterThan(0)
  await expect(page.getByRole('button',{name:'布局建议',exact:true})).toHaveCount(0)
@@ -30,6 +34,16 @@ test('发布验收：核心页面响应式、真实快速布局与手动放置�
  await expect(page.getByTestId('plan-preview')).toHaveCount(2)
  await page.screenshot({path:testInfo.outputPath('release-04-comparison.png'),animations:'disabled',fullPage:true})
  const dl=page.waitForEvent('download');await page.getByRole('button',{name:'导出分享海报'}).first().click();const download=await dl;await download.saveAs(testInfo.outputPath('release-05-poster.png'))
+ expect(errors).toEqual([])
+})
+
+test('发布验收：家具详情与帮助、窄屏核心页面和无 Worker 的首页示例',async({page},testInfo)=>{
+ const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message))
+ await page.addInitScript(()=>Object.defineProperty(window,'Worker',{value:undefined}))
+ await page.setViewportSize({width:1440,height:900})
+ await page.goto('/#/projects')
+ await createAcceptanceRoom(page)
+ await page.getByRole('link',{name:'← 我的方案'}).click()
  await page.getByRole('link',{name:'家具库',exact:true}).click();await expect(page.getByRole('link',{name:/亚麻三人沙发/})).toBeVisible()
  await page.screenshot({path:testInfo.outputPath('release-06-library.png'),animations:'disabled',fullPage:true})
  await page.getByRole('link',{name:/亚麻三人沙发/}).click();await expect(page.getByRole('heading',{name:'亚麻三人沙发'})).toBeVisible()
@@ -40,7 +54,10 @@ test('发布验收：核心页面响应式、真实快速布局与手动放置�
   await page.goto(route);await expect(page.getByRole('heading',{name:new RegExp(heading)}).first()).toBeVisible()
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
  }
- await page.goto('/');await page.screenshot({path:testInfo.outputPath('release-07-home-mobile.png'),animations:'disabled'})
+ await page.goto('/')
+ await expect(page.getByTestId('plan-preview')).toBeVisible()
+ await expect(page.getByRole('button',{name:'体验示例'})).toBeEnabled()
+ await page.screenshot({path:testInfo.outputPath('release-07-home-mobile.png'),animations:'disabled'})
  expect(errors).toEqual([])
 })
 test('异常存储不覆盖原始记录',async({page})=>{

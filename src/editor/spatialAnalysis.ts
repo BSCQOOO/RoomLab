@@ -40,15 +40,31 @@ function wallBoxes(walls:readonly Wall[],openings:readonly Opening[]):Box[]{
  return result
 }
 export interface Collision {id:string;kind:'furniture'|'wall';otherId?:string}
-export function findCollisions(walls:readonly Wall[],openings:readonly Opening[],furniture:readonly FurniturePlacement[]):Collision[]{
- const solid=furniture.filter(f=>!['rug','roundrug','mat'].includes(f.resource?.shape??'')).map(f=>({...prepare(f),id:f.id})),segments=wallBoxes(walls,openings).map(prepare).sort((a,b)=>a.minX-b.minX),out:Collision[]=[]
- const sorted=[...solid].sort((a,b)=>a.minX-b.minX)
- for(let i=0;i<sorted.length;i++){
-  const a=sorted[i]
-  for(const w of segments){if(w.minX>=a.maxX)break;if(w.maxX>a.minX&&overlapsPrepared(a,w)){out.push({id:a.id,kind:'wall'});break}}
-  for(let j=i+1;j<sorted.length;j++){const b=sorted[j];if(b.minX>=a.maxX)break;if(overlapsPrepared(a,b))out.push({id:a.id,otherId:b.id,kind:'furniture'})}
+// Dragging furniture changes neither wall cuts nor their oriented envelopes.
+// Rebuild this index only when geometry or the openings change.
+export function prepareCollisionCheck(walls:readonly Wall[],openings:readonly Opening[]){
+ const segments=wallBoxes(walls,openings).map(prepare).sort((a,b)=>a.minX-b.minX)
+ return (furniture:readonly FurniturePlacement[]):Collision[]=>{
+  const sorted=furniture.filter(f=>!['rug','roundrug','mat'].includes(f.resource?.shape??''))
+   .map(f=>({...prepare(f),id:f.id})).sort((a,b)=>a.minX-b.minX)
+  const out:Collision[]=[]
+  for(let i=0;i<sorted.length;i++){
+   const a=sorted[i]
+   for(const w of segments){
+    if(w.minX>=a.maxX)break
+    if(w.maxX>a.minX&&overlapsPrepared(a,w)){out.push({id:a.id,kind:'wall'});break}
+   }
+   for(let j=i+1;j<sorted.length;j++){
+    const b=sorted[j]
+    if(b.minX>=a.maxX)break
+    if(overlapsPrepared(a,b))out.push({id:a.id,otherId:b.id,kind:'furniture'})
+   }
+  }
+  return out
  }
- return out
+}
+export function findCollisions(walls:readonly Wall[],openings:readonly Opening[],furniture:readonly FurniturePlacement[]):Collision[]{
+ return prepareCollisionCheck(walls,openings)(furniture)
 }
 export function analyzeSpace(walls:readonly Wall[],openings:readonly Opening[],furniture:readonly FurniturePlacement[]){
  const rooms=detectRooms(walls),solid=furniture.filter(f=>!['rug','roundrug','mat'].includes(f.resource?.shape??'')),collisions=findCollisions(walls,openings,furniture)
@@ -68,7 +84,7 @@ export function analyzeSpace(walls:readonly Wall[],openings:readonly Opening[],f
  })
  const area=entries.reduce((s,r)=>s+r.area,0),occupied=entries.reduce((s,r)=>s+r.occupied,0)
  const doors=openings.filter(o=>['swing','double','sliding','opening'].includes(o.kind)),windows=openings.filter(o=>!doors.includes(o)),categories=Object.entries(furniture.reduce<Record<string,number>>((a,f)=>{const k=f.resource?.category||'其他';a[k]=(a[k]||0)+1;return a},{})).sort((a,b)=>b[1]-a[1]).map(([name,count])=>({name,count}))
- const storageFootprint=furniture.filter(f=>f.resource&&['cabinet','bookshelf','tv'].includes(f.resource.shape)).reduce((s,f)=>s+f.width*f.depth/10000,0)
+ const storageFootprint=furniture.filter(f=>f.resource&&['cabinet','wardrobe','bookshelf','tv'].includes(f.resource.shape)).reduce((s,f)=>s+f.width*f.depth/10000,0)
  const doorWidth=doors.reduce((s,o)=>s+o.width,0)/100,windowWidth=windows.reduce((s,o)=>s+o.width,0)/100
  return {doors:doors.length,windows:windows.length,doorWidth,windowWidth,categories,storageFootprint,wallCount:walls.length,rooms:entries,area,occupied,free:area-occupied,ratio:area?occupied/area:0,wallLength:walls.reduce((s,w)=>s+distance(w.start,w.end),0)/100,collisions,outside:solid.filter(f=>!rooms.some(r=>pointInRoom(f.position,r))).length}
 }
