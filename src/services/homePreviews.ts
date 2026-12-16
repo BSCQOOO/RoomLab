@@ -3,8 +3,8 @@ import type {HomeRequest} from '../editor/homePreview.worker'
 import type {generateWholeHome} from '../editor/wholeHome'
 import type {GeneratedHome} from '../editor/parametricHome'
 type HomePlan=ReturnType<typeof generateWholeHome>
-let cached:Promise<HomePlan[]>|undefined,readyPlans:HomePlan[]|undefined
-export function getCachedWholeHomePreviews(){return readyPlans}
+let cached:Promise<HomePlan>|undefined,readyPlan:HomePlan|undefined
+export function getCachedHomeExample(){return readyPlan}
 function workerPlans<T>(request:HomeRequest,signal?:AbortSignal):Promise<T[]>{
  return new Promise((resolve,reject)=>{
   signal?.throwIfAborted()
@@ -18,13 +18,13 @@ function workerPlans<T>(request:HomeRequest,signal?:AbortSignal):Promise<T[]>{
   worker.postMessage(request)
  })
 }
-async function prepare():Promise<HomePlan[]>{
+async function prepare():Promise<HomePlan>{
  const resources=await loadFurniture().catch(()=>[])
- if(typeof Worker!=='undefined'){try{return await workerPlans<HomePlan>({resources})}catch{/* Keep home-page example available. */}}
- const {homeTemplates,generateWholeHome,homeArea}=await import('../editor/wholeHome')
- return homeTemplates.map(t=>generateWholeHome(t.id,homeArea(t),resources,resources.length>0))
+ if(typeof Worker!=='undefined'){try{return (await workerPlans<HomePlan>({resources}))[0]}catch{/* Keep home-page example available. */}}
+ const {generateHomeExample}=await import('../editor/wholeHome')
+ return generateHomeExample(resources)
 }
-export function warmWholeHomePreviews(){if(!cached)cached=prepare().then(plans=>{readyPlans=plans;return plans}).catch(e=>{cached=undefined;throw e});return cached}
+export function loadHomeExample(){if(!cached)cached=prepare().then(plan=>{readyPlan=plan;return plan}).catch(e=>{cached=undefined;throw e});return cached}
 export async function generateHomePreviews(options:NonNullable<HomeRequest['options']>,signal:AbortSignal):Promise<GeneratedHome[]>{
  const resources=options.furnished?await loadFurniture(signal):[]
  signal.throwIfAborted()

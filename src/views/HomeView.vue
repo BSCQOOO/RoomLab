@@ -2,16 +2,16 @@
 import {computed,ref,shallowRef,onMounted,onUnmounted} from 'vue'
 import {useRouter} from 'vue-router'
 import {useProjects} from '../stores/projects'
-import {homeTemplates,homeArea,type generateWholeHome} from '../editor/wholeHome'
-import {warmWholeHomePreviews,getCachedWholeHomePreviews} from '../services/homePreviews'
+import {exampleTemplate as template,homeArea} from '../editor/wholeHomeTemplates'
+import {loadHomeExample,getCachedHomeExample} from '../services/homePreviews'
 import PlanPreview from '../components/PlanPreview.vue'
 import UiIcon from '../components/UiIcon.vue'
 const store=useProjects(),router=useRouter(),loading=ref(true),message=ref('')
-const template=homeTemplates[1],area=homeArea(template)
+const area=homeArea(template)
 const recent=computed(()=>[...store.projects.value].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt))[0])
-const example=shallowRef<ReturnType<typeof generateWholeHome>|undefined>(getCachedWholeHomePreviews()?.[1])
+const example=shallowRef(getCachedHomeExample())
 let disposed=false
-onMounted(async()=>{if(example.value){loading.value=false;return}try{const plans=await warmWholeHomePreviews();if(!disposed)example.value=plans[1]}catch{if(!disposed)message.value='示例加载失败，可从我的方案创建。'}finally{if(!disposed)loading.value=false}})
+onMounted(async()=>{if(example.value){loading.value=false;return}try{const plan=await loadHomeExample();if(!disposed)example.value=plan}catch{if(!disposed)message.value='示例加载失败，可从我的方案创建。'}finally{if(!disposed)loading.value=false}})
 onUnmounted(()=>{disposed=true})
 function tryExample(){if(!example.value)return;try{const p=store.createWithPlan('两居公寓 · 示例',example.value);void router.push({name:'editor',params:{id:p.id},query:{fit:'1'}})}catch(e){message.value=e instanceof Error?e.message:'创建示例失败'}}
 </script>

@@ -36,8 +36,21 @@ function reachableFace(q:Point,f:FurniturePlacement){
  if(shape==='bed'||shape==='singlebed')return side||front
  return side||front||back
 }
-export function makeRoomAccess(room:Room,sides:RoomSide[],ports:RoomPort[]){
+export function makeRoomAccess(room:Room,sides:RoomSide[],ports:RoomPort[],windows:RoomPort[]=[]){
  const envelopes=sides.map(({wall})=>wallBox(wall))
+ // Inspect a narrow strip in front of each exterior window, independently
+ // of passage zones: low pieces can sit below a sill; tall ones cannot.
+ const glazing=windows.map(p=>({
+  position:insideFrom(p,17), width:p.opening.width+4, depth:34,
+  rotation:wallAngle(p.wall), floor:p.opening.kind==='floorWindow'
+ }))
+ const tall=new Set(['wardrobe','bookshelf','fridge','tv'])
+ function blocksWindow(f:FurniturePlacement) {
+  if(!glazing.length)return false
+  const shape=f.resource?.shape??''
+  const bed=shape==='bed'||shape==='singlebed'
+  return glazing.some(w=>(w.floor||tall.has(shape)||(bed&&Math.abs(Math.sin((f.rotation-w.rotation)*Math.PI/180))<.01))&&overlaps(w,f))
+ }
  const zones=ports.map(p=>{
   const o=p.opening,into=p.side===o.side
   const leaf=!into?0:o.kind==='swing'?o.width:o.kind==='double'?o.width/2:0
@@ -48,18 +61,30 @@ export function makeRoomAccess(room:Room,sides:RoomSide[],ports:RoomPort[]){
  const x0=Math.min(...xs),y0=Math.min(...ys),nx=Math.ceil((Math.max(...xs)-x0)/step),ny=Math.ceil((Math.max(...ys)-y0)/step)
  const cells:(Point|undefined)[]=Array(nx*ny),seeds:number[][]=ports.map(()=>[])
  const landings=ports.map(p=>insideFrom(p,p.wall.thickness/2+routeRadius+step))
+ // Axis-aligned walls cover nearly all generated plans. Avoid a projection,
+ // multiple point allocations and a square root per sample, including near corners.
+ const barriers=sides.map(({wall:w})=>{
+  const r=routeRadius+w.thickness/2
+  const left=Math.min(w.start.x,w.end.x),right=Math.max(w.start.x,w.end.x)
+  const top=Math.min(w.start.y,w.end.y),bottom=Math.max(w.start.y,w.end.y)
+  if(left!==right&&top!==bottom)return (p:Point)=>distance(p,projectPoint(p,w.start,w.end).point)<r
+  return (p:Point)=>{
+   const dx=Math.max(0,left-p.x,p.x-right),dy=Math.max(0,top-p.y,p.y-bottom)
+   return dx*dx+dy*dy<r*r
+  }
+ })
  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
   const p={x:x0+(i+.5)*step,y:y0+(j+.5)*step},k=j*nx+i
-  if(!pointInRoom(p,room)||sides.some(({wall:w})=>distance(p,projectPoint(p,w.start,w.end).point)<routeRadius+w.thickness/2))continue
+  if(!pointInRoom(p,room)||barriers.some(blocked=>blocked(p)))continue
   cells[k]=p
-  landings.forEach((c,n)=>{if(distance(p,c)<step*1.6)seeds[n].push(k)})
+  landings.forEach((c,n)=>{if((p.x-c.x)**2+(p.y-c.y)**2<(step*1.6)**2)seeds[n].push(k)})
  }
  function fits(f:FurniturePlacement,existing:readonly FurniturePlacement[]){
-  return pointInRoom(f.position,room)&&corners(f).every(p=>pointInRoom(p,room))&&
+  return !blocksWindow(f)&&pointInRoom(f.position,room)&&corners(f).every(p=>pointInRoom(p,room))&&
    !envelopes.some(w=>overlaps(w,f))&&!zones.some(z=>overlaps(z,f))&&!existing.some(a=>overlaps({...f,width:f.width+2,depth:f.depth+2},a))
  }
  const masks=new WeakMap<FurniturePlacement,{state:string;blocked:number[];faces:number[]}>()
- const surface=new Uint8Array(cells.map(p=>p?1:0))
+ const surface=new Uint8Array(cells.map(p=>p?1:0)),free=new Uint8Array(surface.length),queue=new Int32Array(surface.length)
  function mask(f:FurniturePlacement){
   const state=[f.position.x,f.position.y,f.rotation,f.width,f.depth].join(',')
   const hit=masks.get(f);if(hit?.state===state)return hit
@@ -76,10 +101,11 @@ export function makeRoomAccess(room:Room,sides:RoomSide[],ports:RoomPort[]){
  }
  function accessible(items:readonly FurniturePlacement[]){
   if(!seeds.length)return false
-  const free=surface.slice(),checks=items.map(mask)
+  free.set(surface)
+  const checks=items.map(mask)
   for(const p of checks)for(const k of p.blocked)free[k]=0
   const start=seeds[0].find(k=>free[k]);if(start===undefined)return false
-  const queue=new Int32Array(free.length);let end=1;queue[0]=start;free[start]=2
+  let end=1;queue[0]=start;free[start]=2
   function visit(k:number){if(free[k]===1){free[k]=2;queue[end++]=k}}
   for(let i=0;i<end;i++){
    const k=queue[i]

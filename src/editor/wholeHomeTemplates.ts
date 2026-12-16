@@ -1,7 +1,8 @@
+import {signedArea} from './geometry'
 import type {OpeningKind, Point} from '../models/project'
 
-export type Use = 'bedroom'|'bathroom'|'circulation'|'living'|'kitchen'|'balcony'
-export type RoomSpec = {name:string;use:Use;polygon:Point[];inside:Point;zones?:{lounge:Point;dining:Point}}
+export type Use = 'bedroom'|'bathroom'|'circulation'|'living'|'kitchen'|'balcony'|'closet'|'laundry'|'study'
+export type RoomSpec = {name:string;use:Use;polygon:Point[];inside:Point;privateTo?:string;bedroomType?:'suite'|'double'|'compact'|'guest';zones?:{lounge:Point;dining:Point;media?:Point}}
 export type OpeningSpec = Point & {kind:OpeningKind;width:number;from:string|null;to:string}
 // Positions describe either a centre or a face against a wall. At every plan size furniture
 // keeps its catalogue dimensions; a headboard anchored to the wall does not drift away.
@@ -89,3 +90,5 @@ export const homeTemplates:HomeTemplate[]=[
  ]}
 ]
 
+export const exampleTemplate = homeTemplates.find(t => t.id === 'two-angle')!
+export function homeArea(t:HomeTemplate){return t.rooms.reduce((s,r)=>s+Math.abs(signedArea(r.polygon))/10000,0)}
