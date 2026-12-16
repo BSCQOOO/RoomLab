@@ -12,10 +12,62 @@ const grid=ref<HTMLElement>()
 let frame=0,artFrame=0,active=true
 const visibleArt=shallowRef(new Set<string>())
 const pending=new Set<string>()
-function flushArt(){artFrame=0;if(!active)return;const next=new Set(visibleArt.value);for(const id of [...pending].slice(0,2)){next.add(id);pending.delete(id)}visibleArt.value=next;if(pending.size)artFrame=requestAnimationFrame(flushArt)}
-function queueArt(el:Element){const id=(el as HTMLElement).dataset.resourceId;if(!active||!id||visibleArt.value.has(id))return;pending.add(id);if(!artFrame)artFrame=requestAnimationFrame(flushArt)}
-function revealRows(){if(!active)return;cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{const el=grid.value;if(!el)return;const cards=Array.from(el.querySelectorAll<HTMLElement>('.resource-card'));const offsets=cards.map(card=>card.offsetTop);let previous=-1,row=-1;for(const [i,card] of cards.entries()){if(offsets[i]!==previous){previous=offsets[i];row++}card.style.setProperty('--row-delay',Math.min(row,5)*42+'ms');if(visibleArt.value.has(card.dataset.resourceId??'')){card.classList.add('row-visible')}else{if(observer)observer.observe(card);else{card.classList.add('row-visible');queueArt(card)}}}})}
-watch([grid,()=>items.value,category,search],()=>void nextTick(()=>{if(active&&grid.value){resize?.disconnect();resize?.observe(grid.value)}revealRows()}),{flush:'post'})
+// Keep the lightweight links for navigation and focus. Release heavy vector
+// artwork when the card leaves the overscan band, even after a long scroll.
+function flushArt(){
+ artFrame=0
+ if(!active)return
+ const next=new Set(visibleArt.value)
+ for(const id of [...pending].slice(0,4)){next.add(id);pending.delete(id)}
+ visibleArt.value=next
+ if(pending.size)artFrame=requestAnimationFrame(flushArt)
+}
+function queueArt(el:Element){
+ const id=(el as HTMLElement).dataset.resourceId
+ if(!active||!id||visibleArt.value.has(id))return
+ pending.add(id)
+ if(!artFrame)artFrame=requestAnimationFrame(flushArt)
+}
+function observeArt(entries:IntersectionObserverEntry[]){
+ if(!active)return
+ let next:Set<string>|undefined
+ for(const {target,isIntersecting} of entries){
+  if(!grid.value?.contains(target))continue
+  const id=(target as HTMLElement).dataset.resourceId!
+  if(isIntersecting){
+   target.classList.add('row-visible')
+   queueArt(target)
+  }else{
+   pending.delete(id)
+   if(visibleArt.value.has(id))(next??=new Set(visibleArt.value)).delete(id)
+  }
+ }
+ if(next)visibleArt.value=next
+}
+function revealRows(){
+ if(!active)return
+ cancelAnimationFrame(frame)
+ frame=requestAnimationFrame(()=>{
+  const el=grid.value;if(!el||!active)return
+  const columns=Math.max(1,getComputedStyle(el).gridTemplateColumns.split(' ').length)
+  const cards=el.querySelectorAll<HTMLElement>('.resource-card')
+  cards.forEach((card,i)=>{
+   card.style.setProperty('--row-delay',Math.min(Math.floor(i/columns),5)*42+'ms')
+   if(observer)observer.observe(card)
+   else{card.classList.add('row-visible');queueArt(card)}
+  })
+ })
+}
+watch([grid,items,category,search],()=>{
+ observer?.disconnect();observer?.takeRecords();pending.clear()
+ resize?.disconnect()
+ if(active&&grid.value)resize?.observe(grid.value)
+ const shown=new Set(filtered.value.map(item=>item.id))
+ if([...visibleArt.value].some(id=>!shown.has(id))){
+  visibleArt.value=new Set([...visibleArt.value].filter(id=>shown.has(id)))
+ }
+ revealRows()
+},{flush:'post'})
 const catalogueIndex=computed(()=>{
  const index=new Map<string,Furniture[]>([['全部',items.value]])
  for(const item of items.value){const row=index.get(item.category);if(row)row.push(item);else index.set(item.category,[item])}
@@ -24,7 +76,18 @@ const catalogueIndex=computed(()=>{
 const categories=computed(()=>[...catalogueIndex.value.keys()])
 const filtered=computed(()=>{const group=catalogueIndex.value.get(category.value)??[],query=search.value.trim();return query?group.filter(i=>i.name.includes(query)):group})
 async function load(){controller?.abort();const active=new AbortController();controller=active;loading.value=true;error.value='';try{items.value=await loadFurniture(active.signal)}catch(e){if(!active.signal.aborted)error.value=e instanceof Error?e.message:'加载失败'}finally{if(controller===active)loading.value=false}}
-onMounted(()=>{if(typeof IntersectionObserver!=='undefined'){observer=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){e.target.classList.add('row-visible');queueArt(e.target);observer?.unobserve(e.target)}},{root:null,rootMargin:'30px',threshold:.02})}if(typeof ResizeObserver!=='undefined')resize=new ResizeObserver(revealRows);const cached=cachedFurniture();if(cached){items.value=cached;loading.value=false;revealRows()}else void load()});onActivated(()=>{active=true;void nextTick(()=>{if(grid.value)resize?.observe(grid.value);revealRows();if(pending.size&&!artFrame)artFrame=requestAnimationFrame(flushArt)})})
+onMounted(()=>{
+ if(typeof IntersectionObserver!=='undefined'){
+  observer=new IntersectionObserver(observeArt,{root:null,rootMargin:'70px',threshold:0})
+ }
+ if(typeof ResizeObserver!=='undefined')resize=new ResizeObserver(revealRows)
+ const cached=cachedFurniture()
+ if(cached){items.value=cached;loading.value=false;revealRows()}else void load()
+})
+onActivated(()=>{
+ active=true
+ void nextTick(()=>{if(grid.value)resize?.observe(grid.value);revealRows()})
+})
 onDeactivated(()=>{active=false;observer?.disconnect();resize?.disconnect();cancelAnimationFrame(frame);cancelAnimationFrame(artFrame);frame=artFrame=0;pending.clear()})
 onUnmounted(()=>{controller?.abort();observer?.disconnect();resize?.disconnect();cancelAnimationFrame(frame);cancelAnimationFrame(artFrame);pending.clear()})
 </script>

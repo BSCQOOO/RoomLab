@@ -3,12 +3,11 @@ import {assembleWholeHome} from './wholeHome'
 import type {HomeTemplate, OpeningSpec, RoomSpec, Use} from './wholeHomeTemplates'
 import {furnishGeneratedRoom} from './parametricFurniture'
 
-export const homeAreaLimits={min:38,max:180}
-export type AreaRange={min:number;max:number}
+import {suiteHomeSpec} from './suiteHome'
+import {validHomeRange, type AreaRange} from './homeRange'
+export {homeAreaLimits, validHomeRange, type AreaRange} from './homeRange'
+
 export type GeneratedHome=ReturnType<typeof assembleWholeHome>&{label:string;area:number;bedrooms:number;seed:number}
-export function validHomeRange({min,max}:AreaRange){
- if(!Number.isFinite(min)||!Number.isFinite(max)||min>max||min<homeAreaLimits.min||max>homeAreaLimits.max)throw Error('请输入 38–180 m² 内从小到大的面积区间')
-}
 function random(seed:number){
  let state=seed|0
  return ()=>{state=(state+0x6D2B79F5)|0;let n=Math.imul(state^(state>>>15),state|1);n^=n+Math.imul(n^(n>>>7),n|61);return ((n^(n>>>14))>>>0)/4294967296}
@@ -45,10 +44,12 @@ function remainder(outer:Rect,cutouts:Rect[]){
  return {polygon,inside}
 }
 function spec(area:number,seed:number,variant:number){
- const next=random(seed),flip=next()<.5
- const bedrooms=area<55?1:area<80?2:area<128?3:4
+ const next=random(seed)
+ if(area>=128)return suiteHomeSpec(area,seed,variant,next)
+ const flip=next()<.5
+ const bedrooms=area<55?1:area<80?2:3
  const eastBed=bedrooms>=3||bedrooms===2&&area>=68&&variant===2
- const serviceWing=variant===1||bedrooms===4&&(area<146||variant===2)
+ const serviceWing=variant===1
  const balcony=area>=45
  const west=bedrooms===1?274+next()*22:bedrooms===2?288+next()*33:area<110?304+next()*22:337+next()*41
  const westCount=bedrooms-Number(eastBed)
@@ -77,7 +78,7 @@ function spec(area:number,seed:number,variant:number){
  if(depth+0.001<lowerDepth)throw Error('开间和进深不足')
  const rooms:RoomSpec[]=[],openings:OpeningSpec[]=[],cuts:Rect[]=[]
  const hall='玄关',living='客餐厅',bath='卫浴',kitchen='厨房',terrace='阳台'
- const names=bedrooms===1?['卧室']:['主卧','次卧','第三卧室','第四卧室']
+ const names=bedrooms===1?['卧室']:['主卧','次卧','第三卧室']
  const reflect=(p:Point):Point=>({x:flip?width-p.x:p.x,y:p.y})
  function add(name:string,use:Use,polygon:Point[],inside:Point){
   const points=polygon.map(reflect)
@@ -166,7 +167,7 @@ function spec(area:number,seed:number,variant:number){
   port(null,terrace,x+balconyW/2,depth+balconyH,Math.min(balconyW-24,215),'floorWindow')
  }else win(living,west+front*.52,depth,Math.min(198,front-36))
  const suffix=variant===2?(eastBed?'双卧临主立面':'玄关通厨房'):serviceWing?'厨卫同侧':hasAlcove?'带卧室过厅':'客厅连阳台'
- const label=['','一居','两居','三居','四居'][bedrooms]+' · '+(!balcony&&suffix==='客厅连阳台'?'客厅临窗':suffix)
+ const label=['','一居','两居','三居'][bedrooms]+' · '+(!balcony&&suffix==='客厅连阳台'?'客厅临窗':suffix)
  return {template:{id:'generated-'+seed,name:label,rooms,openings,pieces:[]} satisfies HomeTemplate,bedrooms,label}
 }
 

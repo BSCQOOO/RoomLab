@@ -3,7 +3,7 @@ import {assetTexture} from './textureAssets'
 import {surfaceMaps,type Surface} from './surfaceMaps'
 export type Finish='floor'|'wood'|'wall'|'trim'|'cap'|'tile'|'fabric'|'paint'|'ceramic'|'metal'|'glass'|'stone'
 const surfaces=new Set<Finish>(['floor','wood','wall','tile','fabric','stone'])
-export function createMaterials(textured=true){
+export function createMaterials(textured=true,anisotropy=8){
  const materials=new Map<string,T.MeshPhysicalMaterial>(),textures=new Map<string,T.Texture>()
  function mapSet(kind:Finish){
   if(!textured||!surfaces.has(kind))return
@@ -12,7 +12,7 @@ export function createMaterials(textured=true){
    const source=kind==='wall'?'paint':kind
    let fallback:ReturnType<typeof surfaceMaps>|undefined
    for(const slot of ['color','normal','roughness'] as const){
-    const asset=assetTexture(source,slot)
+    const asset=assetTexture(source,slot,anisotropy)
     if(asset){textures.set(kind+':'+slot,asset);continue}
     fallback??=surfaceMaps(kind as Surface);textures.set(kind+':'+slot,fallback[slot])
    }

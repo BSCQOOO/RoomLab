@@ -3,6 +3,7 @@ import {computed,ref,shallowRef,watch,onUnmounted} from 'vue'
 import {useRouter} from 'vue-router'
 import PlanPreview from './PlanPreview.vue'
 import {generateHomePreviews} from '../services/homePreviews'
+import {homeAreaLimits,validHomeRange} from '../editor/homeRange'
 import type {GeneratedHome} from '../editor/parametricHome'
 import {detectRooms} from '../editor/geometry'
 import {useProjects} from '../stores/projects'
@@ -20,9 +21,8 @@ function stop(){clearTimeout(timer);ctrl?.abort();ctrl=undefined}
 async function build(){
  if(!props.previewEnabled)return
  const min=Number(minArea.value),max=Number(maxArea.value)
- if(min<38||max>180||min>max||!Number.isFinite(min)||!Number.isFinite(max)){error.value='请输入 38–180 m² 内从小到大的面积区间';busy.value=false;return}
  const controller=new AbortController();ctrl=controller
- try{const plans=await generateHomePreviews({range:{min,max},furnished:furnished.value,seed:seed.value},controller.signal);if(ctrl===controller)options.value=plans}
+ try{validHomeRange({min,max});const plans=await generateHomePreviews({range:{min,max},furnished:furnished.value,seed:seed.value},controller.signal);if(ctrl===controller)options.value=plans}
  catch(e){if(!controller.signal.aborted)error.value=e instanceof Error?e.message:'整屋生成失败'}
  finally{if(ctrl===controller){busy.value=false;ctrl=undefined}}
 }
@@ -48,8 +48,8 @@ function create(){
 <form class="whole-form" @submit.prevent="create">
  <label>整屋方案名称<input v-model="name" required maxlength="60"></label>
  <div class="range-fields" role="group" aria-label="面积区间（m²）">
-  <label>最小面积（m²）<input v-model.number="minArea" aria-label="最小面积" type="number" min="38" max="180" step=".1" required></label>
-  <label>最大面积（m²）<input v-model.number="maxArea" aria-label="最大面积" type="number" min="38" max="180" step=".1" required></label>
+  <label>最小面积（m²）<input v-model.number="minArea" aria-label="最小面积" type="number" :min="homeAreaLimits.min" :max="homeAreaLimits.max" step=".1" required></label>
+  <label>最大面积（m²）<input v-model.number="maxArea" aria-label="最大面积" type="number" :min="homeAreaLimits.min" :max="homeAreaLimits.max" step=".1" required></label>
  </div>
  <div class="generation-options"><label class="furnish-check"><input v-model="furnished" type="checkbox">自动布置家具</label><button class="button secondary" type="button" :disabled="busy" @click="regenerate">换一批</button></div>
  <button class="button primary" :disabled="busy||!selectedPlan||!!store.error.value">{{busy?'正在计算…':'生成整屋方案'}}</button>

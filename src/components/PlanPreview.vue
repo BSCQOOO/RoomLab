@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import ArchitecturalDimensions from './ArchitecturalDimensions.vue'
-import {displayRoomName,roomLabelAwayFromFurniture} from '../editor/roomNames'
+import {displayRoomName,layoutRoomLabels} from '../editor/roomNames'
 import {detectRooms,roomPath} from '../editor/geometry'
 import {furnitureTransform,orderFurniture} from '../editor/furniture'
 import {planBounds,type PreviewPlan} from '../editor/planBounds'
@@ -11,7 +11,7 @@ const props=defineProps<{plan:PreviewPlan;bounds?:string;technical?:boolean;pape
 const wallsById=computed(()=>new Map(props.plan.walls.map(w=>[w.id,w])))
 const furniture=computed(()=>orderFurniture(props.plan.furniture))
 const rooms=computed(()=>detectRooms(props.plan.walls))
-const paperLabels=computed(()=>props.paper?rooms.value.map(room=>roomLabelAwayFromFurniture(room,props.plan.furniture)):[])
+const paperLabels=computed(()=>props.paper?layoutRoomLabels(rooms.value,props.plan.walls,props.plan.openings,props.plan.furniture):[])
 const view=computed(()=>props.bounds??(props.technical?planBounds([props.plan],110):planBounds([props.plan])))
 const viewParts=computed(()=>view.value.split(/\s+/))
 </script>
@@ -23,9 +23,9 @@ const viewParts=computed(()=>view.value.split(/\s+/))
  <g v-for="f in furniture" :key="f.id" :transform="furnitureTransform(f)"><FurnitureSymbol v-if="f.resource" :item="f.resource"/><rect v-else width="100" height="100" fill="#d7cfbd"/></g>
  <g v-if="paper" fill="#25272b" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke" text-anchor="middle">
   <g v-for="(r,i) in paperLabels" :key="r.id">
-   <text :x="r.label.x" :y="r.label.y" font-weight="600" font-size="18">{{displayRoomName(r,i,plan.roomNames)}}</text>
-   <text :x="r.label.x" :y="r.label.y+17" font-size="13">{{r.area.toFixed(1)}} m²</text>
+   <text :x="r.label.x" :y="r.label.y-2" font-weight="600" font-size="18">{{displayRoomName(r,i,plan.roomNames)}}</text>
+   <text :x="r.label.x" :y="r.label.y+17" font-size="15">{{r.area.toFixed(1)}} m²</text>
   </g>
  </g>
- <ArchitecturalDimensions v-if="technical" :walls="plan.walls" :zoom="paper ? 0.8 : 1" technical/></svg></template>
+ <ArchitecturalDimensions v-if="technical" :walls="plan.walls" :rooms="rooms" :zoom="paper ? 0.8 : 1" technical/></svg></template>
 <style scoped>.plan-preview{width:100%;height:auto;aspect-ratio:800/540;display:block;border:1px solid var(--line);border-radius:10px;background:#f5f4ee}</style>

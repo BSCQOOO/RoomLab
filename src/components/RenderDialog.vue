@@ -8,17 +8,19 @@ const props=defineProps<{plan:PreviewPlan}>()
 const emit=defineEmits<{close:[]}>()
 const dialog=ref<HTMLDialogElement>(),canvas=ref<HTMLCanvasElement>(),stage=ref<HTMLElement>()
 const canvasKey=ref(0),detailError=ref(''),busy=ref(true),error=ref(''),quality=ref<Detail>('high'),angle=ref<ViewAngle>('iso')
-let viewer:Viewer|undefined,observer:ResizeObserver|undefined,token=0,alive=true
+let request:AbortController|undefined,viewer:Viewer|undefined,observer:ResizeObserver|undefined,token=0,alive=true
 const angles=[{id:'iso',label:'自由预览'},{id:'top',label:'正俯视'}],qualities=[{id:'preview',label:'流畅'},{id:'high',label:'精细'}]
 function resize(){if(stage.value&&viewer){const {width,height}=stage.value.getBoundingClientRect();if(width>0&&height>0)viewer.resize(Math.floor(width),Math.floor(height))}}
 async function start(){
+ request?.abort()
+ const controller=new AbortController();request=controller
  const version=++token;busy.value=true;error.value='';detailError.value='';viewer?.dispose();viewer=undefined;canvasKey.value++
- await nextTick();await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))
+ await nextTick()
  if(!alive||version!==token||!canvas.value)return
  try{const {attachViewer}=await import('../render3d/renderer')
   if(!alive||version!==token||!canvas.value)return
   const initialView=angle.value
-  const next=await attachViewer(canvas.value,props.plan,quality.value,initialView)
+  const next=await attachViewer(canvas.value,props.plan,quality.value,initialView,controller.signal)
   if(!alive||version!==token){next.dispose();return}
   viewer=next;resize()
   if(angle.value!==initialView)viewer.view(angle.value)
@@ -26,7 +28,7 @@ async function start(){
  }catch(e){if(alive&&version===token){viewer?.dispose();viewer=undefined;const stage=e&&typeof e==='object'&&'stage' in e?e.stage:null;error.value=stage==='webgl'?'无法创建 WebGL 2 图形上下文，请检查浏览器图形加速。':stage==='scene'?'三维场景建模失败。':stage==='draw'?'三维画面绘制失败，可尝试流畅模式。':'三维渲染初始化失败。';detailError.value=e instanceof Error?e.message:String(e);busy.value=false;console.warn('RoomLab 3D:',e)}}
 }
 onMounted(async()=>{dialog.value?.showModal();await nextTick();if(typeof ResizeObserver!=='undefined'&&stage.value){observer=new ResizeObserver(resize);observer.observe(stage.value)}void start()})
-onUnmounted(()=>{alive=false;token++;observer?.disconnect();viewer?.dispose()})
+onUnmounted(()=>{alive=false;token++;request?.abort();observer?.disconnect();viewer?.dispose()})
 function setAngle(value:string){if(value==='iso'||value==='top'){angle.value=value;viewer?.view(value)}}
 function setQuality(value:string){if((value==='high'||value==='preview')&&value!==quality.value){quality.value=value;void start()}}
 watch(()=>props.plan,()=>void start(),{deep:true})

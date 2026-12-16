@@ -31,3 +31,14 @@ export function fitPerspective(camera:T.PerspectiveCamera,bounds:T.Box3,aspect:n
  camera.position.copy(center).add(new T.Vector3().setFromSphericalCoords(distance,orbitLimits.initial,Math.PI/6))
  camera.lookAt(center);camera.updateProjectionMatrix();camera.updateMatrixWorld(true)
 }
+
+/** Follow the current orbit target, not the original model centre. Preserve
+ * intentional zoom when returning from portrait, including after panning. */
+export function resizePerspective(camera:T.PerspectiveCamera,bounds:T.Box3,aspect:number,target:T.Vector3){
+ const offset=camera.position.clone().sub(target)
+ const scale=perspectiveDistance(bounds,aspect)/perspectiveDistance(bounds,camera.aspect)
+ camera.position.copy(target).addScaledVector(offset,scale)
+ camera.aspect=aspect
+ camera.far=Math.max(100,perspectiveDistance(bounds,aspect)*12,camera.position.distanceTo(target)*3)
+ camera.updateProjectionMatrix();camera.updateMatrixWorld(true)
+}

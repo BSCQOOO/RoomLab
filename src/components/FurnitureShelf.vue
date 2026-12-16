@@ -13,20 +13,66 @@ const filteredSets=computed(()=>props.sets.filter(s=>s.name.includes(query.value
 const rows=computed(()=>Math.max(1,Math.min(2,Math.ceil(filtered.value.length/2))))
 const inspected=computed(()=>props.items.find(i=>i.id===(hovered.value||props.selected)))
 const icons:Record<string,string>={'全部':'grid','最近':'clock','客厅':'sofa','卧室':'bed','餐厅':'dining','装饰':'plant','收纳':'cabinet','书房':'desk','卫浴':'bath','玄关':'home','厨房':'stove','电器':'fridge','自定义':'settings','其他':'folder','家具套装':'grid','小摆件':'plant','宠物':'home'}
-let frame=0,target=0,observer:ResizeObserver|undefined
-function updateScroll(){const el=strip.value;if(!el){scrollFraction.value=0;visibleFraction.value=1;return}const max=Math.max(0,el.scrollWidth-el.clientWidth);scrollFraction.value=max?Math.max(0,Math.min(1,el.scrollLeft/max)):0;visibleFraction.value=el.scrollWidth?Math.min(1,el.clientWidth/el.scrollWidth):1}
+// Keep every button keyboard/drag accessible. Only the illustrated SVGs in
+// the viewport and two neighbouring columns on either side need to exist.
+const firstArt=ref(0),lastArt=ref(14)
+function showArt(i:number,id:string){
+ return (i>=firstArt.value&&i<lastArt.value)||id===hovered.value||id===props.selected
+}
+let frame=0,target=0,start=0,origin=0,pitch=0,observer:ResizeObserver|undefined
+function measureStrip(){
+ const el=strip.value
+ const a=el?.firstElementChild as HTMLElement|undefined
+ const b=el?.children[rows.value] as HTMLElement|undefined
+ pitch=a&&b?b.offsetLeft-a.offsetLeft:0
+ updateScroll()
+}
+function updateScroll(){
+ const el=strip.value
+ if(!el){scrollFraction.value=0;visibleFraction.value=1;return}
+ const max=Math.max(0,el.scrollWidth-el.clientWidth),left=el.scrollLeft
+ scrollFraction.value=max?Math.max(0,Math.min(1,left/max)):0
+ visibleFraction.value=el.scrollWidth?Math.min(1,el.clientWidth/el.scrollWidth):1
+ firstArt.value=pitch?Math.max(0,Math.floor(left/pitch)-2)*rows.value:0
+ lastArt.value=pitch?(Math.ceil((left+el.clientWidth)/pitch)+2)*rows.value:14
+}
 function cancelMotion(){if(frame)cancelAnimationFrame(frame);frame=0}
-function tick(){const el=strip.value;if(!el){frame=0;return}const remaining=target-el.scrollLeft;if(Math.abs(remaining)<1){el.scrollLeft=target;frame=0;updateScroll();return}const before=el.scrollLeft;el.scrollLeft+=remaining*.23;if(Math.abs(el.scrollLeft-before)<.01){el.scrollLeft=target;frame=0;updateScroll();return}frame=requestAnimationFrame(tick)}
-function scrollBy(delta:number){const el=strip.value;if(!el)return;const max=Math.max(0,el.scrollWidth-el.clientWidth);target=Math.max(0,Math.min(max,(frame?target:el.scrollLeft)+delta));if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){cancelMotion();el.scrollLeft=target;return}if(!frame)frame=requestAnimationFrame(tick)}
+function tick(now:number){
+ const el=strip.value
+ if(!el){frame=0;return}
+ const t=Math.min(1,Math.max(0,now-start)/210)
+ el.scrollLeft=target+(origin-target)*(1-t)**3
+ frame=t<1?requestAnimationFrame(tick):0
+}
+function scrollBy(delta:number){
+ const el=strip.value;if(!el)return
+ const max=Math.max(0,el.scrollWidth-el.clientWidth)
+ target=Math.max(0,Math.min(max,(frame?target:el.scrollLeft)+delta))
+ origin=el.scrollLeft;start=performance.now()
+ if(window.matchMedia('(prefers-reduced-motion: reduce)').matches||Math.abs(origin-target)<1){
+  cancelMotion();el.scrollLeft=target;updateScroll();return
+ }
+ if(!frame)frame=requestAnimationFrame(tick)
+}
 function wheelBrowse(e:WheelEvent){const el=strip.value;if(!el||el.scrollWidth<=el.clientWidth||e.ctrlKey)return;const delta=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;const pixels=delta*(e.deltaMode===1?16:e.deltaMode===2?el.clientWidth:1);if(!pixels)return;e.preventDefault();scrollBy(pixels)}
-function browse(direction:number){const el=strip.value;if(el)scrollBy(direction*Math.max(100,el.clientWidth-12))}
-function keyBrowse(e:KeyboardEvent){if(e.target!==strip.value)return;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();browse(e.key==='ArrowRight'?1:-1)}}
+function browse(direction:number){
+ const el=strip.value;if(!el)return
+ const step=Math.max(100,el.clientWidth-12)
+ const delta=direction<0&&(frame?target:el.scrollLeft)<step+1?-el.scrollWidth:direction*step
+ scrollBy(delta)
+}
+function keyBrowse(e:KeyboardEvent){
+ const el=strip.value;if(!el||e.target!==el)return
+ if(e.key==='Home'||e.key==='End'){
+  e.preventDefault();cancelMotion();el.scrollLeft=e.key==='Home'?0:el.scrollWidth
+ }else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();browse(e.key==='ArrowRight'?1:-1)}
+}
 function dragStart(id:string,e:DragEvent){cancelMotion();emit('dragstart',id,e)}
 watch(()=>props.selected,id=>{const item=props.items.find(i=>i.id===id);if(!item)return;recent.value=[id,...recent.value.filter(x=>x!==id)].slice(0,12);if(category.value!=='全部'&&category.value!=='最近'&&category.value!==item.category)category.value=item.category})
 watch([category,query],async()=>{cancelMotion();hovered.value='';await nextTick();if(strip.value)strip.value.scrollLeft=0;updateScroll()})
-watch(strip,(el,old)=>{if(old)observer?.unobserve(old);if(el)observer?.observe(el);updateScroll()},{flush:'post'})
-watch(filtered,()=>void nextTick(updateScroll))
-onMounted(()=>{if(typeof ResizeObserver!=='undefined'){observer=new ResizeObserver(updateScroll);if(strip.value)observer.observe(strip.value)}updateScroll()})
+watch(strip,(el,old)=>{if(old)observer?.unobserve(old);if(el)observer?.observe(el);measureStrip()},{flush:'post'})
+watch(filtered,measureStrip,{flush:'post'})
+onMounted(()=>{if(typeof ResizeObserver!=='undefined'){observer=new ResizeObserver(measureStrip);if(strip.value)observer.observe(strip.value)}measureStrip()})
 onUnmounted(()=>{cancelMotion();observer?.disconnect()})
 </script>
 <template><section class="furniture-shelf" aria-label="家具资源" data-testid="furniture-shelf">
@@ -34,7 +80,7 @@ onUnmounted(()=>{cancelMotion();observer?.disconnect()})
  <div v-if="category==='家具套装'" class="shelf-row set-catalog"><div class="shelf-heading"><strong>家具套装</strong><span>{{filteredSets.length}} 套</span></div><p v-if="setLoading" role="status">加载套装中…</p><p v-else-if="setError" role="alert">{{setError}} <button @click="emit('retrySets')">重试</button></p><div v-else class="set-strip"><button v-for="s in filteredSets" :key="s.id" class="set-tile" :data-testid="'shelf-set-'+s.id" :aria-pressed="s.id===setId" @click="emit('selectSet',s.id)"><span class="set-art"><template v-for="(entry,i) in s.items.slice(0,3)" :key="i"><FurnitureArt v-if="items.some(r=>r.id===entry.resourceId)" :item="items.find(r=>r.id===entry.resourceId)!"/></template></span><strong>{{s.name}}</strong><small>{{s.items.length}} 件 · 点击后放置</small></button></div></div><p v-else-if="loading" role="status">加载家具中…</p><p v-else-if="error" role="alert">{{error}} <button @click="emit('retry')">重试</button></p><p v-else-if="!filtered.length" class="shelf-empty">没有符合条件的家具</p>
  <div v-else class="shelf-row"><div class="shelf-heading"><strong>{{category==='全部'?'家具目录':category}}</strong><span>{{filtered.length}} 件</span></div>
  <div ref="strip" data-testid="furniture-strip" class="shelf-strip" tabindex="0" role="region" aria-label="家具图卡，滚轮或方向键横向浏览" :style="{'--rows':rows,'--mobile-rows':Math.min(rows,2)}" @wheel="wheelBrowse" @scroll="updateScroll" @pointerdown="cancelMotion" @keydown="keyBrowse">
- <button v-for="item in filtered" :key="item.id" :data-testid="'shelf-'+item.id" :aria-pressed="selected===item.id" :aria-label="item.name" :title="item.name+' · '+item.width+' × '+item.depth+' cm'" class="furniture-tile" draggable="true" @dragstart="dragStart(item.id,$event)" @dragend="emit('dragend')" @click="emit('select',item.id)" @mouseenter="hovered=item.id" @mouseleave="hovered=''" @focus="hovered=item.id" @blur="hovered=''"><span class="tile-art"><FurnitureArt :item="item"/></span><span class="tile-name">{{item.name}}</span><span v-if="selected===item.id" class="tile-check"><UiIcon name="check" :size="12"/></span></button>
+ <button v-for="(item,i) in filtered" :key="item.id" v-memo="[item,selected===item.id,showArt(i,item.id)]" :data-testid="'shelf-'+item.id" :aria-pressed="selected===item.id" :aria-label="item.name" :title="item.name+' · '+item.width+' × '+item.depth+' cm'" class="furniture-tile" draggable="true" @dragstart="dragStart(item.id,$event)" @dragend="emit('dragend')" @click="emit('select',item.id)" @mouseenter="hovered=item.id" @mouseleave="hovered=''" @focus="hovered=item.id" @blur="hovered=''"><span class="tile-art"><FurnitureArt v-if="showArt(i,item.id)" :item="item"/></span><span class="tile-name">{{item.name}}</span><span v-if="selected===item.id" class="tile-check"><UiIcon name="check" :size="12"/></span></button>
  </div><div class="shelf-controls"><button class="shelf-arrow" aria-label="上一组家具" :disabled="scrollFraction<=0" @click="browse(-1)">‹</button><div class="shelf-track" aria-hidden="true"><span :style="{width:Math.max(12,visibleFraction*100)+'%',left:scrollFraction*(100-Math.max(12,visibleFraction*100))+'%'}"></span></div><button class="shelf-arrow" aria-label="下一组家具" :disabled="scrollFraction>=.999||visibleFraction>=1" @click="browse(1)">›</button></div>
  <div class="item-info" aria-live="off"><template v-if="inspected"><strong>{{inspected.name}}</strong><span>{{inspected.width}} × {{inspected.depth}} cm</span></template><span v-else>拖动家具至画布</span></div></div>
  </section></template>
