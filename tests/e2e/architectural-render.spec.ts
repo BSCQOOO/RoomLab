@@ -92,7 +92,7 @@ test('从工作台切换质量及两种视角并导出 PNG，不更改方案',as
   gl.readPixels(0,0,c.width,c.height,gl.RGBA,gl.UNSIGNED_BYTE,data)
   let hash=0;const colors=new Set<number>()
   for(let i=0;i<data.length;i+=92){const rgb=(data[i]<<16)+(data[i+1]<<8)+data[i+2];colors.add(rgb);hash=(Math.imul(hash,31)+rgb)|0}
-  return {hash,colors:colors.size,error:gl.getError()}
+  return {hash,colors:colors.size,error:gl.getError(),size:[c.width,c.height]}
  })
  const drag=async()=>{
   const box=(await canvas.boundingBox())!
@@ -105,12 +105,20 @@ test('从工作台切换质量及两种视角并导出 PNG，不更改方案',as
  await drag();expect((await signature()).hash).toBe(top.hash)
  await button('自由预览').click()
  const free=await signature()
- await drag();expect((await signature()).hash).not.toBe(free.hash)
+ await drag()
+ const spun=await signature()
+ expect(spun.hash).not.toBe(free.hash)
+ expect(spun.size).toEqual(free.size)
+ expect(spun.error).toBe(0)
  await button('流畅').click();await expect(canvas).toBeVisible({timeout:30000})
- expect((await signature()).colors).toBeGreaterThan(20)
+ const preview=await signature()
+ expect(preview.colors).toBeGreaterThan(20)
  const download=page.waitForEvent('download')
  await button('导出 PNG').click()
- expect((await download).suggestedFilename()).toBe('RoomLab-3D-render.png')
+ const png=await download
+ expect(png.suggestedFilename()).toBe('RoomLab-3D-render.png')
+ const bytes=await (await import('node:fs/promises')).readFile(await png.path())
+ expect([bytes.readUInt32BE(16),bytes.readUInt32BE(20)]).toEqual(preview.size)
  await button('关闭渲染').click()
  expect(JSON.parse(await page.evaluate(()=>localStorage.getItem('roomlab.projects.v1')!)).projects[0].openings).toEqual(plan.openings)
  expect(errors).toEqual([])

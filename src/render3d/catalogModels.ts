@@ -8,7 +8,13 @@ function parts(f:FurniturePlacement,m:Materials,q:boolean){
  const g=new T.Group(),w=f.width/100,d=f.depth/100
  const wood=m.mat('wood',/walnut|black/.test(f.resourceId)?'#80654e':'#d5bda0'),fabric=m.mat('fabric',f.resource?.color??'#ddd3c5'),cream=m.mat('fabric','#e9e1d5'),metal=m.mat('metal','#777778'),dark=m.mat('paint','#34302d')
  function mesh(geo:T.BufferGeometry,mat:T.Material,x:number,y:number,z:number){const a=new T.Mesh(geo,mat);a.position.set(x,y,z);a.castShadow=a.receiveShadow=true;g.add(a);return a}
- function box(x:number,y:number,z:number,a:number,b:number,c:number,mat:T.Material,r=.012){return mesh(new RoundedBoxGeometry(a,b,c,q?4:1,Math.min(r,a*.45,b*.45,c*.45)),mat,x,y,z)}
+ function box(x:number,y:number,z:number,a:number,b:number,c:number,mat:T.Material,r=.012){
+  // Keep broad upholstery arcs smooth. A 2 mm handle bevel does not
+  // need the same subdivision budget as a 75 mm seat cushion.
+  const radius=Math.min(r,a*.45,b*.45,c*.45)
+  const segments=!q||radius<.007?1:radius<.02?2:radius<.04?3:4
+  return mesh(new RoundedBoxGeometry(a,b,c,segments,radius),mat,x,y,z)
+ }
  function cyl(x:number,y:number,z:number,r:number,h:number,mat:T.Material){return mesh(new T.CylinderGeometry(r,r*.78,h,q?32:12),mat,x,y,z)}
  function rod(a:T.Vector3,b:T.Vector3,r:number,mat:T.Material){const dir=b.clone().sub(a),mid=a.clone().add(b).multiplyScalar(.5),o=cyl(mid.x,mid.y,mid.z,r,dir.length(),mat);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir.normalize());return o}
  function cushion(x:number,y:number,z:number,a:number,b:number,c:number,mat=fabric){

@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test'
 import * as T from 'three'
 import {groundFurniture,floorSurface} from '../../src/render3d/furnitureGrounding'
-import {batchFurniture} from '../../src/render3d/staticMeshes'
+import {batchStaticMeshes} from '../../src/render3d/staticMeshes'
 import type {Furniture,FurniturePlacement} from '../../src/models/project'
 const placement=(shape:Furniture['shape'],id:string,x:number,width:number,depth:number):FurniturePlacement=>({id,resourceId:id,position:{x,y:0},rotation:0,width,depth,resource:{id,name:id,shape,width,depth,category:'测试',color:'#ffffff'}})
 test('摆件使用网格真实顶面，桌缘悬空时不自动挂上去',()=>{
@@ -28,7 +28,7 @@ test('不透明部件合批保留坐标和透明件，显著减少 draw call 数
   const pane=new T.Mesh(new T.PlaneGeometry(.25,.31),glass);pane.position.y=.38;g.add(pane)
  }
  const box1=new T.Box3().setFromObject(root,true)
- expect(batchFurniture(root)).toBe(4)
+ expect(batchStaticMeshes(root)).toBe(4)
  let opaque=0,transparent=0;root.traverse(n=>{if(n instanceof T.Mesh){n.geometry.dispose();if(n.material===glass)transparent++;else opaque++}})
  expect([opaque,transparent]).toEqual([1,5])
  const box2=new T.Box3().setFromObject(root,true)

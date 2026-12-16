@@ -5,8 +5,8 @@ import type {Opening, Wall} from '../models/project'
 const glazing = new Set(['window', 'floorWindow', 'bay'])
 // One oblique, low-angle afternoon key and a weaker reflected fill.
 export const afternoonLight = {
- exposure:.74, background:'#eee5da', skyIntensity:.54,
- sunColor:'#ffe0bb', sunIntensity:2.76, fillSky:'#f5ebdb',
+ exposure:.72, background:'#eee5da', skyIntensity:.465,
+ sunColor:'#ffe0bb', sunIntensity:2.90, fillSky:'#f5ebdb',
  fillGround:'#a9866b', fillIntensity:.15, groundShadow:'#594435',
 } as const
 const sunRise=.66, sunSkew=.31
