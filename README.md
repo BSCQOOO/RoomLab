@@ -1,78 +1,46 @@
 # RoomLab · 筑间
 
-交互式房屋空间设计与家具布局平台。面向自由户型绘制、门窗设置、家具布置、空间分析及方案对比。
-
-## 当前进度
-1.0.0-rc.28 的「3D渲染」默认使用自由预览，可切换正俯视、流畅或精细模式，并导出 PNG。采用实时 WebGL 渲染，主光随主要外窗方向变化。
-
-整屋快速生成：填写 38–220 m² 内的面积区间，可预览三组按面积生成的不同户型。「换一批」重算，选中后直接保存为可编辑方案。卧室数、房间比例、门窗、阳台和家具位置随面积与方案变化。128 m² 起提供独立主卫、衣帽间、公卫和洗衣房，168 m² 起可选四居加独立书房。面积为墙体中心线估算，含图中阳台，不含公摊，不是测绘或施工图。
+筑间是一款在浏览器里运行的住宅布局工具。先生成或绘制平面图，再放置门窗和家具；同一份方案既能用二维画布编辑，也能在三维预览、空间分析和方案对比中查看。应用使用 Vue 3、TypeScript、Vite 和 Three.js，不需要后端服务或数据库。
 
 ## 本地运行
-需要 Node.js 22.12 或更高版本及 npm。在 Windows PowerShell 或命令提示符中执行：
+
+准备 Node.js **22.12 或以上版本**和 npm。解压源码后，在同时含有 `package.json` 和 `package-lock.json` 的目录打开终端：
 
 ```bash
-git clone https://github.com/BSCQOOO/RoomLab.git
-cd RoomLab
-npm install
+npm ci
 npm run dev
 ```
 
-访问终端输出的地址（默认 http://localhost:5173）。构建：`npm run build`；预览构建：`npm run preview`。私有仓库需具备读取权限。
+第一次安装依赖需要联网。浏览器打开终端显示的 **Local** 地址（通常是 `http://localhost:5173`），不要直接双击 `index.html`。停止开发服务按 `Ctrl+C`。日常打开同一份源码直接运行 `npm run dev` 即可。
 
-3D 预览默认使用仓库内置的六类轻量真实材质，无需额外联网下载贴图。可选运行 `npm run assets:prepare` 安装更高清的素材；参见[材质说明](public/render-assets/README.md)。
+想用手机测试时，让手机和电脑连到同一可信网络，改用 `npm run dev -- --host 0.0.0.0` 启动，然后在手机打开终端显示的 **Network** 地址。
 
-## 技术及目录
-- Vue 3 / Vite / TypeScript / Vue Router（Hash 路由，适合静态部署）
-- `src/views` 页面、`src/components` 复用组件、`src/router` 路由、`src/styles` 主题
-- `public` 静态资源；`public/data` 管理 JSON 资源
-- `src/models` 数据类型、`src/services` 异步资源与存储、`src/stores` 方案状态
-- `docs` 需求、架构、开发和测试记录
+## 体验一个完整方案
 
-## 项目文档
-- [产品需求](docs/REQUIREMENTS.md)
-- [工程设计](docs/ARCHITECTURE.md)
-- [课程验收清单](docs/COURSE_CHECKLIST.md)
-- [开发记录](docs/DEVELOPMENT_LOG.md)
-- [RC28 大户型、性能对照与复现步骤](docs/RC28-residential-performance.md)
-- [测试记录](docs/TEST_REPORT.md)
-- [发布验收清单](docs/RELEASE_CHECKLIST.md)
-- [真实阶段截图索引](docs/screenshots/README.md)
-- [变更记录](CHANGELOG.md)
+1. **生成户型。** 从首页打开「我的方案 → 新增方案 → 整屋快速生成」。例如把最小面积设为 100、最大面积设为 150 m²，勾选「自动布置家具」，从三张候选平面图中选一张，点「生成整屋方案」。面积区间支持 38–220 m²，「换一批」会重新生成。也可以从空白方案或单间快速设计开始。
+2. **编辑并查看三维效果。** 在设计工作台画墙、设门窗、拖动家具，用撤销或重做比较改动。点「3D 渲染」可旋转场景、切换正俯视或导出 PNG。仓库已包含六类轻量材质，默认不需要额外下载；高清材质的可选准备步骤见[材质说明](public/render-assets/README.md)。
+3. **从家具库回到方案。** 在家具库搜索「沙发」，打开某一款的详情，选中已有方案并点「前往放置」，再在画布上点击落位。家具目录来自独立的 [JSON 文件](public/data/furniture.json)，换一件家具会打开对应详情，而不是另建页面。
+4. **分析与对比。** 打开「空间分析」检查家具占用和可能的碰撞。在「我的方案」复制一份并调整布局后，可以在「方案对比」用相同比例并排查看。需要操作说明时，打开「设计指南」。
 
-各次提交的构建与浏览器验证结果见 [GitHub Actions](https://github.com/BSCQOOO/RoomLab/actions/workflows/verify.yml)。
+方案保存在当前浏览器的 `localStorage`，刷新后可以继续编辑，但不会同步到另一台设备。清理站点数据、换浏览器或换访问地址前，请在「我的方案」导出 JSON；导入会创建一份新方案。图纸面积按墙体中心线估算，含图中阳台、不含公摊；家具占用按网格采样估算。两者都是布局参考，不是施工或测绘依据。
 
-## 绘制操作
-进入我的方案并新建方案，点击画布连续绘制任意角度墙体。结束绘制后可新建墙体或连接现有边；选择墙体修改端点或删除；通过 Ctrl+Z / Ctrl+Shift+Z 撤销重做，滚轮缩放，平移工具拖动。墙体编辑实时保存至浏览器。
+## 源码从哪里看
 
-户型模块：工作台选择标准、斜墙、L 形或凹角模板，设置旋转角度并点击放置。与已有墙体连接时自动吸附并去重。空间分析可查看中心线面积及墙体长度。
+| 位置 | 内容 |
+| --- | --- |
+| `src/views/`、[路由表](src/router/index.ts) | 首页、我的方案、工作台、家具库、家具详情、空间分析、方案对比、设计指南，共八个页面。 |
+| `src/components/` | 平面画布、方案预览、家具资源卡、加载及空状态等复用组件。 |
+| `src/editor/`、`src/render3d/` | 墙体几何、房间识别、整屋生成与空间分析；三维场景、材质、相机和渲染器。 |
+| `src/models/`、`src/services/`、`src/stores/` | 方案数据结构、资源异步加载与持久化、页面共享的响应式状态。 |
+| `public/data/`、`public/render-assets/` | 家具、套装和户型模块 JSON，以及三维预览所需的内置材质。 |
+| `src/styles/`、`scripts/`、`tests/e2e/` | 界面样式、可选开发脚本，以及 Playwright 回归测试。 |
 
-整屋生成：在「我的方案 → 新增方案 → 整屋快速生成」选择模板并输入面积。生成后，在工作台左侧「项目管理」选择「导出户型图（SVG）」，可在浏览器打开或按 A3 横向、原尺寸打印。图中标注采用毫米，面积为墙体中心线口径；仅供设计参考，不代替现场测绘或施工图。
+三条代码线索：[家具目录的异步加载](src/services/resources.ts) → [家具详情中的路由传参](src/views/FurnitureDetailView.vue)；[整屋参数和候选预览](src/components/WholeHomeDesign.vue)；[保存与重开方案](src/services/projectStorage.ts)。
 
-门窗：选择类型与宽度，点击已有墙体放置；选择门窗可调整尺寸、偏移、开合及方向。切断门窗的墙体修改会被拒绝。
+## 构建和测试
 
-家具：工作台选择家具后点击画布放置，选择工具拖动家具，属性栏编辑尺寸与角度。自定义家具可填写名称、尺寸、颜色和外形。
-
-家具套装：选择客厅、卧室、书房或卫浴套装，设置角度后点击放置，支持整体撤销及单件编辑。自定义资源独立保存，可跨方案复用。
-
-方案管理：在我的方案复制、导出 JSON、导入文件和管理历史版本；工作台可快速保存快照。恢复前请确认或保存当前快照。每个方案最多 20 个快照，导入生成新方案而不覆盖现有记录。
-
-空间分析基于中心线面积及家具旋转矩形网格并集估算；地毯不计阻挡，碰撞不阻止编辑。
-
-方案对比支持同坐标比例预览、指标差异及 1600×1200 PNG 分享海报导出。
-
-单间快速设计：在我的方案输入尺寸、用途，生成可编辑墙体、门及家具布局；工作台可选择目标房间生成建议，预览后应用，保留现有家具。
-
-画布背景支持自定义纯色、网格和点阵，每个方案独立保存；背景仅为显示设置，不影响尺寸或布局。
-
-工作台按分类切换工具；房间闭合后可命名，名称支持撤销重做及保存。普通窗与落地窗支持开启预览。
-
-触屏：单指点击放置，选择/平移工具支持单指拖动，双指缩放及平移；双指手势不会提交绘制操作。
-
-家具详情可直接选择现有方案进入放置模式。地毯显示在家具下层，俯视图补充材质、缝线和物件细节。
-
-局域网测试：运行 npm run dev -- --host 0.0.0.0，手机与电脑在可互通的同一网络访问 Network 地址。已加入 HTTP 环境的 UUID 兼容处理。独立嵌套闭合房间面积不重复计算；不支持跨楼层或施工净面积。
-
-## 验收与本地测试
+- **生产构建：** `npm run build` 先做 TypeScript 类型检查，再生成 `dist/`。构建后运行 `npm run preview` 可以预览成品。
+- **浏览器回归：** 首次测试先安装 Chromium。下面的测试会自行启动预览服务，需要 4173 端口空闲；若开着手动预览，请先停止。
 
 ```bash
 npm run build
@@ -80,10 +48,10 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-测试通过后报告位于 playwright-report/，截图及下载证据位于 test-results/。CI 浏览器证据可在 GitHub Actions 对应运行的 Artifacts 下载。数据在当前浏览器 localStorage，清除站点数据将丢失方案及自定义资源，请定期导出 JSON。JSON 不包含尚未放置的独立自定义资源；已放置家具的资源快照随方案保存。非施工工具，面积为中心线口径，家具占用为网格估算。背景不参与几何历史快照。
+HTML 测试报告位于 `playwright-report/`。分发源码时保留 `package-lock.json`、`src/`、`public/` 和项目配置；不用附带 `node_modules/`、`dist/`、测试报告或测试缓存。未改动的 Git 检出可在根目录执行 `git archive --format=zip --prefix=RoomLab/ -o ../RoomLab-source.zip HEAD`，只导出当前提交的跟踪文件；课程报告与演示视频另放入最终提交包。
 
-工作台「家具与套装」使用可横向滚动的图卡分类栏；桌面拖放到画布，触屏点击图卡后点击画布。R 键旋转预览或已选家具，也可通过属性栏修改角度。58 件内置材质化矢量资源、25 种轮廓。
+## 项目记录
 
-UI 开发规范：[安装 Skill](docs/UI_SKILL.md) · [实施设计系统](docs/UI_DESIGN_SYSTEM.md)。
+[产品需求](docs/REQUIREMENTS.md) · [工程设计记录](docs/ARCHITECTURE.md) · [课程验收清单](docs/COURSE_CHECKLIST.md) · [开发记录](docs/DEVELOPMENT_LOG.md) · [版本变更](CHANGELOG.md)
 
-RC4：桌面工作台左侧家具资源、中间画布、右侧项目与对象属性，侧栏独立滚动。方案页通过悬浮按钮新建，单间/整屋入口打开弹窗。整屋提供 L 形一居、斜角两居及凹凸三居，面积可按模板 90%–150% 缩放，可选家具自动布置。不是施工图。
+[大户型与性能对照](docs/RC28-residential-performance.md) · [测试记录](docs/TEST_REPORT.md) · [发布验收](docs/RELEASE_CHECKLIST.md) · [阶段截图索引](docs/screenshots/README.md) · [GitHub Actions](https://github.com/BSCQOOO/RoomLab/actions/workflows/verify.yml)

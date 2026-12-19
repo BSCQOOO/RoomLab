@@ -27,7 +27,7 @@
 
 - furniture.ts 负责家具实例、旋转命中检测与校验；FurnitureSymbol 在统一 100×100 局部坐标中绘制，资源卡与工作台按实际长宽变换复用。
 
-- customFurniture.ts 管理资源持久化；furnitureSets.ts 负责套装局部坐标转换；套装放置使用一次历史事务。
+- 早期版本提供过独立自定义家具库。当前不再新建自定义资源；旧方案中已经放置的家具仍随方案保留资源快照，按 projectValidation.ts 校验。furnitureSets.ts 负责套装局部坐标转换；套装放置使用一次历史事务。
 
 - projectValidation.ts 管理方案格式与深层校验；快照与撤销历史分离，快照持久化，恢复通过 updatePlan。单方案交换格式为 roomlab-project / schemaVersion 1，导入重新分配项目 ID。
 
