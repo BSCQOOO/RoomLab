@@ -7,7 +7,7 @@ import {furnitureTransform,orderFurniture} from '../editor/furniture'
 import {planBounds,type PreviewPlan} from '../editor/planBounds'
 import FurnitureSymbol from './FurnitureSymbol.vue'
 import OpeningSymbol from './OpeningSymbol.vue'
-const props=defineProps<{plan:PreviewPlan;bounds?:string;technical?:boolean;paper?:boolean}>()
+const props=defineProps<{plan:PreviewPlan;bounds?:string;technical?:boolean;paper?:boolean;furnitureSprites?:ReadonlyMap<string,string>}>()
 const wallsById=computed(()=>new Map(props.plan.walls.map(w=>[w.id,w])))
 const furniture=computed(()=>orderFurniture(props.plan.furniture))
 const rooms=computed(()=>detectRooms(props.plan.walls))
@@ -20,7 +20,7 @@ const viewParts=computed(()=>view.value.split(/\s+/))
  <g v-for="(r,i) in rooms" :key="r.id"><path :d="roomPath(r)" fill-rule="evenodd" :fill="paper?'#f2f3f5':'#eceef1'"/><text v-if="!paper" :x="r.label.x" :y="r.label.y" text-anchor="middle" font-size="13" fill="#0071e3">{{displayRoomName(r,i,plan.roomNames)}}</text></g>
  <line v-for="w in plan.walls" :key="w.id" :x1="w.start.x" :y1="w.start.y" :x2="w.end.x" :y2="w.end.y" stroke="#45454b" :stroke-width="w.thickness" stroke-linecap="square"/>
  <template v-for="o in plan.openings" :key="o.id"><OpeningSymbol v-if="wallsById.has(o.wallId)" :item="o" :wall="wallsById.get(o.wallId)!"/></template>
- <g v-for="f in furniture" :key="f.id" :transform="furnitureTransform(f)"><FurnitureSymbol v-if="f.resource" :item="f.resource"/><rect v-else width="100" height="100" fill="#d7cfbd"/></g>
+ <g v-for="f in furniture" :key="f.id" :transform="furnitureTransform(f)"><use v-if="f.resource&&furnitureSprites?.has(f.resource.id)" :href="'#'+furnitureSprites.get(f.resource.id)"/><FurnitureSymbol v-else-if="f.resource" :item="f.resource"/><rect v-else width="100" height="100" fill="#d7cfbd"/></g>
  <g v-if="paper" fill="#25272b" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke" text-anchor="middle">
   <g v-for="(r,i) in paperLabels" :key="r.id">
    <text :x="r.label.x" :y="r.label.y-2" font-weight="600" font-size="18">{{displayRoomName(r,i,plan.roomNames)}}</text>
